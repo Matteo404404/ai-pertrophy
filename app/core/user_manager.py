@@ -112,7 +112,7 @@ class UserManager:
             'total_questions_answered': total_questions,
             'total_correct_answers': total_correct,
             'accuracy_percentage': accuracy,
-            'current_tier': tier_progress['current_tier'],
+            'current_tier': tier_progress['current_tier'],  # Correct - extract the int # It's already an integer
             'tiers_unlocked': sum([
                 tier_progress['tier_2_unlocked'],
                 tier_progress['tier_3_unlocked']
@@ -351,6 +351,62 @@ class UserManager:
                 'training_entries': len(recent_training)
             }
         }
+    def update_user_last_active(self, user_id):
+        """Updates the last_active timestamp for the user."""
+        try:
+            cursor = self.conn.cursor()
+            timestamp = datetime.now().isoformat()
+            cursor.execute(
+                "UPDATE users SET last_active = ? WHERE id = ?", 
+                (timestamp, user_id)
+            )
+            self.conn.commit()
+        except Exception as e:
+            print(f"Warning: Could not update last_active for user {user_id}: {e}")
+
+    def get_user_tier_progress(self, user_id):
+        """Get user's assessment tier progress."""
+        try:
+            cursor = self.conn.cursor()
+            result = cursor.execute(
+                "SELECT MAX(tier_level) FROM assessments WHERE user_id = ? AND passed = 1", 
+                (user_id,)
+            ).fetchone()
+            return int(result[0]) if result[0] is not None else 0
+        except Exception as e:
+            print(f"Warning: Could not get tier progress for user {user_id}: {e}")
+            return 0
+
+    def get_current_tier(self):
+        """This should be in UserManager, not DatabaseManager - but if called, return 0."""
+        print("Warning: get_current_tier called on DatabaseManager - should be on UserManager")
+        return 0
+    def get_user_ml_profile(self, user_id):
+        """
+        Converts assessment history into ML feature vectors (0.0 to 1.0).
+        """
+        tier_progress = self.db.get_user_tier_progress(user_id)
+        current_tier = tier_progress['current_tier'] # 0, 1, or 2
+        
+        # Base knowledge starts at 0.2 (novice) and caps at 0.95 (expert)
+        base_score = 0.2 + (current_tier * 0.25)
+        
+        # Calculate specific domain scores based on wrong answers in DB
+        # If they missed many "Sleep" questions, their recovery_knowledge is lower
+        learning_data = self.get_user_learning_data()
+        mistakes = learning_data['grouped_mistakes']
+        
+        recovery_penalty = len(mistakes.get('Recovery & Sleep', [])) * 0.05
+        volume_penalty = len(mistakes.get('Training Volume', [])) * 0.05
+        technique_penalty = len(mistakes.get('Training Intensity', [])) * 0.05
+        
+        return {
+            'training_literacy_index': max(0.1, base_score),
+            'recovery_knowledge': max(0.1, base_score - recovery_penalty),
+            'load_management_score': max(0.1, base_score - volume_penalty),
+            'technique_score': max(0.1, base_score - technique_penalty)
+        }
+
 
 
 # Test function

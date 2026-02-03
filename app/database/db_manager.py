@@ -39,13 +39,15 @@ class DatabaseManager:
             CREATE TABLE IF NOT EXISTS users (
                 id INTEGER PRIMARY KEY AUTOINCREMENT,
                 username TEXT UNIQUE NOT NULL,
-                experience_level TEXT NOT NULL,
-                primary_goal TEXT DEFAULT 'hypertrophy',
-                weight_kg REAL,
-                height_cm REAL,
-                body_fat_percentage REAL,
-                created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
-            )
+                experiencelevel TEXT NOT NULL,
+                primarygoal TEXT DEFAULT 'hypertrophy',
+                weightkg REAL,
+                heightcm REAL,
+                bodyfatpercentage REAL,
+                age INTEGER DEFAULT 25,
+                last_active TIMESTAMP DEFAULT CURRENT_TIMESTAMP, 
+                createdat TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+             )
         """)
         
         # Assessments table
@@ -360,20 +362,26 @@ class DatabaseManager:
         """)
         
         self.conn.commit()
-    
     def add_missing_columns(self):
         """Add any missing columns to existing tables"""
         cursor = self.conn.cursor()
         
+        # Add age column
         try:
-            # Add age column to users table if it doesn't exist
             cursor.execute("ALTER TABLE users ADD COLUMN age INTEGER DEFAULT 25")
             self.conn.commit()
             print("✅ Added age column to users table")
         except sqlite3.OperationalError:
-            # Column already exists
-            pass
-    
+            pass  # Column already exists
+        
+        # Add lastactive column
+        try:
+            cursor.execute("ALTER TABLE users ADD COLUMN lastactive TEXT")
+            self.conn.commit()
+            print("✅ Added lastactive column to users table")
+        except sqlite3.OperationalError:
+            pass  # Column already exists
+
     def create_demo_data(self):
         """Create demo users and system exercises"""
         self.create_demo_users()
@@ -974,3 +982,74 @@ class DatabaseManager:
         """Close database connection"""
         if self.conn:
             self.conn.close()
+
+    def update_user_last_active(self, user_id):
+        """Updates the lastactive timestamp for the user."""
+        from datetime import datetime
+        try:
+            cursor = self.conn.cursor()
+            timestamp = datetime.now().isoformat()
+            cursor.execute(
+                "UPDATE users SET lastactive = ? WHERE id = ?",
+                (timestamp, user_id)
+            )
+            self.conn.commit()
+        except Exception as e:
+            print(f"Warning: Could not update lastactive for user {user_id}: {e}")
+
+    def get_user_tier_progress(self, user_id):
+        """
+        Get user's assessment tier progress for the user manager.
+        Returns: dict with current_tier and unlocked flags
+        """
+        try:
+            cursor = self.conn.cursor()
+            result = cursor.execute(
+                "SELECT MAX(tier_level) FROM assessments WHERE user_id = ? AND passed = 1",
+                (user_id,)
+            ).fetchone()
+            
+            # Get the highest passed tier (0 if no passed assessments)
+            current_tier = int(result[0]) if result and result[0] is not None else 0
+            
+            # Return dict format expected by user_manager
+            return {
+                'current_tier': current_tier,
+                'tier_1_passed': current_tier >= 1,
+                'tier_2_unlocked': current_tier >= 1,
+                'tier_2_passed': current_tier >= 2,
+                'tier_3_unlocked': current_tier >= 2,
+                'tier_3_passed': current_tier >= 3,
+                'tier_4_unlocked': current_tier >= 3,
+            }
+        except Exception as e:
+            print(f"Warning: Could not get tier progress for user {user_id}: {e}")
+            return {
+                'current_tier': 0,
+                'tier_1_passed': False,
+                'tier_2_unlocked': False,
+                'tier_2_passed': False,
+                'tier_3_unlocked': False,
+                'tier_3_passed': False,
+                'tier_4_unlocked': False,
+            }
+    def get_training_entries(self, user_id, days=7):
+        """Get recent training/workout entries for user"""
+        cursor = self.conn.cursor()
+        
+        # Get recent workout sessions with exercise details
+        sessions = cursor.execute("""
+            SELECT ws.*, 
+                   COUNT(DISTINCT ep.exercise_id) as exercise_count,
+                   SUM(ep.reps_completed * ep.weight_kg) as total_volume
+            FROM workout_sessions ws
+            LEFT JOIN exercise_performances ep ON ws.id = ep.workout_session_id
+            WHERE ws.user_id = ? 
+            AND ws.session_date >= date('now', '-{} days')
+            GROUP BY ws.id
+            ORDER BY ws.session_date DESC
+        """.format(days), (user_id,)).fetchall()
+        
+        return [dict(session) for session in sessions]
+
+

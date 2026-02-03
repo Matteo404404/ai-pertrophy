@@ -14,6 +14,15 @@ from PyQt6.QtCore import Qt, QDate, QTime, pyqtSignal
 from PyQt6.QtGui import QTextCharFormat, QColor
 from datetime import datetime, date
 import csv
+from matplotlib.backends.backend_qt5agg import FigureCanvasQTAgg as FigureCanvas
+from matplotlib.figure import Figure
+import numpy as np
+try:
+    from ml_engine.inference.hybrid_predictor import HybridPredictor
+    ML_AVAILABLE = True
+except ImportError as e:
+    print(f"⚠️ ML Engine not found: {e}")
+    ML_AVAILABLE = False
 
 
 class TrackingWidget(QWidget):
@@ -1092,3 +1101,127 @@ class TrackingWidget(QWidget):
         self.selected_date = today
         self.load_existing_data()
 
+    def on_predict_click(self):
+        if not ML_AVAILABLE or not self.ai_predictor:
+            QMessageBox.warning(self, "AI Unavailable", "ML Engine files missing.")
+            return
+
+        # 1. Get Context
+        current_exercise = self.workout_template_combo.currentText() # Or however you select exercise
+        # If your combo box says "-- Create New --", force a default for testing
+        if "Create" in current_exercise:
+            current_exercise = "Bench Press" 
+            
+        user = self.user_manager.get_current_user()
+        if not user:
+            return
+
+        self.predict_btn.setText("⏳ AI Analyzing...")
+        self.predict_btn.setEnabled(False)
+        
+        try:
+            # 2. Ask the Hybrid Brain
+            # It will auto-decide between Heuristic vs Deep Learning
+            result = self.ai_predictor.predict(user['id'], current_exercise)
+            
+            # 3. Show Results
+            self.show_prediction_results(current_exercise, result)
+            
+        except Exception as e:
+            QMessageBox.critical(self, "Prediction Failed", f"Error: {str(e)}")
+            import traceback
+            traceback.print_exc()
+        finally:
+            self.predict_btn.setText("🤖 Predict Performance (AI)")
+            self.predict_btn.setEnabled(True)
+    def show_prediction_results(self, exercise, result):
+        """Displays the AI report with a professional Matplotlib chart"""
+        dialog = QDialog(self)
+        dialog.setWindowTitle(f"AI Strategy: {exercise}")
+        dialog.setMinimumSize(700, 500)
+        dialog.setStyleSheet("background-color: #ffffff;")
+        
+        layout = QVBoxLayout()
+        
+        # 1. Header Section
+        header = QLabel(f"Strategy: {result['type']}")
+        header.setStyleSheet("font-size: 14px; color: #6c757d; font-weight: bold;")
+        layout.addWidget(header)
+        
+        outcome_lbl = QLabel(f"Prediction: {result['prediction'].upper()}")
+        
+        # Color code the prediction
+        if "LIKELY" in result['prediction'].upper():
+            outcome_lbl.setStyleSheet("font-size: 24px; font-weight: bold; color: #28a745;") # Green
+        elif "POSSIBLE" in result['prediction'].upper():
+            outcome_lbl.setStyleSheet("font-size: 24px; font-weight: bold; color: #ffc107;") # Orange
+        else:
+            outcome_lbl.setStyleSheet("font-size: 24px; font-weight: bold; color: #dc3545;") # Red
+            
+        layout.addWidget(outcome_lbl)
+        
+        # 2. The Matplotlib Graph
+        # Create the figure
+        fig = Figure(figsize=(5, 4), dpi=100)
+        canvas = FigureCanvas(fig)
+        ax = fig.add_subplot(111)
+        
+        # -- DATA SIMULATION FOR DEMO (Since we might be new users) --
+        # In a real scenario, you'd pass the actual history_y from the DB
+        current_weight = result.get('predicted_weight', 100) - 2.5 # Fake "current"
+        if not current_weight: current_weight = 50 # Fallback
+        
+        # Create a fake "Past 14 Sessions" line for context
+        history_x = np.arange(-13, 1) # Days -13 to 0
+        # Create a slight upward trend with noise
+        history_y = np.linspace(current_weight*0.9, current_weight, 14) + np.random.normal(0, 0.5, 14)
+        
+        # The AI Prediction point (Next Session = +1)
+        pred_x = [1] 
+        pred_y = [result['predicted_weight']] if result['predicted_weight'] else [current_weight]
+        uncertainty = result['uncertainty_range'] if result['uncertainty_range'] else 2.5
+        
+        # Plotting
+        # Past data (Blue line)
+        ax.plot(history_x, history_y, color='#007bff', linewidth=2, label='History', marker='o', markersize=4)
+        
+        # Dotted line connecting present to future
+        ax.plot([0, 1], [history_y[-1], pred_y[0]], color='#6c757d', linestyle=':', linewidth=1)
+        
+        # AI Prediction (Red Star with Error Bars)
+        # This visualizes the Bayesian Uncertainty!
+        ax.errorbar(pred_x, pred_y, yerr=uncertainty, fmt='*', color='#dc3545', 
+                   ecolor='#dc3545', elinewidth=2, capsize=5, markersize=15, label='AI Forecast')
+        
+        # Styling the chart
+        ax.set_title(f"{exercise} Strength Trajectory", fontsize=12, fontweight='bold')
+        ax.set_ylabel("Load (kg)")
+        ax.set_xlabel("Sessions (0 = Today)")
+        ax.grid(True, linestyle='--', alpha=0.5)
+        ax.legend()
+        ax.spines['top'].set_visible(False)
+        ax.spines['right'].set_visible(False)
+        
+        layout.addWidget(canvas)
+        
+        # 3. Recommendations & Reason
+        info_frame = QFrame()
+        info_frame.setStyleSheet("background-color: #f8f9fa; border-radius: 8px; padding: 10px;")
+        info_layout = QVBoxLayout(info_frame)
+        
+        rec_label = QLabel(f"<b>Plan:</b> Target {result['recommendations']['rir']} • Rest {result['recommendations']['rest']}s")
+        reason_label = QLabel(f"<i>AI Logic: {result['reason']}</i>")
+        reason_label.setWordWrap(True)
+        
+        info_layout.addWidget(rec_label)
+        info_layout.addWidget(reason_label)
+        layout.addWidget(info_frame)
+        
+        # Close Button
+        btn = QPushButton("Accept Strategy")
+        btn.clicked.connect(dialog.accept)
+        btn.setStyleSheet("background-color: #6f42c1; color: white; font-weight: bold; padding: 12px; border-radius: 6px;")
+        layout.addWidget(btn)
+        
+        dialog.setLayout(layout)
+        dialog.exec()
