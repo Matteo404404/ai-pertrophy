@@ -10,6 +10,18 @@ import os
 from datetime import datetime, date
 from pathlib import Path
 
+
+def _adapt_date(d):
+    return d.isoformat()
+
+
+def _adapt_datetime(dt):
+    return dt.isoformat()
+
+
+sqlite3.register_adapter(date, _adapt_date)
+sqlite3.register_adapter(datetime, _adapt_datetime)
+
 class DatabaseManager:
     """Enhanced database manager with workout system and comprehensive tracking"""
     

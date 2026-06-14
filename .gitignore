@@ -56,9 +56,14 @@ desktop.ini
 # ─── Jupyter ───
 .ipynb_checkpoints/
 
+# ─── Config (local overrides) ───
+config/local_*
+
 # ─── Misc ───
 *.bak
 *.tmp
 tempCodeRunnerFile*
 *.orig
 *.conflict*
+*_local.py
+*.local.yaml
