@@ -5,7 +5,9 @@ const NAME = 'ai-pertrophy';
 export const STORES = LIST_KEYS;
 export type StoreName = ListKey;
 // Raised with every store added (version 3 had 8 stores), so the upgrade creates the new ones.
-const VERSION = STORES.length - 5;
+// The media store (photos and videos) is not a synced list: it adds 1, and a further 1 upgrades
+// any database that reached the intermediate version without it.
+const VERSION = STORES.length - 3;
 
 let dbPromise: Promise<IDBDatabase> | null = null;
 
@@ -16,6 +18,7 @@ function open(): Promise<IDBDatabase> {
       const db = req.result;
       for (const s of STORES) if (!db.objectStoreNames.contains(s)) db.createObjectStore(s, { keyPath: 'id' });
       if (!db.objectStoreNames.contains('meta')) db.createObjectStore('meta');
+      if (!db.objectStoreNames.contains('media')) db.createObjectStore('media', { keyPath: 'id' });
     };
     req.onsuccess = () => resolve(req.result);
     req.onerror = () => reject(req.error);
@@ -86,5 +89,18 @@ export async function setMeta(key: string, value: unknown): Promise<void> {
   const db = await open();
   const tx = db.transaction('meta', 'readwrite');
   tx.objectStore('meta').put(value, key);
+  await done(tx);
+}
+
+/** Photos and videos: device-local, outside the synced lists and every backup. */
+export async function allMedia<T>(): Promise<T[]> {
+  const db = await open();
+  return all<T>(db.transaction('media', 'readonly').objectStore('media'));
+}
+
+export async function putMedia(rec: { id: string }): Promise<void> {
+  const db = await open();
+  const tx = db.transaction('media', 'readwrite');
+  tx.objectStore('media').put(rec);
   await done(tx);
 }

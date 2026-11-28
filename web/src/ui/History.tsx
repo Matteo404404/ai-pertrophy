@@ -9,6 +9,7 @@ import { mergeActivities, type Activity } from '../core/cardio';
 import { ActivityRow } from './Activity';
 import { deleteSession, exerciseMap, sessionMap, templateFromSession, updateSession, useData } from '../store';
 import { CardioForm } from './Cardio';
+import { VideoPlayer } from './MediaView';
 import { Empty, fmtDate, fmtDuration, fmtKg, Page, Segmented, Sheet, useNav } from './kit';
 
 type Filter = 'all' | 'strength' | 'cardio' | 'other';
@@ -71,6 +72,7 @@ const change = (now: number, before?: number) => (before == null || before === 0
 export function SessionDetail({ id }: { id: string }) {
   const data = useData();
   const nav = useNav();
+  const [video, setVideo] = useState<string | null>(null);
   const s = data.sessions.find((x) => x.id === id);
   if (!s) return <Page title="Workout" back><Empty title="This workout no longer exists." /></Page>;
   const exercises = exerciseMap(data);
@@ -130,12 +132,14 @@ export function SessionDetail({ id }: { id: string }) {
                   {x.failure && <span className="muted"> · to failure</span>}
                   {x.method && <span className="muted"> · {x.method.replace(/_/g, ' ')}</span>}
                   {x.side2 && <span className="muted"> · other side {fmtKg(x.side2.weight)} × {x.side2.reps}</span>}
-                  {x.note && <span className="muted"> · {x.note}</span>}</li>
+                  {x.note && <span className="muted"> · {x.note}</span>}
+                  {x.videoId && <> · <button className="link inline" onClick={() => setVideo(x.videoId!)}>Play video</button></>}</li>
               ))}
             </ol>
           </section>
         );
       })}
+      <Sheet open={video != null} onClose={() => setVideo(null)} title="Set video">{video && <VideoPlayer id={video} />}</Sheet>
       <div className="button-row">
         <button className="btn" onClick={() => {
           const name = prompt('Template name', s.name ?? 'Workout');

@@ -50,6 +50,10 @@ export function BodyTab() {
         <span className="row-main"><span>Bodyweight insights</span><span className="muted small">Rate, consistency, swings, body fat</span></span>
         <Icon name="chevron" size={18} />
       </button>
+      <button className="row nav-row" onClick={() => nav.push({ kind: 'measurements' })}>
+        <span className="row-main"><span>Measurements and photos</span><span className="muted small">Waist, chest, arms, thighs; progress photos on this device</span></span>
+        <Icon name="chevron" size={18} />
+      </button>
       <button className="row nav-row" onClick={() => nav.push({ kind: 'gyms' })}>
         <span className="row-main"><span>Gyms</span><span className="muted small">{data.gyms.length ? `${data.gyms.length} saved, ${data.gyms.find((g) => g.id === data.settings.gymId)?.name ?? 'none current'}` : 'Where you train and its equipment'}</span></span>
         <Icon name="chevron" size={18} />

@@ -3,6 +3,7 @@ import { useData, useReady } from './store';
 import { BodyTab } from './ui/Body';
 import { FoodTab } from './ui/Food';
 import { GymsPage } from './ui/Gyms';
+import { MeasurementsPage } from './ui/Measurements';
 import { SleepPage } from './ui/Sleep';
 import { WeightPage } from './ui/Weight';
 import { HomeTab } from './ui/Home';
@@ -78,6 +79,7 @@ function ScreenView({ screen }: { screen: Screen }) {
     case 'gyms': return <GymsPage />;
     case 'weight': return <WeightPage />;
     case 'sleep': return <SleepPage />;
+    case 'measurements': return <MeasurementsPage />;
   }
 }
 

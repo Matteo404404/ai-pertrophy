@@ -60,6 +60,11 @@ export function SettingsPage() {
           options={[['60', '1:00'], ['90', '1:30'], ['120', '2:00'], ['180', '3:00'], ['240', '4:00']]} />
       </section>
       <section className="card stack">
+        <h2>Photos and videos</h2>
+        <label className="perm"><input type="checkbox" checked={!!s.mediaSync} onChange={(e) => saveSettings({ mediaSync: e.target.checked })} />
+          <span><span>Share photos and videos between devices</span><span className="muted tiny">Progress photos and set videos stay on this device, outside backups and the sync folder. Turned on, they are copied to the sync folder (files over 40 MB are skipped) and read from your other devices. Turn it on on each device.</span></span></label>
+      </section>
+      <section className="card stack">
         <h2>Heart rate</h2>
         <label className="field compact"><span>Maximum heart rate (bpm)</span>
           <input inputMode="numeric" defaultValue={s.maxHr ?? ''} placeholder={s.profile?.age ? `${Math.round(208 - 0.7 * s.profile.age)} (estimate)` : 'not set'} aria-label="Maximum heart rate"

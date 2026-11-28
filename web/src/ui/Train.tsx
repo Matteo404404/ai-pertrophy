@@ -15,6 +15,7 @@ import { ExercisePicker } from './ExercisePicker';
 import { ProgramsRow, TodayPlan } from './Programs';
 import { CheckInAfter, CheckInBefore } from './CheckIn';
 import { LimitWarning } from './Limits';
+import { addMedia, removeMedia } from '../media';
 import { Empty, fmtDuration, fmtKg, Icon, leaveGuard, Num, Page, plural, Sheet, useLeaveGuard, useNav } from './kit';
 import { useRest } from './rest';
 
@@ -236,7 +237,7 @@ function NumField({ value, onChange, label, step = 1, allowEmpty = false }: {
 function SetRow({ set, index, pr, restSec, hold }: { set: SetEntry; index: number; pr: boolean; restSec: number; hold?: boolean }) {
   const rest = useRest();
   const [open, setOpen] = useState(false);
-  const extras = [set.method && (SET_METHODS.find(([k]) => k === set.method)?.[1] ?? set.method.replace(/_/g, ' ')), set.failure && 'failure', set.note && 'note'].filter(Boolean).join(', ');
+  const extras = [set.method && (SET_METHODS.find(([k]) => k === set.method)?.[1] ?? set.method.replace(/_/g, ' ')), set.failure && 'failure', set.note && 'note', set.videoId && 'video'].filter(Boolean).join(', ');
   return (
     <>
     <div className={set.done ? 'set-grid set-row done' : 'set-grid set-row'}>
@@ -268,6 +269,19 @@ function SetRow({ set, index, pr, restSec, hold }: { set: SetEntry; index: numbe
         </div>
         <label className="perm"><input type="checkbox" checked={!!set.failure} onChange={(e) => updateSet(set.id, { failure: e.target.checked })} /><span><span>Taken to failure</span></span></label>
         <NoteField label={`Note for set ${index}`} placeholder="Note for this set" value={set.note ?? ''} onSave={(v) => updateSet(set.id, { note: v || null })} />
+        <div className="button-row">
+          <label className="btn small file-btn">{set.videoId ? 'Replace video' : 'Attach video'}
+            <input type="file" accept="video/*" hidden aria-label={`Video for set ${index}`} onChange={async (e) => {
+              const f = e.target.files?.[0]; e.target.value = '';
+              if (!f) return;
+              const old = set.videoId;
+              const rec = await addMedia({ kind: 'video', blob: f, setId: set.id });
+              updateSet(set.id, { videoId: rec.id });
+              if (old) removeMedia(old);
+            }} /></label>
+          {set.videoId && <button className="btn small ghost" onClick={() => { removeMedia(set.videoId!); updateSet(set.id, { videoId: null }); }}>Remove video</button>}
+        </div>
+        {set.videoId && <p className="muted tiny">The video stays on this device. It is not in backups.</p>}
       </div>
     )}
     </>

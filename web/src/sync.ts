@@ -2,7 +2,10 @@ import { Capacitor, registerPlugin } from '@capacitor/core';
 import { useSyncExternalStore } from 'react';
 import { deviceFile, deviceFileName, isDeviceFile, mergeDeviceFiles } from './core/devicesync';
 import { getMeta, setMeta } from './db';
-import { getFull, importData } from './store';
+import { fromBase64, isMediaName, mediaDeletedName, mediaFileName, mediaPlan, mediaToText, parseMediaText, toBase64, type MediaFile } from './core/media';
+import { getData, getFull, importData } from './store';
+import { loadMedia, removeMedia, storeMedia } from './media';
+import { allMedia } from './db';
 
 /** Native folder access on Android (FolderSyncPlugin.kt): the system folder picker with a persisted permission. */
 interface FolderSyncPlugin {
@@ -82,6 +85,39 @@ async function writeOwn(f: Folder, name: string, text: string) {
   await w.close();
 }
 
+async function listNames(f: Folder): Promise<string[]> {
+  if (f.kind === 'android') return (await Native.list({ uri: f.uri })).names;
+  const out: string[] = [];
+  for await (const e of f.handle.values()) if (e.kind === 'file') out.push(e.name);
+  return out;
+}
+
+async function readText(f: Folder, name: string): Promise<string> {
+  if (f.kind === 'android') return (await Native.read({ uri: f.uri, name })).text;
+  return (await (await f.handle.getFileHandle(name)).getFile()).text();
+}
+
+const MAX_SYNC_BYTES = 40_000_000;
+
+/** With settings.mediaSync on: copy photos and videos to the folder and from it, one file per item. */
+async function syncMedia(f: Folder) {
+  const local = (await allMedia<MediaFile>());
+  const plan = mediaPlan(local, (await listNames(f)).filter(isMediaName));
+  for (const m of plan.write) {
+    if (m.size > MAX_SYNC_BYTES) continue; // the bridge to the phone's folder cannot carry very large files
+    const rec = local.find((x) => x.id === m.id)!;
+    const { blob: _blob, ...meta } = rec;
+    await writeOwn(f, mediaFileName(m.id), mediaToText(meta, toBase64(new Uint8Array(await rec.blob.arrayBuffer()))));
+  }
+  for (const id of plan.tombstone) await writeOwn(f, mediaDeletedName(id), '{"deleted":true}');
+  for (const id of plan.remove) await removeMedia(id);
+  for (const name of plan.read) {
+    const parsed = parseMediaText(await readText(f, name));
+    if (parsed) await storeMedia({ ...parsed.meta, blob: new Blob([fromBase64(parsed.base64)], { type: parsed.meta.type }) });
+  }
+  if (plan.read.length || plan.remove.length) await loadMedia();
+}
+
 /**
  * Read the other devices' files, merge them into this device, then write this
  * device's own file. interactive: may ask the browser for folder permission.
@@ -102,6 +138,7 @@ export async function syncNow(interactive = false): Promise<SyncStatus | null> {
     const { incoming, report } = mergeDeviceFiles(files, me.id);
     await importData(incoming);
     await writeOwn(f, deviceFileName(me.id), deviceFile(getFull(), me.id, me.name));
+    if (getData().settings.mediaSync) await syncMedia(f);
     const others = report.read.filter((r) => r.ok).map((r) => r.device ?? r.name);
     const bad = report.read.filter((r) => !r.ok);
     status = { at: Date.now(), ok: bad.length === 0,
