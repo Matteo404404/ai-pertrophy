@@ -10,10 +10,7 @@ import requests
 from pathlib import Path
 from typing import List, Dict
 
-try:
-    from dotenv import load_dotenv
-except ImportError:
-    load_dotenv = None
+from dotenv import load_dotenv
 
 logger = logging.getLogger(__name__)
 
@@ -42,24 +39,9 @@ NUTRIENT_MAP = {
 USDA_SEARCH_URL = "https://api.nal.usda.gov/fdc/v1/foods/search"
 OLLAMA_URL = "http://localhost:11434/api/generate"
 
-def _find_env_file() -> str:
-    current = Path(__file__).resolve().parent
-    for _ in range(5):
-        env_path = current / ".env"
-        if env_path.exists(): return str(env_path)
-        current = current.parent
-    return ""
-
 def _load_api_key() -> str:
-    env_path = _find_env_file()
-    if load_dotenv and env_path: load_dotenv(env_path)
-    elif env_path:
-        try:
-            with open(env_path) as f:
-                for line in f:
-                    if line.strip().startswith("USDA_API_KEY="):
-                        os.environ["USDA_API_KEY"] = line.strip().split("=", 1)[1]
-        except Exception: pass
+    # Only the repo's own .env; a variable already set in the environment wins.
+    load_dotenv(Path(__file__).resolve().parents[2] / ".env")
     return os.environ.get("USDA_API_KEY", "")
 
 class NutritionLookup:
