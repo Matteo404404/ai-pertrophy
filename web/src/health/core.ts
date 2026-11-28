@@ -126,7 +126,12 @@ export function summarizeSleep(r: HealthRecord): SleepNight {
     else stages.unknown += d;
   }
   const staged = (r.stages ?? []).filter((s) => ASLEEP.has(s.stage)).reduce((a, s) => a + Math.max(0, s.end - s.start), 0);
-  return { record: r, inBedMs, asleepMs: r.stages?.length ? staged : inBedMs, stages };
+  if (!r.stages?.length && r.stageMin) {
+    // Logged as minutes per stage (Tracked, by hand) rather than as a timeline.
+    for (const k of ['awake', 'light', 'deep', 'rem'] as const) stages[k] = (r.stageMin[k] ?? 0) * 60000;
+  }
+  const asleepMs = r.stages?.length ? staged : r.asleepMin != null ? r.asleepMin * 60000 : inBedMs;
+  return { record: r, inBedMs, asleepMs, stages };
 }
 
 // --- Daily series and baselines ---
@@ -213,7 +218,7 @@ export function sleepByNight(records: HealthRecord[], preferred?: string | null)
     const n = by.get(s.record.date) ?? { date: s.record.date, asleepMs: 0, inBedMs: 0, parts: 0, hasStages: false, origin: s.record.origin ?? null,
       stages: { awake: 0, light: 0, deep: 0, rem: 0, unknown: 0 } };
     n.asleepMs += s.asleepMs; n.inBedMs += s.inBedMs; n.parts++;
-    n.hasStages ||= (s.record.stages?.length ?? 0) > 0;
+    n.hasStages ||= (s.record.stages?.length ?? 0) > 0 || !!s.record.stageMin;
     for (const k of Object.keys(n.stages) as (keyof Night['stages'])[]) n.stages[k] += s.stages[k];
     by.set(n.date, n);
   }

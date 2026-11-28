@@ -62,7 +62,7 @@ Health Connect permissions are read-only and requested one by one, with the reas
 
 ### Importing from Tracked
 
-`web/scripts/import_tracked.py` converts the Tracked app database (`db.db`, SQLite; keep `db.db-wal` next to it) into a backup file for Settings, Import. It converts sessions, sets, exercises (mapped to the library by name, else created with their muscles), templates and bodyweight. It skips isometric sets, the second limb of unilateral sets, cardio, nutrition, sleep and steps.
+`web/scripts/import_tracked.py` converts the Tracked app database (`db.db`, SQLite; keep `db.db-wal` next to it) into a backup file for Settings, Import. It converts training (sessions, sets, isometric holds in seconds, readiness and reflection scores, the gym, exercises mapped to the library by name or created with their muscles, templates), body data (bodyweight, measurements, resting heart rate, HRV as RMSSD only, body fat), the food diary (meal, food, amount and unit, nutrients as Tracked stored them; foods become custom foods with source Tracked; supplements as their own kind), water, sleep, steps and cardio. Ids come from Tracked's ids, so importing again updates instead of duplicating. Each run lists the tables and columns it did not import (progress photos, set videos, goals, programs, recipes and anything unknown). It skips the second limb of unilateral sets. Pass `--tz Europe/Amsterdam` (or your zone) so timestamps land on the right day.
 
 ```bash
 python web/scripts/import_tracked.py /path/to/db.db -o tracked-backup.json

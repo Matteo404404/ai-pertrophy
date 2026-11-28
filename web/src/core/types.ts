@@ -65,6 +65,8 @@ export interface Exercise extends Synced {
   videos?: string[];
   /** defaults when the exercise is added to a template */
   defaults?: { reps?: string | null; rir?: number | null; restSec?: number | null } | null;
+  /** an isometric hold, logged in seconds instead of reps */
+  hold?: boolean;
 }
 
 /**
@@ -72,9 +74,20 @@ export interface Exercise extends Synced {
  * 0 (none) to 3 (strong); effort is session RPE 1-10.
  */
 export interface CheckIn {
-  before?: { sleep?: number | null; soreness?: Partial<Record<Muscle, number>>; jointPain?: number | null; painNote?: string | null } | null;
-  after?: { pump?: number | null; effort?: number | null } | null;
+  before?: {
+    sleep?: number | null; soreness?: Partial<Record<Muscle, number>>; jointPain?: number | null; painNote?: string | null;
+    /** readiness, 1 (low) to 5 (high); sorenessLevel and stress 1 (none) to 5 (strong) */
+    energy?: number | null; mood?: number | null; sorenessLevel?: number | null; stress?: number | null;
+  } | null;
+  after?: {
+    pump?: number | null; effort?: number | null;
+    /** reflection, 1 (low) to 5 (high) */
+    satisfaction?: number | null; intensity?: number | null; progress?: number | null; motivation?: number | null; enjoyment?: number | null;
+  } | null;
 }
+
+export const READINESS = [['energy', 'Energy'], ['mood', 'Mood'], ['sleep', 'Sleep'], ['sorenessLevel', 'Soreness'], ['stress', 'Stress']] as const;
+export const REFLECTION = [['satisfaction', 'Satisfaction'], ['intensity', 'Intensity'], ['progress', 'Progress'], ['motivation', 'Motivation'], ['enjoyment', 'Enjoyment']] as const;
 
 /** A training day. date is the local calendar day, YYYY-MM-DD. */
 export interface Session extends Synced {
@@ -88,6 +101,9 @@ export interface Session extends Synced {
   endedAt?: number | null;
   name?: string | null;
   templateId?: string | null;
+  gymId?: string | null;
+  /** the program day this session carries out, YYYY-MM-DD of the planned day */
+  programDay?: string | null;
 }
 
 export interface SetEntry extends Synced {
@@ -101,6 +117,8 @@ export interface SetEntry extends Synced {
   rir: number | null;
   done: boolean;
   at?: number | null;
+  /** seconds held, for hold exercises (reps is then 0) */
+  holdSec?: number | null;
 }
 
 export interface TemplateItem {
@@ -111,6 +129,9 @@ export interface TemplateItem {
   restSec?: number | null;
   /** consecutive items with the same group form a superset, shown as 1A, 1B */
   superset?: string | null;
+  /** hold exercises: target seconds per hold and holds per set */
+  holdSec?: number | null;
+  holds?: number | null;
 }
 
 export interface Template extends Synced {
@@ -166,6 +187,8 @@ export interface SleepStage {
  * belongs to (for sleep, the day you woke up). value holds bpm (restingHr, heartRate
  * average), milliseconds (hrv, RMSSD), steps, kcal or body-fat percent.
  */
+export type HealthSource = 'health-connect' | 'tracked' | 'manual';
+
 export interface HealthRecord extends Synced {
   kind: HealthKind;
   date: string;
@@ -177,11 +200,46 @@ export interface HealthRecord extends Synced {
   stages?: SleepStage[];
   title?: string | null;
   exerciseType?: number | null;
-  source: 'health-connect';
+  source: HealthSource;
   origin?: string | null;
+  /** sleep logged without a stage timeline (Tracked, by hand): minutes asleep and per stage */
+  asleepMin?: number | null;
+  stageMin?: { awake?: number; light?: number; deep?: number; rem?: number } | null;
+  /** sleep efficiency in percent and quality 1-5, where the source gives them */
+  efficiency?: number | null;
+  quality?: number | null;
+  /** exercise sessions: what Health Connect recorded inside the session */
+  detail?: ExerciseDetail | null;
 }
 
-export type Meal = 'breakfast' | 'lunch' | 'dinner' | 'snack';
+/** Values Health Connect holds for one exercise session, each read for the session's time range. */
+export interface ExerciseDetail {
+  distanceM?: number | null;
+  kcal?: number | null;
+  steps?: number | null;
+  elevationM?: number | null;
+  avgSpeed?: number | null; // m/s
+  avgWatts?: number | null;
+  maxWatts?: number | null;
+  avgCadence?: number | null; // rpm
+  /** heart-rate samples inside the session: [epoch ms, bpm] */
+  hr?: [number, number][];
+  segments?: { start: number; end: number; type: number; reps?: number | null }[];
+  laps?: { start: number; end: number; lengthM?: number | null }[];
+}
+
+/** The four meals every day starts with; a day can rename, hide and add meals (DayMeal). */
+export const DEFAULT_MEALS = ['breakfast', 'lunch', 'dinner', 'snack'] as const;
+export type Meal = string;
+
+/** A meal on a day: key is what FoodEntry.meal holds. Default meals get a record only when changed. */
+export interface DayMeal extends Synced {
+  date: string;
+  key: string;
+  name: string;
+  order: number;
+  hidden?: boolean;
+}
 
 /** A logged food, with nutrients as eaten (already scaled to the amount). */
 export interface FoodEntry extends Synced {
@@ -202,6 +260,13 @@ export interface FoodEntry extends Synced {
   /** source:sourceId of the food, e.g. usda-sr:171287, off:8710400000000, custom:<uuid> */
   foodId?: string | null;
   source?: string | null;
+  /** a supplement is its own kind: dose and unit, nutrients only where the source gives them */
+  kind?: 'food' | 'supplement';
+  /** amount and unit as logged (or as Tracked stored them), e.g. 1 cup, 5 g, 2 capsules */
+  amount?: number | null;
+  unit?: string | null;
+  /** time eaten, epoch ms */
+  at?: number | null;
 }
 
 /** Foods the user owns: custom foods, recipes, cached Open Food Facts products, imported NEVO foods. */
@@ -222,6 +287,9 @@ export interface UserFood extends Synced {
   ingredients?: { foodId: string; name: string; grams: number }[];
   cookedGrams?: number | null;
   fetchedAt?: number | null;
+  /** where an imported food came from, e.g. "Tracked" */
+  source?: string | null;
+  supplement?: boolean | null;
 }
 
 export interface Profile {
@@ -253,6 +321,17 @@ export interface Settings {
   healthCoverageVersion?: number;
   /** last successful Health Connect read, epoch ms */
   healthSyncedAt?: number | null;
+  /** daily water goal and the quick-add containers */
+  waterGoalMl?: number | null;
+  waterContainers?: { name: string; ml: number }[] | null;
+  /** the gym trained at now; new sessions record it */
+  gymId?: string | null;
+  /** training sessions per week aimed at when no phase sets it */
+  sessionsPerWeek?: number | null;
+  /** maximum heart rate for zones; when unset, 208 - 0.7 x age (Tanaka) is used and labelled as an estimate */
+  maxHr?: number | null;
+  /** progress photos and set videos stay on this device unless this is on */
+  mediaSync?: boolean;
   updatedAt?: number;
 }
 
@@ -268,7 +347,22 @@ export interface Program extends Synced {
   days: { dow: number; templateId: string }[];
   deloadWeek?: number | null;
   active?: boolean;
+  /** progression rule per exercise id; exercises without one use double progression */
+  rules?: Record<string, ProgressionRule> | null;
+  /** a planned day moved to another date, or skipped (to: null) */
+  moves?: { from: string; to: string | null }[] | null;
 }
+
+/**
+ * How the next sets of an exercise are chosen in a program:
+ * - double: reps climb inside low-high, then the load goes up by step and reps restart at low;
+ * - load: the load goes up by step every week at the same reps;
+ * - rir: reps in reserve fall from `from` in week 1 to `to` in the last week before the deload.
+ */
+export type ProgressionRule =
+  | { kind: 'double'; low?: number | null; high?: number | null; step?: number | null }
+  | { kind: 'load'; step: number }
+  | { kind: 'rir'; from: number; to: number };
 
 /** An injury or limitation: a muscle or an exercise to be careful with from a date. */
 export interface Limitation extends Synced {
@@ -280,21 +374,60 @@ export interface Limitation extends Synced {
   note?: string | null;
 }
 
-/** Cardio logged by hand. */
+/** One round of interval or circuit work, with optional values (watts, speed, level, distance). */
+export interface CardioRound {
+  workSec: number;
+  restSec?: number | null;
+  values?: Record<string, number> | null;
+}
+
+/**
+ * Cardio logged by hand. type is a key of CARDIO_TYPES (older entries hold a free name);
+ * fields holds the type's own values by field key; kcal is the device's estimate.
+ * hcId links the Health Connect session merged into it; unlinked lists sessions the
+ * user split off, which are never merged again.
+ */
 export interface CardioEntry extends Synced {
   date: string;
   start?: number | null;
   minutes: number;
   type: string;
+  name?: string | null;
   distanceKm?: number | null;
   kcal?: number | null;
   note?: string | null;
+  avgHr?: number | null;
+  maxHr?: number | null;
+  /** perceived effort 1-10 for the whole session (not RIR) */
+  rpe?: number | null;
+  fields?: Record<string, number> | null;
+  rounds?: CardioRound[] | null;
+  hcId?: string | null;
+  unlinked?: string[] | null;
 }
 
 /** Water drunk, one entry per glass or bottle. */
 export interface WaterEntry extends Synced {
   date: string;
   ml: number;
+  /** time drunk, epoch ms */
+  at?: number | null;
+}
+
+/** A gym: its equipment kinds (the EQUIPMENT names, for the picker), named items and exercises known to be there. */
+export interface Gym extends Synced {
+  name: string;
+  equipment: string[];
+  items?: string[];
+  exerciseIds?: string[];
+}
+
+/** A body measurement: a circumference in cm (or in as imported), or body fat in percent (site body_fat). */
+export interface Measurement extends Synced {
+  date: string;
+  site: string;
+  value: number;
+  unit: string;
 }
 
 /** Optional cycle tracking: the first day of each period. */
@@ -321,7 +454,7 @@ export interface MealPlan extends Synced {
 }
 
 /** Every list stored on the device; each is an IndexedDB store and a section of a backup. */
-export const LIST_KEYS = ['exercises', 'sessions', 'sets', 'templates', 'weighins', 'food', 'foods', 'health', 'programs', 'limitations', 'cardio', 'water', 'cycle', 'experiments', 'plans', 'phases', 'schedule'] as const;
+export const LIST_KEYS = ['exercises', 'sessions', 'sets', 'templates', 'weighins', 'food', 'foods', 'health', 'programs', 'limitations', 'cardio', 'water', 'cycle', 'experiments', 'plans', 'phases', 'schedule', 'meals', 'gyms', 'measurements'] as const;
 export type ListKey = (typeof LIST_KEYS)[number];
 
 export interface AppData {
@@ -342,6 +475,9 @@ export interface AppData {
   plans: MealPlan[];
   phases: Phase[];
   schedule: ScheduleEntry[];
+  meals: DayMeal[];
+  gyms: Gym[];
+  measurements: Measurement[];
   settings: Settings;
 }
 

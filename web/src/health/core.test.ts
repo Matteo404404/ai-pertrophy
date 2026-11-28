@@ -135,3 +135,15 @@ describe('exercise sessions and nights', () => {
     expect(nights[0]).toMatchObject({ date: '2026-11-27', parts: 2, asleepMs: 6.4 * H });
   });
 });
+
+describe('sleep logged as minutes', () => {
+  it('uses asleep and stage minutes when there is no timeline', () => {
+    const r: HealthRecord = { id: 't', kind: 'sleep', date: '2026-01-05', start: 0, end: 465 * 60000, source: 'tracked', asleepMin: 420,
+      stageMin: { deep: 80, rem: 95, light: 230, awake: 45 } };
+    const s = summarizeSleep(r);
+    expect(s.asleepMs).toBe(420 * 60000);
+    expect(s.inBedMs).toBe(465 * 60000);
+    expect(s.stages.deep).toBe(80 * 60000);
+    expect(sleepByNight([r])[0].hasStages).toBe(true);
+  });
+});

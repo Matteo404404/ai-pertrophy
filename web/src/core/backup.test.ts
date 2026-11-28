@@ -86,6 +86,20 @@ describe('backup', () => {
     if (r.ok) {
       expect(r.data.sessions.length).toBeGreaterThan(0);
       expect(r.data.sets.every((s) => r.data.sessions.some((x) => x.id === s.sessionId))).toBe(true);
+      // every section the importer writes is accepted
+      for (const k of ['food', 'foods', 'meals', 'water', 'health', 'cardio', 'gyms', 'measurements'] as const) expect(r.counts[k], k).toBeGreaterThan(0);
+      expect(r.data.sets.some((s) => s.holdSec)).toBe(true);
     }
+  });
+});
+
+describe('new record checks', () => {
+  it('rejects out-of-range check-in scores and bad rules', () => {
+    const bad = (data: Partial<AppData>) => parseBackup(makeBackup({ ...empty(), ...data })).ok;
+    expect(bad({ sessions: [{ id: 's', date: '2026-01-01', startedAt: 1, checkIn: { after: { satisfaction: 6 } } }] })).toBe(false);
+    expect(bad({ sessions: [{ id: 's', date: '2026-01-01', startedAt: 1, checkIn: { after: { satisfaction: 5 } } }] })).toBe(true);
+    expect(bad({ programs: [{ id: 'p', name: 'P', start: '2026-01-05', weeks: 4, days: [], rules: { x: { kind: 'load', step: -1 } } }] })).toBe(false);
+    expect(bad({ cardio: [{ id: 'c', date: '2026-01-01', minutes: 20, type: 'bike', rpe: 11 }] })).toBe(false);
+    expect(bad({ cardio: [{ id: 'c', date: '2026-01-01', minutes: 20, type: 'bike', rpe: 7, fields: { avgWatts: 180 }, rounds: [{ workSec: 30, restSec: 30 }] }] })).toBe(true);
   });
 });
