@@ -82,6 +82,39 @@ MUSCLES = {
 }
 
 
+# Movement pattern per exercise, from the group it belongs to above.
+PATTERN_OF = {id(PRESS): "horizontal_push", id(ROW): "horizontal_pull", id(PULLDOWN): "vertical_pull",
+              id(SQUAT): "squat", id(QUAD_ISO): "knee_extension", id(CURL_LEG): "knee_flexion",
+              id(LATERAL): "shoulder_abduction", id(REAR): "rear_delt_fly", id(OHP): "vertical_push",
+              id(CURL): "elbow_flexion", id(TRI): "elbow_extension", id(TRI_PRESS): "horizontal_push",
+              id(CALF): "calf_raise"}
+PATTERN = {
+    "Cable Fly (Low-to-High)": "chest_fly", "Cable Fly (High-to-Low)": "chest_fly", "Pec Deck / Machine Fly": "chest_fly",
+    "Dip (Chest Bias)": "vertical_push", "Barbell Bent-Over Row": "horizontal_pull", "Straight Arm Pulldown": "shoulder_extension",
+    "Barbell Back Squat": "squat", "Bulgarian Split Squat": "lunge", "Romanian Deadlift": "hinge",
+    "Hip Thrust": "hip_extension", "Cable Pull-Through": "hinge", "DB Front Raise": "shoulder_flexion",
+    "Hammer Cable Curl": "elbow_flexion", "Triceps Dip Machine": "vertical_push",
+}
+# Muscle length where the primary muscle is trained, and where the resistance peaks,
+# only where standard biomechanics makes it clear; the rest stay empty.
+POSITION = {
+    "Incline Dumbbell Curl": "lengthened", "Bayesian Cable Curl": "lengthened", "Preacher Curl": "lengthened",
+    "Spider Curl": "shortened", "Concentration Curl": "mid_shortened",
+    "Overhead Cable Triceps Extension": "lengthened", "Single Arm Overhead Cable Extension": "lengthened",
+    "EZ Bar Skull Crusher": "mid_lengthened", "Cable Kickback": "shortened",
+    "Seated Leg Curl": "lengthened", "Single Leg Seated Leg Curl": "lengthened", "Nordic Hamstring Curl": "lengthened",
+    "Leg Extension": "shortened", "Single Leg Leg Extension": "shortened", "Sissy Squat": "lengthened",
+    "Romanian Deadlift": "lengthened", "Hip Thrust": "shortened",
+    "Behind-the-Body Cable Lateral Raise": "lengthened", "DB Lateral Raise": "shortened",
+}
+PROFILE = {
+    "Incline Dumbbell Curl": "lengthened", "Bayesian Cable Curl": "lengthened", "Preacher Curl": "lengthened",
+    "Spider Curl": "short", "Overhead Cable Triceps Extension": "lengthened", "Single Arm Overhead Cable Extension": "lengthened",
+    "Cable Kickback": "short", "Romanian Deadlift": "lengthened", "Hip Thrust": "short", "DB Lateral Raise": "short",
+    "Sissy Squat": "lengthened", "Nordic Hamstring Curl": "eccentric_overload",
+}
+
+
 def slug(name: str) -> str:
     s = name.lower().replace("°", "").replace("/", " ")
     return re.sub(r"[^a-z0-9]+", "-", s).strip("-")
@@ -111,8 +144,12 @@ def build(rows):
         out.append({"id": slug(name), "name": name, "equipment": equipment,
                     "compound": bool(compound), "unilateral": bool(unilateral),
                     "bodyweight": equipment == "Bodyweight",
-                    "primary": primary, "secondary": secondary})
+                    "primary": primary, "secondary": secondary,
+                    "pattern": PATTERN.get(name) or PATTERN_OF[id(MUSCLES[name])],
+                    **({"position": POSITION[name]} if name in POSITION else {}),
+                    **({"profile": PROFILE[name]} if name in PROFILE else {})})
     assert len({e["id"] for e in out}) == len(out), "duplicate slugs"
+    assert set(POSITION) | set(PROFILE) | set(PATTERN) <= set(names), "unknown names in POSITION, PROFILE or PATTERN"
     return out
 
 

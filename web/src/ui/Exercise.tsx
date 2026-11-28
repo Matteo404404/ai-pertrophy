@@ -3,7 +3,7 @@ import { plateau, PLATEAU } from '../core/analysis';
 import { addDays, daysBetween, today } from '../core/dates';
 import { binLabel, distribution, exerciseSessions, plateauFan, relativeSeries, REP_BINS, repsAtLoad, RIR_BINS, sessionDeltas, setsPerDay, weeklyVolume } from '../core/exercise';
 import { e1rmSeries, MAX_E1RM_REPS, repRecords } from '../core/metrics';
-import { MUSCLE_LABEL, type Muscle } from '../core/types';
+import { MUSCLE_LABEL, PATTERNS, POSITIONS, PROFILES, type Exercise, type Muscle } from '../core/types';
 import { exerciseMap, sessionMap, useData } from '../store';
 import { BodyView } from './BodyMap';
 import { CalendarHeat, TimeChart } from './charts';
@@ -61,6 +61,13 @@ function Overview({ id, rows, series }: { id: string; rows: Rows; series: Series
   return (
     <>
       <BodyView shade={shade} height={340} view={main && BACK.includes(main) ? 'back' : 'front'} />
+      {ex && describe(ex) && <p className="small">{describe(ex)}</p>}
+      {!!(ex?.cues || ex?.videos?.length) && (
+        <section className="card">
+          {ex.cues && <><h2>Cues</h2><p className="small pre">{ex.cues}</p></>}
+          {ex.videos?.map((v, i) => <a key={i} className="link" href={v} target="_blank" rel="noopener noreferrer">Technique video{ex.videos!.length > 1 ? ` ${i + 1}` : ''}</a>)}
+        </section>
+      )}
       <p className="muted tiny">Full colour for primary muscles (1 set each in weekly volume), half for secondary ones (0.5).</p>
       <div className="stat-row three">
         <div><span className="num-inline big">{best ? fmtKg(best.value) : '–'}</span><span className="muted tiny">best e1RM{ex?.bodyweight ? ', body incl.' : ''}</span></div>
@@ -231,4 +238,17 @@ function History({ rows, bodyweight }: { rows: Rows; bodyweight: boolean }) {
       <p className="muted tiny">Each set against the same set number in the previous session. Progressed: the best e1RM beat the previous session's.</p>
     </section>
   );
+}
+
+/** One sentence from the exercise's details, e.g. "Elbow flexion, trains biceps in the lengthened position; hardest when lengthened." */
+function describe(e: Exercise): string {
+  const parts: string[] = [];
+  const m = e.primary.map((x) => MUSCLE_LABEL[x].toLowerCase()).join(' and ');
+  if (e.pattern) parts.push(PATTERNS[e.pattern]);
+  if (m) parts.push(`trains ${m}${e.position ? ` in the ${POSITIONS[e.position].toLowerCase()} position` : ''}`);
+  let s = parts.join(', ');
+  if (e.profile) s += `${s ? '; ' : ''}hardest: ${PROFILES[e.profile].toLowerCase()}`;
+  const flags = [e.unilateral && 'one side at a time', e.alternating && 'alternating', e.bodyweight && 'load includes bodyweight'].filter(Boolean);
+  if (flags.length) s += `${s ? '. ' : ''}${flags.join(', ')}`;
+  return s ? s.charAt(0).toUpperCase() + s.slice(1) + '.' : '';
 }

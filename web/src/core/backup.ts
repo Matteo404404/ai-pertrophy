@@ -1,5 +1,5 @@
 import { isDate } from './dates';
-import { DEFAULT_SETTINGS, HEALTH_KINDS, LIST_KEYS, MUSCLES, PHASE_TYPES, type ListKey, type Synced, type AppData, type Settings } from './types';
+import { DEFAULT_SETTINGS, HEALTH_KINDS, LIST_KEYS, MUSCLES, PATTERNS, PHASE_TYPES, POSITIONS, PROFILES, type ListKey, type Synced, type AppData, type Settings } from './types';
 
 export const BACKUP_FORMAT = 'ai-pertrophy-backup';
 export const BACKUP_VERSION = 1;
@@ -32,11 +32,17 @@ function checkIn(c: unknown): boolean {
   const okA = a == null || (isObj(a) && scale(a.pump, 0, 3) && scale(a.effort, 1, 10));
   return okB && okA;
 }
+const oneOf = (v: unknown, o: object) => v == null || (typeof v === 'string' && Object.hasOwn(o, v));
+/** Only http(s) links are kept, so an imported file cannot add a javascript: link. */
+export const isVideoUrl = (v: unknown) => typeof v === 'string' && /^https?:\/\/[^\s]+$/i.test(v) && v.length <= 500;
 const muscles = (v: unknown) => Array.isArray(v) && v.every((m) => (MUSCLES as readonly string[]).includes(m as string));
 
 const checks = {
   exercises: (r: Obj) =>
-    str(r.id) && str(r.name) && muscles(r.primary) && muscles(r.secondary ?? []) && (r.bodyweight == null || typeof r.bodyweight === 'boolean'),
+    str(r.id) && str(r.name) && muscles(r.primary) && muscles(r.secondary ?? []) && (r.bodyweight == null || typeof r.bodyweight === 'boolean') &&
+    oneOf(r.pattern, PATTERNS) && oneOf(r.position, POSITIONS) && oneOf(r.profile, PROFILES) && optStr(r.cues) &&
+    (r.videos == null || (Array.isArray(r.videos) && r.videos.length <= 3 && r.videos.every(isVideoUrl))) &&
+    (r.defaults == null || (isObj(r.defaults) && optStr(r.defaults.reps) && optNum(r.defaults.rir) && optNum(r.defaults.restSec))),
   sessions: (r: Obj) => str(r.id) && isDate(r.date) && num(r.startedAt) && optNum(r.endedAt) && optStr(r.name) &&
     optStr(r.notes) && (r.exerciseNotes == null || (isObj(r.exerciseNotes) && Object.values(r.exerciseNotes).every((v) => typeof v === 'string'))) &&
     (r.checkIn == null || checkIn(r.checkIn)),

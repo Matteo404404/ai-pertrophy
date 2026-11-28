@@ -23,6 +23,25 @@ export interface Synced {
   deleted?: boolean;
 }
 
+export const PATTERNS = {
+  horizontal_push: 'Horizontal push', vertical_push: 'Vertical push', chest_fly: 'Chest fly', horizontal_pull: 'Horizontal pull',
+  vertical_pull: 'Vertical pull', shoulder_extension: 'Shoulder extension', shoulder_abduction: 'Lateral raise', shoulder_flexion: 'Front raise',
+  rear_delt_fly: 'Rear delt fly', squat: 'Squat', lunge: 'Lunge', hinge: 'Hinge', hip_extension: 'Hip extension',
+  knee_extension: 'Knee extension', knee_flexion: 'Knee flexion', elbow_flexion: 'Elbow flexion', elbow_extension: 'Elbow extension',
+  calf_raise: 'Calf raise', core: 'Core', carry: 'Carry', other: 'Other',
+} as const;
+export type Pattern = keyof typeof PATTERNS;
+
+/** The range of muscle length the primary muscle is trained in. */
+export const POSITIONS = { shortened: 'Shortened', mid_shortened: 'Mid-shortened', mid: 'Mid-range', mid_lengthened: 'Mid-lengthened', lengthened: 'Lengthened', full: 'Full range' } as const;
+/** Where in the range the resistance is highest. */
+export const PROFILES = {
+  short: 'Short', mid_short: 'Mid-short', middle: 'Middle', mid_lengthened: 'Mid-lengthened', lengthened: 'Lengthened', descending: 'Descending',
+  flat: 'Flat', matches_strength_curve: 'Matches the strength curve', eccentric_overload: 'Eccentric overload', variable_cable: 'Varies with cable angle',
+} as const;
+
+export const EQUIPMENT = ['Barbell', 'Dumbbell', 'Cable', 'Machine', 'Smith Machine', 'Bodyweight', 'Kettlebell', 'Bands', 'Trap bar', 'Other'] as const;
+
 export interface Exercise extends Synced {
   id: string;
   name: string;
@@ -34,6 +53,18 @@ export interface Exercise extends Synced {
   primary: Muscle[];
   secondary: Muscle[];
   custom?: boolean;
+  pattern?: Pattern | null;
+  position?: keyof typeof POSITIONS | null;
+  profile?: keyof typeof PROFILES | null;
+  /** one side at a time, switching sides each rep */
+  alternating?: boolean;
+  favourite?: boolean;
+  /** short technique notes */
+  cues?: string | null;
+  /** up to three http(s) links to technique videos */
+  videos?: string[];
+  /** defaults when the exercise is added to a template */
+  defaults?: { reps?: string | null; rir?: number | null; restSec?: number | null } | null;
 }
 
 /**

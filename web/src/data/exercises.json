@@ -12,7 +12,8 @@
   "secondary": [
    "triceps",
    "front_delts"
-  ]
+  ],
+  "pattern": "horizontal_push"
  },
  {
   "id": "flat-db-bench-press",
@@ -27,7 +28,8 @@
   "secondary": [
    "triceps",
    "front_delts"
-  ]
+  ],
+  "pattern": "horizontal_push"
  },
  {
   "id": "incline-barbell-press",
@@ -42,7 +44,8 @@
   "secondary": [
    "triceps",
    "front_delts"
-  ]
+  ],
+  "pattern": "horizontal_push"
  },
  {
   "id": "incline-db-press",
@@ -57,7 +60,8 @@
   "secondary": [
    "triceps",
    "front_delts"
-  ]
+  ],
+  "pattern": "horizontal_push"
  },
  {
   "id": "cable-fly-low-to-high",
@@ -71,7 +75,8 @@
   ],
   "secondary": [
    "front_delts"
-  ]
+  ],
+  "pattern": "chest_fly"
  },
  {
   "id": "cable-fly-high-to-low",
@@ -83,7 +88,8 @@
   "primary": [
    "chest"
   ],
-  "secondary": []
+  "secondary": [],
+  "pattern": "chest_fly"
  },
  {
   "id": "pec-deck-machine-fly",
@@ -95,7 +101,8 @@
   "primary": [
    "chest"
   ],
-  "secondary": []
+  "secondary": [],
+  "pattern": "chest_fly"
  },
  {
   "id": "dip-chest-bias",
@@ -110,7 +117,8 @@
   "secondary": [
    "triceps",
    "front_delts"
-  ]
+  ],
+  "pattern": "vertical_push"
  },
  {
   "id": "chest-supported-t-bar-row",
@@ -126,7 +134,8 @@
   "secondary": [
    "biceps",
    "rear_delts"
-  ]
+  ],
+  "pattern": "horizontal_pull"
  },
  {
   "id": "lat-pulldown-wide",
@@ -141,7 +150,8 @@
   "secondary": [
    "biceps",
    "upper_back"
-  ]
+  ],
+  "pattern": "vertical_pull"
  },
  {
   "id": "lat-pulldown-neutral-close",
@@ -156,7 +166,8 @@
   "secondary": [
    "biceps",
    "upper_back"
-  ]
+  ],
+  "pattern": "vertical_pull"
  },
  {
   "id": "seated-cable-row",
@@ -172,7 +183,8 @@
   "secondary": [
    "biceps",
    "rear_delts"
-  ]
+  ],
+  "pattern": "horizontal_pull"
  },
  {
   "id": "straight-arm-pulldown",
@@ -184,7 +196,8 @@
   "primary": [
    "lats"
   ],
-  "secondary": []
+  "secondary": [],
+  "pattern": "shoulder_extension"
  },
  {
   "id": "barbell-bent-over-row",
@@ -201,7 +214,8 @@
    "biceps",
    "rear_delts",
    "lower_back"
-  ]
+  ],
+  "pattern": "horizontal_pull"
  },
  {
   "id": "pull-up-chin-up",
@@ -216,7 +230,8 @@
   "secondary": [
    "biceps",
    "upper_back"
-  ]
+  ],
+  "pattern": "vertical_pull"
  },
  {
   "id": "hack-squat",
@@ -231,7 +246,8 @@
   "secondary": [
    "glutes",
    "adductors"
-  ]
+  ],
+  "pattern": "squat"
  },
  {
   "id": "leg-press",
@@ -246,7 +262,8 @@
   "secondary": [
    "glutes",
    "adductors"
-  ]
+  ],
+  "pattern": "squat"
  },
  {
   "id": "leg-extension",
@@ -258,7 +275,9 @@
   "primary": [
    "quads"
   ],
-  "secondary": []
+  "secondary": [],
+  "pattern": "knee_extension",
+  "position": "shortened"
  },
  {
   "id": "bulgarian-split-squat",
@@ -273,7 +292,8 @@
   "secondary": [
    "glutes",
    "adductors"
-  ]
+  ],
+  "pattern": "lunge"
  },
  {
   "id": "barbell-back-squat",
@@ -289,7 +309,8 @@
    "glutes",
    "adductors",
    "lower_back"
-  ]
+  ],
+  "pattern": "squat"
  },
  {
   "id": "sissy-squat",
@@ -301,7 +322,10 @@
   "primary": [
    "quads"
   ],
-  "secondary": []
+  "secondary": [],
+  "pattern": "knee_extension",
+  "position": "lengthened",
+  "profile": "lengthened"
  },
  {
   "id": "seated-leg-curl",
@@ -313,7 +337,9 @@
   "primary": [
    "hamstrings"
   ],
-  "secondary": []
+  "secondary": [],
+  "pattern": "knee_flexion",
+  "position": "lengthened"
  },
  {
   "id": "lying-leg-curl",
@@ -325,7 +351,8 @@
   "primary": [
    "hamstrings"
   ],
-  "secondary": []
+  "secondary": [],
+  "pattern": "knee_flexion"
  },
  {
   "id": "romanian-deadlift",
@@ -341,7 +368,10 @@
    "glutes",
    "lower_back",
    "adductors"
-  ]
+  ],
+  "pattern": "hinge",
+  "position": "lengthened",
+  "profile": "lengthened"
  },
  {
   "id": "nordic-hamstring-curl",
@@ -353,7 +383,10 @@
   "primary": [
    "hamstrings"
   ],
-  "secondary": []
+  "secondary": [],
+  "pattern": "knee_flexion",
+  "position": "lengthened",
+  "profile": "eccentric_overload"
  },
  {
   "id": "hip-thrust",
@@ -367,7 +400,10 @@
   ],
   "secondary": [
    "hamstrings"
-  ]
+  ],
+  "pattern": "hip_extension",
+  "position": "shortened",
+  "profile": "short"
  },
  {
   "id": "cable-pull-through",
@@ -381,7 +417,8 @@
   ],
   "secondary": [
    "hamstrings"
-  ]
+  ],
+  "pattern": "hinge"
  },
  {
   "id": "cable-lateral-raise",
@@ -393,7 +430,8 @@
   "primary": [
    "side_delts"
   ],
-  "secondary": []
+  "secondary": [],
+  "pattern": "shoulder_abduction"
  },
  {
   "id": "db-lateral-raise",
@@ -405,7 +443,10 @@
   "primary": [
    "side_delts"
   ],
-  "secondary": []
+  "secondary": [],
+  "pattern": "shoulder_abduction",
+  "position": "shortened",
+  "profile": "short"
  },
  {
   "id": "face-pull",
@@ -419,7 +460,8 @@
   ],
   "secondary": [
    "upper_back"
-  ]
+  ],
+  "pattern": "rear_delt_fly"
  },
  {
   "id": "overhead-press-db",
@@ -434,7 +476,8 @@
   "secondary": [
    "triceps",
    "side_delts"
-  ]
+  ],
+  "pattern": "vertical_push"
  },
  {
   "id": "reverse-pec-deck",
@@ -448,7 +491,8 @@
   ],
   "secondary": [
    "upper_back"
-  ]
+  ],
+  "pattern": "rear_delt_fly"
  },
  {
   "id": "incline-dumbbell-curl",
@@ -460,7 +504,10 @@
   "primary": [
    "biceps"
   ],
-  "secondary": []
+  "secondary": [],
+  "pattern": "elbow_flexion",
+  "position": "lengthened",
+  "profile": "lengthened"
  },
  {
   "id": "preacher-curl",
@@ -472,7 +519,10 @@
   "primary": [
    "biceps"
   ],
-  "secondary": []
+  "secondary": [],
+  "pattern": "elbow_flexion",
+  "position": "lengthened",
+  "profile": "lengthened"
  },
  {
   "id": "cable-curl",
@@ -484,7 +534,8 @@
   "primary": [
    "biceps"
   ],
-  "secondary": []
+  "secondary": [],
+  "pattern": "elbow_flexion"
  },
  {
   "id": "overhead-cable-triceps-extension",
@@ -496,7 +547,10 @@
   "primary": [
    "triceps"
   ],
-  "secondary": []
+  "secondary": [],
+  "pattern": "elbow_extension",
+  "position": "lengthened",
+  "profile": "lengthened"
  },
  {
   "id": "cable-pushdown",
@@ -508,7 +562,8 @@
   "primary": [
    "triceps"
   ],
-  "secondary": []
+  "secondary": [],
+  "pattern": "elbow_extension"
  },
  {
   "id": "close-grip-bench-press",
@@ -523,7 +578,8 @@
   "secondary": [
    "chest",
    "front_delts"
-  ]
+  ],
+  "pattern": "horizontal_push"
  },
  {
   "id": "seated-calf-raise",
@@ -535,7 +591,8 @@
   "primary": [
    "calves"
   ],
-  "secondary": []
+  "secondary": [],
+  "pattern": "calf_raise"
  },
  {
   "id": "standing-calf-raise",
@@ -547,7 +604,8 @@
   "primary": [
    "calves"
   ],
-  "secondary": []
+  "secondary": [],
+  "pattern": "calf_raise"
  },
  {
   "id": "30-incline-db-press",
@@ -562,7 +620,8 @@
   "secondary": [
    "triceps",
    "front_delts"
-  ]
+  ],
+  "pattern": "horizontal_push"
  },
  {
   "id": "low-incline-db-press",
@@ -577,7 +636,8 @@
   "secondary": [
    "triceps",
    "front_delts"
-  ]
+  ],
+  "pattern": "horizontal_push"
  },
  {
   "id": "decline-db-press",
@@ -592,7 +652,8 @@
   "secondary": [
    "triceps",
    "front_delts"
-  ]
+  ],
+  "pattern": "horizontal_push"
  },
  {
   "id": "machine-chest-press",
@@ -607,7 +668,8 @@
   "secondary": [
    "triceps",
    "front_delts"
-  ]
+  ],
+  "pattern": "horizontal_push"
  },
  {
   "id": "smith-machine-incline-press",
@@ -622,7 +684,8 @@
   "secondary": [
    "triceps",
    "front_delts"
-  ]
+  ],
+  "pattern": "horizontal_push"
  },
  {
   "id": "single-arm-cable-row",
@@ -638,7 +701,8 @@
   "secondary": [
    "biceps",
    "rear_delts"
-  ]
+  ],
+  "pattern": "horizontal_pull"
  },
  {
   "id": "single-arm-lat-pulldown",
@@ -653,7 +717,8 @@
   "secondary": [
    "biceps",
    "upper_back"
-  ]
+  ],
+  "pattern": "vertical_pull"
  },
  {
   "id": "prone-incline-db-row",
@@ -669,7 +734,8 @@
   "secondary": [
    "biceps",
    "rear_delts"
-  ]
+  ],
+  "pattern": "horizontal_pull"
  },
  {
   "id": "machine-row",
@@ -685,7 +751,8 @@
   "secondary": [
    "biceps",
    "rear_delts"
-  ]
+  ],
+  "pattern": "horizontal_pull"
  },
  {
   "id": "meadows-row",
@@ -701,7 +768,8 @@
   "secondary": [
    "biceps",
    "rear_delts"
-  ]
+  ],
+  "pattern": "horizontal_pull"
  },
  {
   "id": "machine-shoulder-press",
@@ -716,7 +784,8 @@
   "secondary": [
    "triceps",
    "side_delts"
-  ]
+  ],
+  "pattern": "vertical_push"
  },
  {
   "id": "smith-machine-overhead-press",
@@ -731,7 +800,8 @@
   "secondary": [
    "triceps",
    "side_delts"
-  ]
+  ],
+  "pattern": "vertical_push"
  },
  {
   "id": "db-front-raise",
@@ -743,7 +813,8 @@
   "primary": [
    "front_delts"
   ],
-  "secondary": []
+  "secondary": [],
+  "pattern": "shoulder_flexion"
  },
  {
   "id": "machine-lateral-raise",
@@ -755,7 +826,8 @@
   "primary": [
    "side_delts"
   ],
-  "secondary": []
+  "secondary": [],
+  "pattern": "shoulder_abduction"
  },
  {
   "id": "behind-the-body-cable-lateral-raise",
@@ -767,7 +839,9 @@
   "primary": [
    "side_delts"
   ],
-  "secondary": []
+  "secondary": [],
+  "pattern": "shoulder_abduction",
+  "position": "lengthened"
  },
  {
   "id": "cable-rear-delt-fly",
@@ -781,7 +855,8 @@
   ],
   "secondary": [
    "upper_back"
-  ]
+  ],
+  "pattern": "rear_delt_fly"
  },
  {
   "id": "prone-incline-rear-delt-raise",
@@ -795,7 +870,8 @@
   ],
   "secondary": [
    "upper_back"
-  ]
+  ],
+  "pattern": "rear_delt_fly"
  },
  {
   "id": "ez-bar-curl",
@@ -807,7 +883,8 @@
   "primary": [
    "biceps"
   ],
-  "secondary": []
+  "secondary": [],
+  "pattern": "elbow_flexion"
  },
  {
   "id": "ez-bar-cable-curl",
@@ -819,7 +896,8 @@
   "primary": [
    "biceps"
   ],
-  "secondary": []
+  "secondary": [],
+  "pattern": "elbow_flexion"
  },
  {
   "id": "hammer-cable-curl",
@@ -833,7 +911,8 @@
   ],
   "secondary": [
    "forearms"
-  ]
+  ],
+  "pattern": "elbow_flexion"
  },
  {
   "id": "single-arm-cable-curl",
@@ -845,7 +924,8 @@
   "primary": [
    "biceps"
   ],
-  "secondary": []
+  "secondary": [],
+  "pattern": "elbow_flexion"
  },
  {
   "id": "bayesian-cable-curl",
@@ -857,7 +937,10 @@
   "primary": [
    "biceps"
   ],
-  "secondary": []
+  "secondary": [],
+  "pattern": "elbow_flexion",
+  "position": "lengthened",
+  "profile": "lengthened"
  },
  {
   "id": "spider-curl",
@@ -869,7 +952,10 @@
   "primary": [
    "biceps"
   ],
-  "secondary": []
+  "secondary": [],
+  "pattern": "elbow_flexion",
+  "position": "shortened",
+  "profile": "short"
  },
  {
   "id": "concentration-curl",
@@ -881,7 +967,9 @@
   "primary": [
    "biceps"
   ],
-  "secondary": []
+  "secondary": [],
+  "pattern": "elbow_flexion",
+  "position": "mid_shortened"
  },
  {
   "id": "single-arm-overhead-cable-extension",
@@ -893,7 +981,10 @@
   "primary": [
    "triceps"
   ],
-  "secondary": []
+  "secondary": [],
+  "pattern": "elbow_extension",
+  "position": "lengthened",
+  "profile": "lengthened"
  },
  {
   "id": "ez-bar-skull-crusher",
@@ -905,7 +996,9 @@
   "primary": [
    "triceps"
   ],
-  "secondary": []
+  "secondary": [],
+  "pattern": "elbow_extension",
+  "position": "mid_lengthened"
  },
  {
   "id": "cable-kickback",
@@ -917,7 +1010,10 @@
   "primary": [
    "triceps"
   ],
-  "secondary": []
+  "secondary": [],
+  "pattern": "elbow_extension",
+  "position": "shortened",
+  "profile": "short"
  },
  {
   "id": "triceps-dip-machine",
@@ -932,7 +1028,8 @@
   "secondary": [
    "chest",
    "front_delts"
-  ]
+  ],
+  "pattern": "vertical_push"
  },
  {
   "id": "jm-press",
@@ -947,7 +1044,8 @@
   "secondary": [
    "chest",
    "front_delts"
-  ]
+  ],
+  "pattern": "horizontal_push"
  },
  {
   "id": "rope-pushdown",
@@ -959,7 +1057,8 @@
   "primary": [
    "triceps"
   ],
-  "secondary": []
+  "secondary": [],
+  "pattern": "elbow_extension"
  },
  {
   "id": "pendulum-squat",
@@ -974,7 +1073,8 @@
   "secondary": [
    "glutes",
    "adductors"
-  ]
+  ],
+  "pattern": "squat"
  },
  {
   "id": "belt-squat",
@@ -989,7 +1089,8 @@
   "secondary": [
    "glutes",
    "adductors"
-  ]
+  ],
+  "pattern": "squat"
  },
  {
   "id": "single-leg-leg-press",
@@ -1004,7 +1105,8 @@
   "secondary": [
    "glutes",
    "adductors"
-  ]
+  ],
+  "pattern": "squat"
  },
  {
   "id": "single-leg-leg-extension",
@@ -1016,7 +1118,9 @@
   "primary": [
    "quads"
   ],
-  "secondary": []
+  "secondary": [],
+  "pattern": "knee_extension",
+  "position": "shortened"
  },
  {
   "id": "single-leg-seated-leg-curl",
@@ -1028,7 +1132,9 @@
   "primary": [
    "hamstrings"
   ],
-  "secondary": []
+  "secondary": [],
+  "pattern": "knee_flexion",
+  "position": "lengthened"
  },
  {
   "id": "leg-press-calf-raise",
@@ -1040,6 +1146,7 @@
   "primary": [
    "calves"
   ],
-  "secondary": []
+  "secondary": [],
+  "pattern": "calf_raise"
  }
 ]

@@ -22,6 +22,14 @@ describe('backup', () => {
       expect(parsed.counts.sessions).toBe(1);
     }
   });
+  it('keeps exercise details and rejects bad ones', () => {
+    const ex = { id: 'e1', name: 'Curl', primary: ['biceps'], secondary: [], pattern: 'elbow_flexion', position: 'lengthened', profile: 'lengthened',
+      cues: 'Elbows back', videos: ['https://example.org/v'], defaults: { reps: '8-12', rir: 2, restSec: 90 } };
+    expect(parseBackup(makeBackup({ ...sample(), exercises: [ex as never] })).ok).toBe(true);
+    for (const bad of [{ videos: ['javascript:alert(1)'] }, { pattern: 'dance' }, { videos: ['https://a', 'https://b', 'https://c', 'https://d'] }, { defaults: { rir: 'two' } }]) {
+      expect(parseBackup(makeBackup({ ...sample(), exercises: [{ ...ex, ...bad } as never] })).ok).toBe(false);
+    }
+  });
   it('rejects foreign or broken files', () => {
     expect(parseBackup({ hello: 1 }).ok).toBe(false);
     const b = makeBackup(sample()) as unknown as { data: { sets: unknown[] } };

@@ -292,7 +292,7 @@ export function TemplateEditor({ id }: { id?: string }) {
         </button>
       )}
       <Sheet open={picking} onClose={() => setPicking(false)} title="Add exercise">
-        <ExercisePicker onPick={(e) => { setT({ ...t, items: [...t.items, { exerciseId: e.id, sets: 3, reps: null, rir: null, restSec: null }] }); setPicking(false); }} />
+        <ExercisePicker onPick={(e) => { setT({ ...t, items: [...t.items, { exerciseId: e.id, sets: 3, reps: e.defaults?.reps ?? null, rir: e.defaults?.rir ?? null, restSec: e.defaults?.restSec ?? null }] }); setPicking(false); }} />
       </Sheet>
     </Page>
   );

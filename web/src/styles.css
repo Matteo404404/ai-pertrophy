@@ -405,3 +405,15 @@ textarea.note:focus { outline: none; border-color: var(--accent); }
 .muscle-tag { font-size: 13px; font-weight: 600; padding: 4px 10px; border-radius: 999px; background: var(--accent-soft); color: var(--accent); }
 .muscle-tag.secondary { background: var(--surface-2); color: var(--muted); }
 .legend-line { display: flex; flex-wrap: wrap; gap: 4px 14px; }
+
+/* Picker and exercise form */
+.filter-panel { background: var(--surface); border-radius: 16px; padding: 14px; }
+.pick-row { display: flex; align-items: center; }
+.pick-row .row { flex: 1; }
+.pick-row .row .tag { margin-left: 8px; }
+.fav { color: var(--faint); }
+.fav.on { color: var(--accent); }
+.fav.on svg path { fill: currentColor; }
+.similar { display: flex; flex-direction: column; gap: 6px; }
+.field textarea, .field input[type='url'] { background: var(--surface-2); border: 1px solid var(--line); border-radius: 10px; padding: 10px; color: var(--text); font: inherit; }
+.pre { white-space: pre-wrap; }
