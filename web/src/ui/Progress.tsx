@@ -1,18 +1,19 @@
 import { useMemo, useState } from 'react';
-import { addDays, daysBetween, today, weekStart } from '../core/dates';
-import { e1rm, e1rmSeries, MAX_E1RM_REPS, repRecords, weeklySets } from '../core/metrics';
-import { MUSCLE_LABEL, MUSCLES, type Exercise } from '../core/types';
+import { addDays, daysBetween, today } from '../core/dates';
+import { e1rm, e1rmSeries, MAX_E1RM_REPS, repRecords } from '../core/metrics';
+import { MUSCLE_LABEL, type Exercise } from '../core/types';
 import { exerciseMap, sessionMap, useData } from '../store';
 import { ExerciseForm, ExercisePicker } from './ExercisePicker';
 import { Insights } from './Insights';
+import { MuscleAnalytics } from './Muscles';
 import { Empty, fmtDate, fmtKg, Icon, LineChart, Num, Page, Segmented, Sheet, useNav } from './kit';
 
 export function ProgressTab() {
-  const [view, setView] = useState<'records' | 'volume' | 'insights'>('records');
+  const [view, setView] = useState<'records' | 'muscles' | 'insights'>('records');
   return (
     <Page title="Progress">
-      <Segmented label="Progress view" value={view} onChange={setView} options={[['records', 'Records'], ['volume', 'Volume'], ['insights', 'Insights']]} />
-      {view === 'records' ? <Records /> : view === 'volume' ? <Volume /> : <Insights />}
+      <Segmented label="Progress view" value={view} onChange={setView} options={[['records', 'Records'], ['muscles', 'Muscles'], ['insights', 'Insights']]} />
+      {view === 'records' ? <Records /> : view === 'muscles' ? <MuscleAnalytics /> : <Insights />}
     </Page>
   );
 }
@@ -136,43 +137,5 @@ export function LibraryPage() {
     <Page title="Exercises" back>
       <ExercisePicker onPick={(e: Exercise) => nav.push({ kind: 'exercise', id: e.id })} />
     </Page>
-  );
-}
-
-function Volume() {
-  const data = useData();
-  const [week, setWeek] = useState(weekStart(today()));
-  const counts = useMemo(() => weeklySets(data.sets, sessionMap(data), exerciseMap(data), week), [data, week]);
-  const max = Math.max(12, ...Object.values(counts).map((v) => v ?? 0));
-  const isThisWeek = week === weekStart(today());
-  return (
-    <>
-      <div className="week-nav">
-        <button className="icon-btn" aria-label="Previous week" onClick={() => setWeek(addDays(week, -7))}><Icon name="back" /></button>
-        <span>{isThisWeek ? 'This week' : `Week of ${fmtDate(week, { day: 'numeric', month: 'short', year: 'numeric' })}`}</span>
-        <button className="icon-btn flip" aria-label="Next week" disabled={isThisWeek} onClick={() => setWeek(addDays(week, 7))}><Icon name="back" /></button>
-      </div>
-      <ul className="bars">
-        {MUSCLES.map((m) => {
-          const v = counts[m] ?? 0;
-          return (
-            <li key={m} className="bar-row">
-              <span className="bar-label">{MUSCLE_LABEL[m]}</span>
-              <span className="bar-track">
-                <span className="bar-fill" style={{ width: `${(v / max) * 100}%` }} />
-                <span className="bar-ref" style={{ left: `${(10 / max) * 100}%` }} aria-hidden="true" />
-              </span>
-              <span className="num-inline bar-value">{Number.isInteger(v) ? v : v.toFixed(1)}</span>
-            </li>
-          );
-        })}
-      </ul>
-      <p className="muted tiny">
-        Hard sets (4 RIR or closer) per muscle: 1 for a primary muscle, 0.5 for a secondary one.
-        The line marks 10 sets: in a meta-analysis, 10 or more weekly sets per muscle went with larger
-        gains than fewer (Schoenfeld et al. 2017), with smaller returns per extra set at higher volumes
-        (Pelland et al. 2024). Context, not a target.
-      </p>
-    </>
   );
 }

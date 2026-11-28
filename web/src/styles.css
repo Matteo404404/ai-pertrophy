@@ -357,3 +357,32 @@ textarea.note:focus { outline: none; border-color: var(--accent); }
 .body-scale.diverging .body-scale-bar { background: linear-gradient(90deg, var(--cool), var(--body-base), var(--accent)); }
 .body-legend .chip { display: inline-flex; gap: 6px; align-items: center; }
 .credits { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 6px; }
+
+/* Zoomable time charts */
+.tchart { display: flex; flex-direction: column; gap: 4px; }
+.tchart-svg { touch-action: pan-y; user-select: none; -webkit-user-select: none; }
+.tchart-foot { display: flex; justify-content: space-between; align-items: center; min-height: 28px; gap: 8px; }
+.chart-line.tone-muted { stroke: var(--faint); stroke-width: 1.6; }
+.chart-line.tone-cool { stroke: var(--cool); }
+.chart-bars rect { fill: var(--accent); opacity: 0.85; }
+.chart-bars.tone-muted rect { fill: var(--faint); opacity: 0.5; }
+.chart-bars.tone-cool rect { fill: var(--cool); }
+.chart-dots circle { fill: var(--faint); opacity: 0.6; }
+.chart-dots.tone-accent circle { fill: var(--accent); opacity: 0.9; }
+.chart-dots.tone-cool circle { fill: var(--cool); opacity: 0.9; }
+.chart-ref { stroke: var(--faint); stroke-dasharray: 3 4; stroke-width: 1; }
+.chart-cursor { stroke: var(--text); stroke-width: 1; opacity: 0.35; }
+.legend-dot { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; background: var(--accent); }
+.legend-dot.cool { background: var(--cool); }
+.legend-dot.muted { background: var(--faint); }
+
+/* Muscle analytics */
+.week-scrub { display: grid; grid-template-columns: 44px 1fr auto; gap: 8px; align-items: center; }
+.week-scrub input[type='range'] { width: 100%; accent-color: var(--accent); min-height: 44px; }
+.week-scrub-label { min-width: 104px; text-align: right; font-variant-numeric: tabular-nums; }
+.bar-button { width: 100%; text-align: left; min-height: 40px; }
+.bar-fill.cool { background: var(--cool); }
+.stat-row.three { grid-template-columns: repeat(3, 1fr); }
+.share-row .row-main .bar-track { height: 6px; margin-top: 4px; }
+.pairs-row.three { grid-template-columns: 1.2fr 0.8fr 1.2fr; }
+.weeks-behind summary { cursor: pointer; color: var(--accent); font-weight: 600; min-height: 40px; display: flex; align-items: center; }

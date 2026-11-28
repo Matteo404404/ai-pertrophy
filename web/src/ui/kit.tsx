@@ -1,4 +1,5 @@
 import { createContext, useContext, useEffect, useRef, type ReactNode } from 'react';
+import type { Muscle } from '../core/types';
 
 // --- Formatting ---
 
@@ -30,7 +31,8 @@ export type Screen =
   | { kind: 'limits' }
   | { kind: 'calculators' }
   | { kind: 'phases' }
-  | { kind: 'breakdown'; id: string };
+  | { kind: 'breakdown'; id: string }
+  | { kind: 'muscle'; id: Muscle };
 
 export const NavContext = createContext<{ push: (s: Screen) => void; pop: () => void }>({ push: () => {}, pop: () => {} });
 export const useNav = () => useContext(NavContext);
@@ -54,6 +56,9 @@ const PATHS: Record<string, string> = {
   trash: 'M5 7h14M10 7V5h4v2M7 7l1 12h8l1-12',
   search: 'M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM20 20l-4-4',
   more: 'M6 12h.01M12 12h.01M18 12h.01',
+  play: 'M8 5.5v13l10.5-6.5z',
+  pause: 'M8 5.5v13M16 5.5v13',
+  star: 'M12 4l2.4 4.9 5.4.8-3.9 3.8.9 5.4-4.8-2.5-4.8 2.5.9-5.4-3.9-3.8 5.4-.8z',
 };
 
 export function Icon({ name, size = 22 }: { name: keyof typeof PATHS | string; size?: number }) {

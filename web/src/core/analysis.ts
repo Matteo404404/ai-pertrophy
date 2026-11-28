@@ -31,7 +31,7 @@ export const RESPONSE = { minWeeks: 12 };
 
 export type VolumeResponse =
   | { ok: false; weeks: number; lifts: string[] }
-  | { ok: true; weeks: number; lifts: string[]; bins: { minSets: number; maxSets: number; meanChange: number; weeks: number }[] };
+  | { ok: true; weeks: number; lifts: string[]; bins: { minSets: number; maxSets: number; meanChange: number; weeks: number }[]; pairs: { week: string; sets: number; change: number }[] };
 
 /**
  * Weekly hard sets for a muscle next to how its main lifts moved the following week.
@@ -57,19 +57,47 @@ export function volumeResponse(sets: SetEntry[], sessions: Map<string, Session>,
       best.set(ex.id, m);
     }
   }
-  const lifts = [...best].sort((a, b) => b[1].size - a[1].size).slice(0, 2).map(([id]) => id);
-  const pairs: { sets: number; change: number }[] = [];
+  const lifts = mainLiftIds(best);
+  const pairs: { week: string; sets: number; change: number }[] = [];
   for (const [w, n] of setsPerWeek) {
     const next = addDays(w, 7);
     const changes = lifts.map((id) => best.get(id)!).filter((m) => m.has(w) && m.has(next))
       .map((m) => ((m.get(next)! - m.get(w)!) / m.get(w)!) * 100);
-    if (changes.length) pairs.push({ sets: n, change: mean(changes) });
+    if (changes.length) pairs.push({ week: w, sets: n, change: mean(changes) });
   }
   const names = lifts.map((id) => exercises.get(id)?.name ?? id);
   if (pairs.length < RESPONSE.minWeeks) return { ok: false, weeks: pairs.length, lifts: names };
-  pairs.sort((a, b) => a.sets - b.sets);
-  const bins = [0, 1, 2].map((i) => pairs.slice(Math.round((i * pairs.length) / 3), Math.round(((i + 1) * pairs.length) / 3)))
+  const bySets = [...pairs].sort((a, b) => a.sets - b.sets);
+  const bins = [0, 1, 2].map((i) => bySets.slice(Math.round((i * bySets.length) / 3), Math.round(((i + 1) * bySets.length) / 3)))
     .filter((g) => g.length)
     .map((g) => ({ minSets: g[0].sets, maxSets: g[g.length - 1].sets, meanChange: mean(g.map((p) => p.change)), weeks: g.length }));
-  return { ok: true, weeks: pairs.length, lifts: names, bins };
+  return { ok: true, weeks: pairs.length, lifts: names, bins, pairs: pairs.sort((a, b) => a.week.localeCompare(b.week)) };
+}
+
+/** The two exercises with the muscle as primary that have e1RM data in the most weeks. */
+function mainLiftIds(best: Map<string, Map<string, number>>): string[] {
+  return [...best].sort((a, b) => b[1].size - a[1].size).slice(0, 2).map(([id]) => id);
+}
+
+/** Main lifts of a muscle as volumeResponse picks them, by exercise id. */
+export function mainLifts(sets: SetEntry[], sessions: Map<string, Session>, exercises: Map<string, Exercise>, muscle: Muscle): string[] {
+  const best = new Map<string, Map<string, number>>();
+  for (const s of sets) {
+    const d = sessions.get(s.sessionId)?.date, ex = exercises.get(s.exerciseId);
+    if (!d || !ex || !isHardSet(s) || !ex.primary.includes(muscle) || e1rm(s.weight, s.reps, s.rir) == null) continue;
+    const m = best.get(ex.id) ?? new Map<string, number>();
+    m.set(weekStart(d), 1);
+    best.set(ex.id, m);
+  }
+  return mainLiftIds(best);
+}
+
+/**
+ * One number per muscle for the body view: mean following-week e1RM change in the
+ * highest-volume third of weeks minus that in the lowest third, in percentage points.
+ * Null when the muscle lacks the 12 weeks volumeResponse needs.
+ */
+export function responseSpread(r: VolumeResponse): number | null {
+  if (!r.ok || r.bins.length < 2) return null;
+  return r.bins[r.bins.length - 1].meanChange - r.bins[0].meanChange;
 }

@@ -11,6 +11,7 @@ import { LimitsPage } from './ui/Limits';
 import { CalculatorsPage } from './ui/Calculators';
 import { PhasesPage } from './ui/Phases';
 import { TemplateBreakdown } from './ui/Breakdown';
+import { MusclePage } from './ui/Muscles';
 import { RecoveryTab } from './ui/Recovery';
 import { RestBar, RestProvider } from './ui/rest';
 import { SettingsPage } from './ui/Settings';
@@ -49,6 +50,7 @@ function ScreenView({ screen }: { screen: Screen }) {
     case 'calculators': return <CalculatorsPage />;
     case 'phases': return <PhasesPage />;
     case 'breakdown': return <TemplateBreakdown id={screen.id} />;
+    case 'muscle': return <MusclePage id={screen.id} />;
   }
 }
 

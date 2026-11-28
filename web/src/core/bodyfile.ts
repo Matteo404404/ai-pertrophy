@@ -59,8 +59,8 @@ export function shadeColor(v: number | null | undefined, base: string, accent: s
   if (v == null || !Number.isFinite(v) || v === 0) return b;
   const t = Math.min(1, Math.abs(v));
   const end = hexRgb(v > 0 ? accent : cool);
-  const mid = mix(b, end, 0.55);
+  const mid = mix(b, end, 0.4);
   // a visible step for any non-zero value, so one set is never confused with none
-  const s = 0.18 + 0.82 * t;
+  const s = 0.14 + 0.86 * t;
   return s < 0.5 ? mix(b, mid, s / 0.5) : mix(mid, end, (s - 0.5) / 0.5);
 }
