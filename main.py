@@ -15,6 +15,8 @@ base_dir = os.path.dirname(os.path.abspath(__file__))
 app_dir = os.path.join(base_dir, 'app')
 sys.path.insert(0, app_dir)
 sys.path.insert(0, base_dir)
+# Data, database and model paths in the app are relative to the repo root.
+os.chdir(base_dir)
 
 try:
     from gui.main_window import MainWindow
@@ -30,10 +32,14 @@ def ensure_ollama():
         return None
     except requests.exceptions.ConnectionError:
         print("⏳ Starting Ollama AI Engine in the background...")
-        process = subprocess.Popen(["ollama", "serve"], 
-            stdout=subprocess.DEVNULL, 
-            stderr=subprocess.DEVNULL
-        )
+        try:
+            process = subprocess.Popen(["ollama", "serve"],
+                stdout=subprocess.DEVNULL,
+                stderr=subprocess.DEVNULL
+            )
+        except FileNotFoundError:
+            print("Ollama is not installed; the AI coach and Ollama food fallback are disabled.")
+            return None
         time.sleep(2) 
         print("✅ Ollama AI Engine Online.")
         return process
