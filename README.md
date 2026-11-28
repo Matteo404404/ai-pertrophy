@@ -77,7 +77,6 @@ ml_engine/           code the app uses at runtime: LSTM definition, Banister heu
                      preprocessing and the hybrid predictor that picks between them
 research_lab/        training-only code: synthetic data generator, dataset, trainer
 data/questions.json  assessment questions
-assets/style.qss     Qt stylesheet
 tests/               pytest suite
 ```
 
