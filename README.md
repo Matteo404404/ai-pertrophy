@@ -2,6 +2,8 @@
 
 A PyQt6 desktop app for logging hypertrophy training, sleep and nutrition. It forecasts strength progress per exercise with a Banister fitness-fatigue heuristic and, once an exercise has 14 or more logged sessions and a trained checkpoint is present, an LSTM model.
 
+A newer phone-first web and Android app lives in `web/` (see below).
+
 Licensed under the GNU General Public License v3.0 (see [LICENSE](LICENSE)).
 
 ## What it does
@@ -13,7 +15,59 @@ Licensed under the GNU General Public License v3.0 (see [LICENSE](LICENSE)).
 - Food search through the USDA FoodData Central API, falling back to an Ollama estimate.
 - A knowledge assessment with three tiers (30 questions in `data/questions.json`).
 
-## Install
+## Web and Android app (`web/`)
+
+A newer, phone-first app lives in `web/`. It is local-first: all data stays on the device in IndexedDB. It does not use the PyQt app's database.
+
+- Train: set-by-set logging (kg, reps, reps in reserve), a rest timer, templates, an exercise library (the 76 seeded exercises with primary and secondary muscles, plus your own).
+- History, rep records and estimated 1RM per exercise (Epley on reps + RIR, sets of 12 or fewer reps to failure).
+- Weekly hard sets per muscle (1 for a primary muscle, 0.5 for a secondary one).
+- Body: weigh-ins with an exponentially smoothed trend. Weigh-ins logged here, imported from Tracked and read from Health Connect are merged, and one reading is not counted twice.
+- Recovery (Android): sleep with stages, resting heart rate and HRV (RMSSD) against your own 28-day baseline, steps per day and recorded activity, read from Health Connect. Data from a Fitbit arrives through Health Connect. In a browser this view only shows data imported from a phone backup.
+- Export and import of all data as one JSON file (Settings). Every record has a stable id, an `updatedAt` time and a soft-delete flag, so imports merge by last-writer-wins.
+
+Run it in a browser (Node 20 or newer):
+
+```bash
+cd web
+npm install
+npm run dev        # development server
+npm test           # vitest
+npm run build      # type check and production build in web/dist (installable, works offline)
+```
+
+### Android
+
+`web/android` is a Capacitor project with a small Kotlin plugin for Health Connect (`HealthConnectPlugin.kt`). It uses no Google Play services: the Health Connect client is `androidx.health.connect:connect-client` 1.1.0 (AOSP, Apache-2.0), and the template's google-services Gradle plugin was removed. It needs JDK 21 and the Android SDK (platform 36).
+
+```bash
+cd web
+npm run build && npx cap sync android
+cd android
+echo "sdk.dir=$HOME/Android/Sdk" > local.properties
+JAVA_HOME=~/.local/share/jdks/jdk-21 ./gradlew assembleDebug
+# APK: web/android/app/build/outputs/apk/debug/app-debug.apk
+```
+
+Health Connect permissions are read-only and requested one by one, with the reason shown in the app. Without the history permission Health Connect shares only the last 30 days.
+
+### Importing from Tracked
+
+`web/scripts/import_tracked.py` converts the Tracked app database (`db.db`, SQLite; keep `db.db-wal` next to it) into a backup file for Settings, Import. It converts sessions, sets, exercises (mapped to the library by name, else created with their muscles), templates and bodyweight. It skips isometric sets, the second limb of unilateral sets, cardio, nutrition, sleep and steps.
+
+```bash
+python web/scripts/import_tracked.py /path/to/db.db -o tracked-backup.json
+```
+
+### Food data sources (planned)
+
+- USDA FoodData Central: public domain, the base of the offline food database.
+- CIQUAL (ANSES, France): Licence Ouverte / Etalab 2.0, attribution only, so it can be bundled.
+- NEVO (RIVM, Netherlands): free, but its conditions of use require an agreement at download and use of the data unchanged with source and version. It will not be bundled; an importer will read the file you download yourself.
+- CREA (Italy): browsable online with credit to the source. There is no official download file or reuse licence, so it is not included.
+- Open Food Facts (ODbL) for barcode lookup, with a local cache.
+
+## Desktop app: install
 
 Requires Python 3.10 or newer.
 
@@ -77,7 +131,9 @@ ml_engine/           code the app uses at runtime: LSTM definition, Banister heu
                      preprocessing and the hybrid predictor that picks between them
 research_lab/        training-only code: synthetic data generator, dataset, trainer
 data/questions.json  assessment questions
-tests/               pytest suite
+tests/               pytest suite (also covers web/scripts)
+web/                 web and Android app (React, Vite, Capacitor)
+web/scripts/         exercise export, Tracked importer, icon generator
 ```
 
 ## Limits
