@@ -1,4 +1,6 @@
-import { createContext, useContext, useEffect, useRef, type ReactNode } from 'react';
+import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
+import { today } from '../core/dates';
+import { monthGrid, shiftMonth } from '../core/day';
 import type { Muscle } from '../core/types';
 
 // --- Formatting ---
@@ -156,6 +158,36 @@ export function Sheet({ open, onClose, title, children }: { open: boolean; onClo
         {open && children}
       </div>
     </dialog>
+  );
+}
+
+/** Pick a day from a month grid (Monday first); children add further actions, such as skipping. */
+export function DatePicker({ open, onClose, title, value, onPick, children }: {
+  open: boolean; onClose: () => void; title: string; value: string; onPick: (date: string) => void; children?: ReactNode;
+}) {
+  const [anchor, setAnchor] = useState(value);
+  useEffect(() => { if (open) setAnchor(value); }, [open, value]);
+  const t = today();
+  return (
+    <Sheet open={open} onClose={onClose} title={title}>
+      <div className="cal">
+        <div className="cal-head">
+          <button className="icon-btn" aria-label="Previous month" onClick={() => setAnchor(shiftMonth(anchor, -1))}><Icon name="back" /></button>
+          <span className="cal-title">{fmtDate(anchor, { month: 'long', year: 'numeric' })}</span>
+          <button className="icon-btn flip" aria-label="Next month" onClick={() => setAnchor(shiftMonth(anchor, 1))}><Icon name="back" /></button>
+        </div>
+        <div className="cal-grid month">
+          {['M', 'T', 'W', 'T', 'F', 'S', 'S'].map((d, i) => <span key={i} className="cal-dow tiny muted">{d}</span>)}
+          {monthGrid(anchor).map((d) => (
+            <button key={d} className={`cal-day${d === t ? ' today' : ''}${d === value ? ' trained' : ''}${d.slice(0, 7) !== anchor.slice(0, 7) ? ' out' : ''}`}
+              aria-label={fmtDate(d, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })} aria-pressed={d === value} onClick={() => onPick(d)}>
+              <span className="num-inline">{Number(d.slice(8))}</span>
+            </button>
+          ))}
+        </div>
+      </div>
+      {children}
+    </Sheet>
   );
 }
 

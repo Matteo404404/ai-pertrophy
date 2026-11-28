@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { mergeActivities } from './cardio';
-import { dayMarks, monthGrid } from './day';
+import { dayMarks, monthGrid, shiftMonth } from './day';
 
 describe('calendar', () => {
   it('marks training, cardio, other sessions and food per day', () => {
@@ -21,5 +21,13 @@ describe('calendar', () => {
     expect(g.length).toBe(42);
     expect(g[0]).toBe('2026-10-26'); // the Monday before 1 November
     expect(g).toContain('2026-11-30');
+  });
+});
+
+describe('shiftMonth', () => {
+  it('moves to the first day of the neighbouring month across years', () => {
+    expect(shiftMonth('2026-01-31', -1)).toBe('2025-12-01');
+    expect(shiftMonth('2026-12-15', 1)).toBe('2027-01-01');
+    expect(shiftMonth('2026-03-31', 1)).toBe('2026-04-01');
   });
 });

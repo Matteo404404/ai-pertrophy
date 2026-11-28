@@ -1,7 +1,7 @@
 import { useRef, useState, type PointerEvent } from 'react';
 import { mergeActivities } from '../core/cardio';
 import { addDays, today, weekStart } from '../core/dates';
-import { dayMarks, monthGrid } from '../core/day';
+import { dayMarks, monthGrid, shiftMonth } from '../core/day';
 import { plannedOn } from '../core/program';
 import { useData } from '../store';
 import { fmtDate, Icon, useNav } from './kit';
@@ -63,10 +63,4 @@ export function Calendar() {
       <p className="tiny muted cal-legend"><i className="d-train" /> training <i className="d-cardio" /> cardio <i className="d-other" /> other <i className="d-food" /> food · swipe for other weeks</p>
     </section>
   );
-}
-
-function shiftMonth(date: string, dir: -1 | 1): string {
-  const [y, m] = date.split('-').map(Number);
-  const d = new Date(y, m - 1 + dir, 1);
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-01`;
 }

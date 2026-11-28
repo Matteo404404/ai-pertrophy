@@ -23,6 +23,13 @@ export function dayMarks(acts: Activity[], food: FoodEntry[]): Map<string, DayMa
   return out;
 }
 
+/** The first day of the month before or after a date's month. */
+export function shiftMonth(date: string, dir: -1 | 1): string {
+  const [y, m] = date.split('-').map(Number);
+  const d = new Date(Date.UTC(y, m - 1 + dir, 1));
+  return d.toISOString().slice(0, 10);
+}
+
 /** The six Monday-first weeks shown for the month of a date: 42 days. */
 export function monthGrid(date: string): string[] {
   const first = weekStart(date.slice(0, 8) + '01');

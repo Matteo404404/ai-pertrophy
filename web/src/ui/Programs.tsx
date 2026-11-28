@@ -5,7 +5,7 @@ import { periodChanges } from '../core/training';
 import type { Program, ProgressionRule } from '../core/types';
 import { limitsFor } from '../core/limits';
 import { deleteProgram, exerciseMap, saveProgram, sessionMap, startSession, uid, useData } from '../store';
-import { fmt1, fmtDate, Icon, leaveGuard, Page, useLeaveGuard, useNav } from './kit';
+import { DatePicker, fmt1, fmtDate, Icon, leaveGuard, Page, useLeaveGuard, useNav } from './kit';
 
 const DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 
@@ -121,11 +121,8 @@ function ProgramCalendar({ p, onChange }: { p: Program; onChange: (p: Program) =
   const t = today();
   const days = plannedDays(p);
   const adherence = weeklyAdherence(p, data.sessions, t);
-  const act = (date: string) => {
-    const to = prompt('Move to which date (YYYY-MM-DD)? Leave empty to skip this session.', date);
-    if (to === null) return;
-    if (to === '' || /^\d{4}-\d{2}-\d{2}$/.test(to)) onChange(moveSession(p, date, to || null));
-  };
+  const [moving, setMoving] = useState<string | null>(null);
+  const move = (to: string | null) => { if (moving) onChange(moveSession(p, moving, to)); setMoving(null); };
   return (
     <section className="card stack">
       <h2>Calendar</h2>
@@ -135,12 +132,15 @@ function ProgramCalendar({ p, onChange }: { p: Program; onChange: (p: Program) =
             <span className="muted tiny">{w.done} of {w.planned} done{w.missed ? `, ${w.missed} missed` : ''}{w.skipped ? `, ${w.skipped} skipped` : ''}</span></div>
           <div className="chips wrap">{days.filter((d) => d.week === w.week).map((d) => {
             const st = planStatus(d, data.sessions, t);
-            return <button key={(d.from ?? d.date) + d.templateId} className={`chip ${STATUS_CLASS[st]}`} onClick={() => act(d.date)}>
+            return <button key={(d.from ?? d.date) + d.templateId} className={`chip ${STATUS_CLASS[st]}`} onClick={() => setMoving(d.date)}>
               {fmtDate(d.date, { weekday: 'short', day: 'numeric' })} {data.templates.find((x) => x.id === d.templateId)?.name ?? '?'}{st === 'skipped' ? ' (skipped)' : d.from ? ' (moved)' : ''}</button>;
           })}</div>
         </div>
       ))}
       <p className="muted tiny">Done needs a finished session of the planned template on that day; a missed day is never counted as done. Tap a session to move or skip it, then Save.</p>
+      <DatePicker open={moving != null} onClose={() => setMoving(null)} title="Move session to" value={moving ?? today()} onPick={move}>
+        <button className="btn" onClick={() => move(null)}>Skip this session</button>
+      </DatePicker>
     </section>
   );
 }
