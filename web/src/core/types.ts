@@ -181,6 +181,8 @@ export interface Settings {
   theme: 'dark' | 'light' | 'system';
   restSec: number;
   profile?: Profile | null;
+  /** cycle tracking is an optional module, off unless turned on */
+  cycleEnabled?: boolean;
   /** double progression defaults when a template gives no range */
   progression?: { low: number; high: number; rir: number; step: number };
   /** last successful Health Connect read, epoch ms */
@@ -229,8 +231,13 @@ export interface WaterEntry extends Synced {
   ml: number;
 }
 
+/** Optional cycle tracking: the first day of each period. */
+export interface CycleEntry extends Synced {
+  date: string;
+}
+
 /** Every list stored on the device; each is an IndexedDB store and a section of a backup. */
-export const LIST_KEYS = ['exercises', 'sessions', 'sets', 'templates', 'weighins', 'food', 'foods', 'health', 'programs', 'limitations', 'cardio', 'water'] as const;
+export const LIST_KEYS = ['exercises', 'sessions', 'sets', 'templates', 'weighins', 'food', 'foods', 'health', 'programs', 'limitations', 'cardio', 'water', 'cycle'] as const;
 export type ListKey = (typeof LIST_KEYS)[number];
 
 export interface AppData {
@@ -246,6 +253,7 @@ export interface AppData {
   limitations: Limitation[];
   cardio: CardioEntry[];
   water: WaterEntry[];
+  cycle: CycleEntry[];
   settings: Settings;
 }
 

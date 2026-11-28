@@ -53,6 +53,11 @@ export function SettingsPage() {
       </section>
       <ProgressionSettings />
       <section className="card stack">
+        <h2>Optional modules</h2>
+        <label className="perm"><input type="checkbox" checked={!!s.cycleEnabled} onChange={(e) => saveSettings({ cycleEnabled: e.target.checked })} />
+          <span><span>Cycle tracking</span><span className="muted tiny">Off by default. Adds period starts and cycle day to the Body tab.</span></span></label>
+      </section>
+      <section className="card stack">
         <h2>Your data</h2>
         <p className="muted small">Everything stays in this browser. {data.sessions.length} workouts, {data.sets.length} sets,
           {' '}{data.weighins.length} weigh-ins, {data.food.length} food entries. Export a backup now and then.</p>

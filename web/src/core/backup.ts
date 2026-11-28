@@ -70,6 +70,7 @@ const checks = {
     str(r.id) && isDate(r.date) && num(r.minutes) && (r.minutes as number) > 0 && str(r.type) && optNum(r.start) &&
     optNum(r.distanceKm) && optNum(r.kcal) && optStr(r.note),
   water: (r: Obj) => str(r.id) && isDate(r.date) && num(r.ml) && (r.ml as number) > 0 && (r.ml as number) <= 5000,
+  cycle: (r: Obj) => str(r.id) && isDate(r.date),
 } satisfies Record<ListKey, (r: Obj) => boolean>;
 
 export type ParseResult = { ok: true; data: AppData; counts: Record<string, number> } | { ok: false; error: string };
@@ -110,7 +111,7 @@ function parseSettings(s: Obj): Settings {
   const pg = s.progression;
   const progression = isObj(pg) && num(pg.low) && num(pg.high) && num(pg.rir) && num(pg.step) && (pg.low as number) > 0 && (pg.high as number) >= (pg.low as number)
     ? { low: pg.low as number, high: pg.high as number, rir: pg.rir as number, step: pg.step as number } : DEFAULT_SETTINGS.progression;
-  return { ...s, theme, restSec, profile, healthSyncedAt, progression, updatedAt: num(s.updatedAt) ? (s.updatedAt as number) : 0 } as Settings;
+  return { ...s, theme, restSec, profile, healthSyncedAt, progression, cycleEnabled: s.cycleEnabled === true, updatedAt: num(s.updatedAt) ? (s.updatedAt as number) : 0 } as Settings;
 }
 
 /**

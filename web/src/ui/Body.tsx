@@ -2,7 +2,8 @@ import { useState } from 'react';
 import { addDays, daysBetween, today } from '../core/dates';
 import { bodyweightTrend, weeklyRate } from '../core/metrics';
 import { mergeWeighins } from '../health/core';
-import { addWeighIn, deleteWeighIn, useData } from '../store';
+import { cycleInfo } from '../core/cycle';
+import { addCycleStart, addWeighIn, deleteCycleStart, deleteWeighIn, useData } from '../store';
 import { Empty, fmtDate, fmtKg, Icon, LineChart, Num, Page, Segmented } from './kit';
 
 export function BodyTab() {
@@ -44,6 +45,7 @@ export function BodyTab() {
             filters out day-to-day water and food swings.</p>
         </section>
       )}
+      {data.settings.cycleEnabled && <Cycle />}
       {points.length === 0 && <Empty title="No weigh-ins yet">Weigh in on most mornings, same conditions, for a clean trend.</Empty>}
       <ul className="list">
         {[...weighins].sort((a, b) => b.date.localeCompare(a.date)).slice(0, 30).map((w) => (
@@ -60,5 +62,25 @@ export function BodyTab() {
         ))}
       </ul>
     </Page>
+  );
+}
+
+function Cycle() {
+  const data = useData();
+  const info = cycleInfo(data.cycle, today());
+  const recent = [...data.cycle].sort((a, b) => b.date.localeCompare(a.date)).slice(0, 6);
+  return (
+    <section className="card">
+      <h2>Cycle</h2>
+      {info ? <>
+        <Num value={`Day ${info.day}`} size="md" />
+        <p className="muted small">{info.average != null ? `Average cycle ${Math.round(info.average)} days over your last ${info.averageOf}.` : 'An average appears after two complete cycles.'}</p>
+      </> : <p className="muted small">Log the first day of your period.</p>}
+      <button className="btn small" onClick={() => addCycleStart(today())}>Period started today</button>
+      <ul className="list">{recent.map((c) => (
+        <li key={c.id} className="row"><span className="row-main"><span className="muted small">{fmtDate(c.date)}</span></span>
+          <button className="icon-btn" aria-label={`Delete ${c.date}`} onClick={() => confirm('Delete this entry?') && deleteCycleStart(c.id)}><Icon name="trash" size={18} /></button></li>))}</ul>
+      <p className="muted tiny">Stays on this device. Turn it off in Settings.</p>
+    </section>
   );
 }
