@@ -212,8 +212,19 @@ export interface Limitation extends Synced {
   note?: string | null;
 }
 
+/** Cardio logged by hand. */
+export interface CardioEntry extends Synced {
+  date: string;
+  start?: number | null;
+  minutes: number;
+  type: string;
+  distanceKm?: number | null;
+  kcal?: number | null;
+  note?: string | null;
+}
+
 /** Every list stored on the device; each is an IndexedDB store and a section of a backup. */
-export const LIST_KEYS = ['exercises', 'sessions', 'sets', 'templates', 'weighins', 'food', 'foods', 'health', 'programs', 'limitations'] as const;
+export const LIST_KEYS = ['exercises', 'sessions', 'sets', 'templates', 'weighins', 'food', 'foods', 'health', 'programs', 'limitations', 'cardio'] as const;
 export type ListKey = (typeof LIST_KEYS)[number];
 
 export interface AppData {
@@ -227,6 +238,7 @@ export interface AppData {
   health: HealthRecord[];
   programs: Program[];
   limitations: Limitation[];
+  cardio: CardioEntry[];
   settings: Settings;
 }
 

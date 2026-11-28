@@ -66,6 +66,9 @@ const checks = {
   limitations: (r: Obj) =>
     str(r.id) && (r.kind === 'muscle' ? (MUSCLES as readonly string[]).includes(r.muscle as string) : r.kind === 'exercise' && str(r.exerciseId)) &&
     isDate(r.from) && (r.to == null || isDate(r.to)) && optStr(r.note),
+  cardio: (r: Obj) =>
+    str(r.id) && isDate(r.date) && num(r.minutes) && (r.minutes as number) > 0 && str(r.type) && optNum(r.start) &&
+    optNum(r.distanceKm) && optNum(r.kcal) && optStr(r.note),
 } satisfies Record<ListKey, (r: Obj) => boolean>;
 
 export type ParseResult = { ok: true; data: AppData; counts: Record<string, number> } | { ok: false; error: string };

@@ -1,13 +1,17 @@
 import { useState } from 'react';
 import { MUSCLE_LABEL, type Muscle, type Session } from '../core/types';
-import { deleteSession, exerciseMap, templateFromSession, useData } from '../store';
-import { Empty, fmtDate, fmtDuration, fmtKg, Icon, Page, plural, useNav } from './kit';
+import { mergeActivities } from '../core/activity';
+import { today } from '../core/dates';
+import { EXERCISE_TYPES } from '../health/core';
+import { deleteCardio, deleteSession, exerciseMap, saveCardio, templateFromSession, uid, useData } from '../store';
+import { Empty, fmtDate, fmtDuration, fmtKg, Icon, Page, plural, Sheet, useNav } from './kit';
 
 export function HistoryTab() {
   const data = useData();
   const nav = useNav();
   const [limit, setLimit] = useState(60);
-  const finished = data.sessions.filter((s) => s.endedAt != null).sort((a, b) => b.date.localeCompare(a.date) || b.startedAt - a.startedAt);
+  const [logging, setLogging] = useState(false);
+  const items = mergeActivities(data.sessions, data.cardio, data.health);
   const setsBy = new Map<string, number>();
   const exBy = new Map<string, Set<string>>();
   for (const s of data.sets) {
@@ -17,31 +21,72 @@ export function HistoryTab() {
   }
   let month = '';
   return (
-    <Page title="History" back>
-      {finished.length === 0 && <Empty title="No workouts yet">Finished workouts show up here.</Empty>}
+    <Page title="History" back action={<button className="btn small" onClick={() => setLogging(true)}>Log cardio</button>}>
+      {items.length === 0 && <Empty title="No workouts yet">Finished workouts, cardio and watch sessions show up here.</Empty>}
       <ul className="list">
-        {finished.slice(0, limit).map((s) => {
-          const m = s.date.slice(0, 7);
-          const header = m !== month ? ((month = m), fmtDate(s.date, { month: 'long', year: 'numeric' })) : null;
+        {items.slice(0, limit).map((it) => {
+          const m = it.date.slice(0, 7);
+          const header = m !== month ? ((month = m), fmtDate(it.date, { month: 'long', year: 'numeric' })) : null;
           return (
-            <li key={s.id}>
+            <li key={it.kind + (it.kind === 'session' ? it.session.id : it.kind === 'cardio' ? it.cardio.id : it.record.id)}>
               {header && <h2 className="month">{header}</h2>}
-              <button className="row" onClick={() => nav.push({ kind: 'session', id: s.id })}>
-                <span className="row-main">
-                  <span>{s.name || 'Workout'}</span>
-                  <span className="muted small">
-                    {fmtDate(s.date)} · {plural(exBy.get(s.id)?.size ?? 0, 'exercise')} · {plural(setsBy.get(s.id) ?? 0, 'set')}
-                    {s.endedAt && s.endedAt - s.startedAt > 60_000 ? ` · ${fmtDuration(s.endedAt - s.startedAt)}` : ''}
+              {it.kind === 'session' ? (
+                <button className="row" onClick={() => nav.push({ kind: 'session', id: it.session.id })}>
+                  <span className="row-main">
+                    <span>{it.session.name || 'Workout'}</span>
+                    <span className="muted small">
+                      {fmtDate(it.date)} · {plural(exBy.get(it.session.id)?.size ?? 0, 'exercise')} · {plural(setsBy.get(it.session.id) ?? 0, 'set')}
+                      {it.session.endedAt && it.session.endedAt - it.session.startedAt > 60_000 ? ` · ${fmtDuration(it.session.endedAt - it.session.startedAt)}` : ''}
+                    </span>
                   </span>
-                </span>
-                <Icon name="chevron" size={18} />
-              </button>
+                  <Icon name="chevron" size={18} />
+                </button>
+              ) : it.kind === 'cardio' ? (
+                <div className="row">
+                  <span className="row-main"><span>{it.cardio.type}</span>
+                    <span className="muted small">{fmtDate(it.date)} · {it.cardio.minutes} min{it.cardio.distanceKm ? ` · ${fmtKg(it.cardio.distanceKm)} km` : ''} · logged here</span></span>
+                  <button className="icon-btn" aria-label="Delete cardio" onClick={() => confirm('Delete this cardio entry?') && deleteCardio(it.cardio.id)}><Icon name="trash" size={18} /></button>
+                </div>
+              ) : (
+                <div className="row">
+                  <span className="row-main"><span>{it.record.title || EXERCISE_TYPES[it.record.exerciseType ?? -1] || 'Exercise'}</span>
+                    <span className="muted small">{fmtDate(it.date)} · {fmtDuration((it.record.end ?? 0) - (it.record.start ?? 0))} · from Health Connect</span></span>
+                </div>
+              )}
             </li>
           );
         })}
       </ul>
-      {finished.length > limit && <button className="btn" onClick={() => setLimit(limit + 60)}>Show older</button>}
+      {items.length > limit && <button className="btn" onClick={() => setLimit(limit + 60)}>Show older</button>}
+      <p className="muted tiny">Health Connect sessions that overlap a logged workout or match logged cardio are not listed twice.</p>
+      <Sheet open={logging} onClose={() => setLogging(false)} title="Log cardio"><CardioForm onDone={() => setLogging(false)} /></Sheet>
     </Page>
+  );
+}
+
+const CARDIO_TYPES = ['Walking', 'Running', 'Cycling', 'Rowing', 'Swimming', 'Elliptical', 'Stairs', 'Other'];
+
+function CardioForm({ onDone }: { onDone: () => void }) {
+  const [type, setType] = useState('Walking');
+  const [date, setDate] = useState(today());
+  const [minutes, setMinutes] = useState('30');
+  const [km, setKm] = useState('');
+  const mins = Number(minutes) || 0;
+  return (
+    <form className="stack" onSubmit={(e) => {
+      e.preventDefault();
+      if (mins <= 0) return;
+      saveCardio({ id: uid(), date, type, minutes: mins, distanceKm: km ? Number(km.replace(',', '.')) || null : null, start: null });
+      onDone();
+    }}>
+      <div className="chips wrap">{CARDIO_TYPES.map((t) => <button key={t} type="button" className={t === type ? 'chip on' : 'chip'} onClick={() => setType(t)}>{t}</button>)}</div>
+      <div className="template-fields three">
+        <label className="field compact"><span>Date</span><input type="date" value={date} onChange={(e) => setDate(e.target.value || today())} /></label>
+        <label className="field compact"><span>Minutes</span><input inputMode="numeric" value={minutes} onChange={(e) => setMinutes(e.target.value)} /></label>
+        <label className="field compact"><span>km (optional)</span><input inputMode="decimal" value={km} onChange={(e) => setKm(e.target.value)} /></label>
+      </div>
+      <button className="btn primary" disabled={mins <= 0}>Save</button>
+    </form>
   );
 }
 
