@@ -10,7 +10,7 @@ import numpy as np
 from datetime import datetime, timedelta
 import requests
 
-from utils.charts import (
+from gui.charts import (
     create_sra_curve_chart, 
     create_tonnage_chart,
     create_muscle_readiness_chart,
