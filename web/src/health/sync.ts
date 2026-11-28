@@ -36,8 +36,10 @@ export const COVERAGE_VERSION = 3;
 
 /** Types read on their own; distance, speed, power and elevation are only read inside exercise sessions. */
 const DETAIL_ONLY = new Set(['history', 'distance', 'speed', 'power', 'elevation']);
-/** Exercise chunks also read the detail of each session, so they cover fewer days. */
-const CHUNK_DAYS: Partial<Record<ReadType, number>> = { exercise: 7 };
+/** Exercise chunks also read the detail of each session, so they cover fewer days and get more time. */
+const CHUNK_DAYS: Partial<Record<ReadType, number>> = { exercise: 3 };
+// A week of watch sessions with their detail took over 20 s on a real phone (2026-11-28).
+const TIMEOUT_MS: Partial<Record<ReadType, number>> = { exercise: 90_000 };
 
 export interface ChunkResult {
   type: ReadType;
@@ -79,7 +81,7 @@ function withTimeout<T>(p: Promise<T>, ms: number): Promise<T> {
  * Records deleted in Health Connect are not detected yet.
  */
 export async function readHealth(plugin: HealthConnectPlugin, granted: string[], now: number, coverage: Coverage = {}, opts: ReadOptions = {}) {
-  const chunkDays = opts.chunkDays ?? 30, timeoutMs = opts.timeoutMs ?? 20_000;
+  const chunkDays = opts.chunkDays ?? 30;
   const earliest = now - (granted.includes('history') ? 365 : 30) * DAY;
   const counts: Partial<Record<ReadType, number>> = {};
   const errors: Partial<Record<ReadType, string>> = {};
@@ -88,6 +90,7 @@ export async function readHealth(plugin: HealthConnectPlugin, granted: string[],
     if (DETAIL_ONLY.has(p.type) || !granted.includes(p.type)) continue;
     const type = p.type as ReadType;
     const days = CHUNK_DAYS[type] ?? chunkDays;
+    const timeoutMs = opts.timeoutMs ?? TIMEOUT_MS[type] ?? 20_000;
     const cov = coverage[type];
     const ranges: [number, number][] = cov
       ? [...chunks(Math.max(earliest, cov.to - 3 * DAY), now, days), ...chunks(earliest, Math.min(cov.from, now), days)]
