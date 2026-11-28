@@ -1,0 +1,1 @@
+Reads a year of exercise sessions from Health Connect without timing out: smaller chunks and more time for each, since a week of watch sessions with their detail can take over 20 seconds.

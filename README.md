@@ -8,7 +8,9 @@ The original PyQt6 desktop app, with a Banister fitness-fatigue heuristic and an
 
 Run on one Android 17 phone with a Fitbit writing to Health Connect: installing, the Health Connect permission screens, reading a year of sleep, resting heart rate, HRV, weight, steps and exercise sessions, the 3D body with imported data, and importing a Tracked history and a NEVO file.
 
-Not yet run on a device: writing to Health Connect, reading the detail inside exercise sessions, the camera barcode scanner, the round timer with the screen off (there is no foreground service, so audio may stop), Syncthing folder sync between two devices, and photos and set videos.
+Also run on that phone for 1.0.1: writing to Health Connect (a water entry written, then removed when deleted in the app), reading a year of exercise sessions with their detail, and the full Tracked import with food.
+
+Not yet run on a device: the camera barcode scanner, the round timer with the screen off (there is no foreground service, so audio may stop), Syncthing folder sync between two devices, and photos and set videos.
 
 Licensed under the GNU General Public License v3.0 (see [LICENSE](LICENSE)).
 
