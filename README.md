@@ -1,12 +1,18 @@
 # ai-pertrophy
 
-A PyQt6 desktop app for logging hypertrophy training, sleep and nutrition. It forecasts strength progress per exercise with a Banister fitness-fatigue heuristic and, once an exercise has 14 or more logged sessions and a trained checkpoint is present, an LSTM model.
+A local-first tracker for strength training, cardio, food, sleep and bodyweight, for Android and the browser (`web/`). Data stays on the device. It reads and writes Health Connect, imports a Tracked history, and syncs between your own devices through a folder you share with Syncthing, with no server.
 
-A newer phone-first web and Android app lives in `web/` (see below).
+The original PyQt6 desktop app, with a Banister fitness-fatigue heuristic and an LSTM strength forecast, is still in this repository: see "Desktop app" below.
+
+## Tested on a device
+
+Run on one Android 17 phone with a Fitbit writing to Health Connect: installing, the Health Connect permission screens, reading a year of sleep, resting heart rate, HRV, weight, steps and exercise sessions, the 3D body with imported data, and importing a Tracked history and a NEVO file.
+
+Not yet run on a device: writing to Health Connect, reading the detail inside exercise sessions, the camera barcode scanner, the round timer with the screen off (there is no foreground service, so audio may stop), Syncthing folder sync between two devices, and photos and set videos.
 
 Licensed under the GNU General Public License v3.0 (see [LICENSE](LICENSE)).
 
-## What it does
+## Desktop app (PyQt6): what it does
 
 - Tracking of workouts, sleep, diet and supplements in a local SQLite database (18 tables, 76 seeded exercises with biomechanics notes, 8 workout templates).
 - Per-exercise forecast: the Banister heuristic for new or sparse data, the LSTM when a checkpoint is available and there are at least 14 sessions. The LSTM has Bayesian output layers and is sampled several times to give an uncertainty range.
