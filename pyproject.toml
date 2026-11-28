@@ -1,0 +1,27 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "ai-pertrophy"
+version = "1.0.0"
+description = "PyQt6 hypertrophy training tracker with a Banister fitness-fatigue model and an LSTM strength predictor"
+readme = "README.md"
+license = { text = "CC-BY-NC-4.0" }
+authors = [{ name = "Matteo Melis" }]
+requires-python = ">=3.10"
+dependencies = [
+    "PyQt6>=6.5",
+    "numpy>=1.24",
+    "pandas>=2.0",
+    "torch>=2.0",
+    "matplotlib>=3.8",
+    "requests>=2.31",
+    "python-dotenv>=1.0",
+]
+
+[project.optional-dependencies]
+test = ["pytest>=7"]
+
+[tool.setuptools.packages.find]
+include = ["app*", "ml_engine*", "research_lab*"]
