@@ -302,3 +302,5 @@ textarea.note:focus { outline: none; border-color: var(--accent); }
 .tag-falling { color: var(--danger); }
 .exp { padding: 10px 0; border-bottom: 1px solid var(--line); gap: 4px; }
 .tight-row { min-height: 32px; padding: 4px 2px; }
+.pairs { display: flex; flex-direction: column; }
+.pairs-row { display: grid; grid-template-columns: 1.3fr 1fr 1fr 0.8fr 0.8fr; gap: 6px; padding: 6px 0; border-bottom: 1px solid var(--line); font-variant-numeric: tabular-nums; }

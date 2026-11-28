@@ -4,6 +4,7 @@ import { MUSCLE_LABEL, MUSCLES, type Muscle } from '../core/types';
 import { e1rmSeries } from '../core/metrics';
 import { today, addDays } from '../core/dates';
 import { compare, EXPERIMENT_MIN, OUTCOMES, outcomeValues } from '../core/experiment';
+import { PAIRS_MIN, recoveryPairs } from '../core/pairs';
 import { deleteExperiment, exerciseMap, saveExperiment, sessionMap, uid, useData } from '../store';
 import { fmt1, fmtDate, useNav } from './kit';
 
@@ -16,6 +17,7 @@ export function Insights() {
       <Plateaus />
       <VolumeResponseCard />
       <Experiments />
+      <RecoveryPairs />
     </>
   );
 }
@@ -120,6 +122,36 @@ function Experiments() {
       <label className="field compact"><span>Outcome</span>
         <select value={outcome} onChange={(e) => setOutcome(e.target.value)}>{options.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select></label>
       <button className="btn" disabled={!name.trim() || end < start} onClick={() => { saveExperiment({ id: uid(), name: name.trim(), start, end, outcome }); setName(''); }}>Add experiment</button>
+    </section>
+  );
+}
+
+function RecoveryPairs() {
+  const data = useData();
+  const exercises = exerciseMap(data);
+  const counts = new Map<string, number>();
+  for (const s of data.sets) if (s.done) counts.set(s.exerciseId, (counts.get(s.exerciseId) ?? 0) + 1);
+  const top = [...counts].sort((a, b) => b[1] - a[1]).slice(0, 20).map(([id]) => id);
+  const [id, setId] = useState(top[0] ?? '');
+  const r = useMemo(() => (id ? recoveryPairs(data, id) : null), [data, id]);
+  if (!top.length) return null;
+  const v = (n: number | null, d = 1) => (n == null ? '–' : n.toFixed(d));
+  return (
+    <section className="card stack">
+      <h2>Recovery next to performance</h2>
+      <label className="field compact"><span>Exercise</span>
+        <select value={id} onChange={(e) => setId(e.target.value)}>{top.map((x) => <option key={x} value={x}>{exercises.get(x)?.name ?? x}</option>)}</select></label>
+      {!r?.ok ? <p className="muted small">{r?.withData ?? 0} of {PAIRS_MIN} sessions with sleep, resting heart rate or HRV data so far.</p> : (
+        <div className="pairs">
+          <div className="pairs-row muted tiny"><span>Date</span><span>e1RM</span><span>Sleep h</span><span>RHR</span><span>HRV</span></div>
+          {r.rows.slice(0, 20).map((row) => (
+            <div key={row.date} className="pairs-row small"><span>{fmtDate(row.date, { day: 'numeric', month: 'short' })}</span>
+              <span className="num-inline">{fmt1(row.e1rm)}</span><span>{v(row.sleepH)}</span><span>{v(row.restingHr, 0)}</span><span>{v(row.hrv, 0)}</span></div>
+          ))}
+        </div>
+      )}
+      <p className="muted tiny">Each session's best e1RM next to the sleep of the night before and that morning's resting heart rate and HRV.
+        Side by side only: no correlation is computed and none should be read as a cause.</p>
     </section>
   );
 }

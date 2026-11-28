@@ -4,6 +4,8 @@ import { plateau, volumeResponse } from './analysis';
 import type { Exercise, Session, SetEntry } from './types';
 import { linearFit, t975, welch } from './stats';
 import { compare } from './experiment';
+import { recoveryPairs } from './pairs';
+import { emptyData } from './types';
 
 const series = (vals: number[], every = 4) => vals.map((value, i) => ({ date: addDays('2026-09-01', i * every), value }));
 
@@ -85,5 +87,24 @@ describe('self-experiments', () => {
   });
   it('needs 5 values in each period', () => {
     expect(compare(vals.slice(3), '2026-11-08', '2026-11-14')).toEqual({ ok: false, nBefore: 4, nDuring: 7 });
+  });
+});
+
+describe('recovery next to performance', () => {
+  it('pairs each session with that day\'s recovery values and needs 5 sessions with data', () => {
+    const d = emptyData();
+    for (let i = 0; i < 6; i++) {
+      const date = addDays('2026-11-01', i * 3);
+      d.sessions.push({ id: 's' + i, date, startedAt: 0, endedAt: 1 });
+      d.sets.push({ id: 'x' + i, sessionId: 's' + i, exerciseId: 'bench', order: 0, weight: 100 + i, reps: 5, rir: 1, done: true });
+      if (i > 0) d.health.push({ id: 'r' + i, kind: 'restingHr', date, value: 50 + i, source: 'health-connect', origin: 'fitbit' });
+    }
+    const r = recoveryPairs(d, 'bench');
+    expect(r.withData).toBe(5);
+    expect(r.ok).toBe(true);
+    expect(r.rows[0]).toMatchObject({ date: '2026-11-16', restingHr: 55, sleepH: null, hrv: null });
+    expect(r.rows.at(-1)!.restingHr).toBeNull();
+    d.health.pop();
+    expect(recoveryPairs(d, 'bench').ok).toBe(false);
   });
 });
