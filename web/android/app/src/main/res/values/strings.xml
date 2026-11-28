@@ -1,0 +1,9 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">ai-pertrophy</string>
+    <string name="title_activity_main">ai-pertrophy</string>
+    <string name="package_name">io.github.matteo404404.aipertrophy</string>
+    <string name="custom_url_scheme">io.github.matteo404404.aipertrophy</string>
+    <string name="health_rationale_title">Why ai-pertrophy reads health data</string>
+    <string name="health_rationale_body">ai-pertrophy only reads from Health Connect. It never writes, shares or uploads anything.\n\nSteps, active and total calories: daily totals for the activity view.\n\nSleep: sleep sessions and stages, to show how long and how you slept.\n\nHeart rate and resting heart rate: daily values compared with your own recent average.\n\nHeart rate variability (RMSSD): daily values compared with your own recent average.\n\nWeight and body fat: merged with the weigh-ins you log in the app.\n\nExercise sessions: listed next to your logged workouts.\n\nHistory: lets the app read data older than 30 days.\n\nThe data stays on this phone, in the app\'s own storage, until you export a backup yourself.</string>
+</resources>
