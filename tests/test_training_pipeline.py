@@ -15,6 +15,7 @@ from research_lab.training.trainer import StrengthPredictorTrainer
 from ml_engine.models.pytorch_strength_predictor import create_model
 from ml_engine.inference.predictor import StrengthPredictor, HORIZON_LABELS
 from ml_engine.inference.hybrid_predictor import HybridPredictor
+from ml_engine.inference.preprocessor import InferencePreprocessor
 
 
 @pytest.fixture(scope="module")
@@ -58,6 +59,14 @@ class _FakeDB:
 
     def get_user_ml_profile(self, user_id):
         return {"training_literacy_index": 0.5}
+
+
+def test_preprocessor_fills_missing_values():
+    df = pd.DataFrame({"weight_kg": [60.0] * 14, "reps": [8] * 14,
+                       "rir": [float("nan")] * 14, "total_sets": [3] * 14})
+    tensor = InferencePreprocessor().prepare_user_sequence(df, {"age": None})
+    assert tensor.shape == (1, 14, 35)
+    assert not tensor.isnan().any()
 
 
 def test_no_checkpoint_falls_back_to_heuristic(tmp_path):

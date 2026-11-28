@@ -98,8 +98,8 @@ class InferencePreprocessor:
         for col in FEATURE_COLUMNS:
             if col not in df.columns:
                 df[col] = DEFAULTS.get(col, 0)
-            df[col] = pd.to_numeric(df[col], errors='coerce')
-            df[col].fillna(DEFAULTS.get(col, 0), inplace=True)
+            # Assign back: an in-place fillna on df[col] is a no-op under pandas copy-on-write.
+            df[col] = pd.to_numeric(df[col], errors='coerce').fillna(DEFAULTS.get(col, 0))
 
         features = df[FEATURE_COLUMNS].values.astype(np.float32)
 
