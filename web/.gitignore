@@ -1,0 +1,4 @@
+node_modules/
+dist/
+scripts/.cache/
+*.local.json

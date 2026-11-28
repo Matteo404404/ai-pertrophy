@@ -1,0 +1,969 @@
+[
+ {
+  "id": "flat-barbell-bench-press",
+  "name": "Flat Barbell Bench Press",
+  "equipment": "Barbell",
+  "compound": true,
+  "unilateral": false,
+  "primary": [
+   "chest"
+  ],
+  "secondary": [
+   "triceps",
+   "front_delts"
+  ]
+ },
+ {
+  "id": "flat-db-bench-press",
+  "name": "Flat DB Bench Press",
+  "equipment": "Dumbbell",
+  "compound": true,
+  "unilateral": true,
+  "primary": [
+   "chest"
+  ],
+  "secondary": [
+   "triceps",
+   "front_delts"
+  ]
+ },
+ {
+  "id": "incline-barbell-press",
+  "name": "Incline Barbell Press",
+  "equipment": "Barbell",
+  "compound": true,
+  "unilateral": false,
+  "primary": [
+   "chest"
+  ],
+  "secondary": [
+   "triceps",
+   "front_delts"
+  ]
+ },
+ {
+  "id": "incline-db-press",
+  "name": "Incline DB Press",
+  "equipment": "Dumbbell",
+  "compound": true,
+  "unilateral": true,
+  "primary": [
+   "chest"
+  ],
+  "secondary": [
+   "triceps",
+   "front_delts"
+  ]
+ },
+ {
+  "id": "cable-fly-low-to-high",
+  "name": "Cable Fly (Low-to-High)",
+  "equipment": "Cable",
+  "compound": false,
+  "unilateral": true,
+  "primary": [
+   "chest"
+  ],
+  "secondary": [
+   "front_delts"
+  ]
+ },
+ {
+  "id": "cable-fly-high-to-low",
+  "name": "Cable Fly (High-to-Low)",
+  "equipment": "Cable",
+  "compound": false,
+  "unilateral": true,
+  "primary": [
+   "chest"
+  ],
+  "secondary": []
+ },
+ {
+  "id": "pec-deck-machine-fly",
+  "name": "Pec Deck / Machine Fly",
+  "equipment": "Machine",
+  "compound": false,
+  "unilateral": false,
+  "primary": [
+   "chest"
+  ],
+  "secondary": []
+ },
+ {
+  "id": "dip-chest-bias",
+  "name": "Dip (Chest Bias)",
+  "equipment": "Bodyweight",
+  "compound": true,
+  "unilateral": false,
+  "primary": [
+   "chest"
+  ],
+  "secondary": [
+   "triceps",
+   "front_delts"
+  ]
+ },
+ {
+  "id": "chest-supported-t-bar-row",
+  "name": "Chest-Supported T-Bar Row",
+  "equipment": "Machine",
+  "compound": true,
+  "unilateral": true,
+  "primary": [
+   "upper_back",
+   "lats"
+  ],
+  "secondary": [
+   "biceps",
+   "rear_delts"
+  ]
+ },
+ {
+  "id": "lat-pulldown-wide",
+  "name": "Lat Pulldown (Wide)",
+  "equipment": "Cable",
+  "compound": true,
+  "unilateral": true,
+  "primary": [
+   "lats"
+  ],
+  "secondary": [
+   "biceps",
+   "upper_back"
+  ]
+ },
+ {
+  "id": "lat-pulldown-neutral-close",
+  "name": "Lat Pulldown (Neutral Close)",
+  "equipment": "Cable",
+  "compound": true,
+  "unilateral": true,
+  "primary": [
+   "lats"
+  ],
+  "secondary": [
+   "biceps",
+   "upper_back"
+  ]
+ },
+ {
+  "id": "seated-cable-row",
+  "name": "Seated Cable Row",
+  "equipment": "Cable",
+  "compound": true,
+  "unilateral": true,
+  "primary": [
+   "upper_back",
+   "lats"
+  ],
+  "secondary": [
+   "biceps",
+   "rear_delts"
+  ]
+ },
+ {
+  "id": "straight-arm-pulldown",
+  "name": "Straight Arm Pulldown",
+  "equipment": "Cable",
+  "compound": false,
+  "unilateral": false,
+  "primary": [
+   "lats"
+  ],
+  "secondary": []
+ },
+ {
+  "id": "barbell-bent-over-row",
+  "name": "Barbell Bent-Over Row",
+  "equipment": "Barbell",
+  "compound": true,
+  "unilateral": false,
+  "primary": [
+   "upper_back",
+   "lats"
+  ],
+  "secondary": [
+   "biceps",
+   "rear_delts",
+   "lower_back"
+  ]
+ },
+ {
+  "id": "pull-up-chin-up",
+  "name": "Pull-Up / Chin-Up",
+  "equipment": "Bodyweight",
+  "compound": true,
+  "unilateral": false,
+  "primary": [
+   "lats"
+  ],
+  "secondary": [
+   "biceps",
+   "upper_back"
+  ]
+ },
+ {
+  "id": "hack-squat",
+  "name": "Hack Squat",
+  "equipment": "Machine",
+  "compound": true,
+  "unilateral": false,
+  "primary": [
+   "quads"
+  ],
+  "secondary": [
+   "glutes",
+   "adductors"
+  ]
+ },
+ {
+  "id": "leg-press",
+  "name": "Leg Press",
+  "equipment": "Machine",
+  "compound": true,
+  "unilateral": false,
+  "primary": [
+   "quads"
+  ],
+  "secondary": [
+   "glutes",
+   "adductors"
+  ]
+ },
+ {
+  "id": "leg-extension",
+  "name": "Leg Extension",
+  "equipment": "Machine",
+  "compound": false,
+  "unilateral": false,
+  "primary": [
+   "quads"
+  ],
+  "secondary": []
+ },
+ {
+  "id": "bulgarian-split-squat",
+  "name": "Bulgarian Split Squat",
+  "equipment": "Dumbbell",
+  "compound": true,
+  "unilateral": true,
+  "primary": [
+   "quads"
+  ],
+  "secondary": [
+   "glutes",
+   "adductors"
+  ]
+ },
+ {
+  "id": "barbell-back-squat",
+  "name": "Barbell Back Squat",
+  "equipment": "Barbell",
+  "compound": true,
+  "unilateral": false,
+  "primary": [
+   "quads"
+  ],
+  "secondary": [
+   "glutes",
+   "adductors",
+   "lower_back"
+  ]
+ },
+ {
+  "id": "sissy-squat",
+  "name": "Sissy Squat",
+  "equipment": "Bodyweight",
+  "compound": false,
+  "unilateral": false,
+  "primary": [
+   "quads"
+  ],
+  "secondary": []
+ },
+ {
+  "id": "seated-leg-curl",
+  "name": "Seated Leg Curl",
+  "equipment": "Machine",
+  "compound": false,
+  "unilateral": false,
+  "primary": [
+   "hamstrings"
+  ],
+  "secondary": []
+ },
+ {
+  "id": "lying-leg-curl",
+  "name": "Lying Leg Curl",
+  "equipment": "Machine",
+  "compound": false,
+  "unilateral": false,
+  "primary": [
+   "hamstrings"
+  ],
+  "secondary": []
+ },
+ {
+  "id": "romanian-deadlift",
+  "name": "Romanian Deadlift",
+  "equipment": "Barbell",
+  "compound": true,
+  "unilateral": false,
+  "primary": [
+   "hamstrings"
+  ],
+  "secondary": [
+   "glutes",
+   "lower_back",
+   "adductors"
+  ]
+ },
+ {
+  "id": "nordic-hamstring-curl",
+  "name": "Nordic Hamstring Curl",
+  "equipment": "Bodyweight",
+  "compound": false,
+  "unilateral": false,
+  "primary": [
+   "hamstrings"
+  ],
+  "secondary": []
+ },
+ {
+  "id": "hip-thrust",
+  "name": "Hip Thrust",
+  "equipment": "Barbell",
+  "compound": true,
+  "unilateral": false,
+  "primary": [
+   "glutes"
+  ],
+  "secondary": [
+   "hamstrings"
+  ]
+ },
+ {
+  "id": "cable-pull-through",
+  "name": "Cable Pull-Through",
+  "equipment": "Cable",
+  "compound": true,
+  "unilateral": false,
+  "primary": [
+   "glutes"
+  ],
+  "secondary": [
+   "hamstrings"
+  ]
+ },
+ {
+  "id": "cable-lateral-raise",
+  "name": "Cable Lateral Raise",
+  "equipment": "Cable",
+  "compound": false,
+  "unilateral": true,
+  "primary": [
+   "side_delts"
+  ],
+  "secondary": []
+ },
+ {
+  "id": "db-lateral-raise",
+  "name": "DB Lateral Raise",
+  "equipment": "Dumbbell",
+  "compound": false,
+  "unilateral": true,
+  "primary": [
+   "side_delts"
+  ],
+  "secondary": []
+ },
+ {
+  "id": "face-pull",
+  "name": "Face Pull",
+  "equipment": "Cable",
+  "compound": false,
+  "unilateral": false,
+  "primary": [
+   "rear_delts"
+  ],
+  "secondary": [
+   "upper_back"
+  ]
+ },
+ {
+  "id": "overhead-press-db",
+  "name": "Overhead Press (DB)",
+  "equipment": "Dumbbell",
+  "compound": true,
+  "unilateral": true,
+  "primary": [
+   "front_delts"
+  ],
+  "secondary": [
+   "triceps",
+   "side_delts"
+  ]
+ },
+ {
+  "id": "reverse-pec-deck",
+  "name": "Reverse Pec Deck",
+  "equipment": "Machine",
+  "compound": false,
+  "unilateral": false,
+  "primary": [
+   "rear_delts"
+  ],
+  "secondary": [
+   "upper_back"
+  ]
+ },
+ {
+  "id": "incline-dumbbell-curl",
+  "name": "Incline Dumbbell Curl",
+  "equipment": "Dumbbell",
+  "compound": false,
+  "unilateral": true,
+  "primary": [
+   "biceps"
+  ],
+  "secondary": []
+ },
+ {
+  "id": "preacher-curl",
+  "name": "Preacher Curl",
+  "equipment": "Dumbbell",
+  "compound": false,
+  "unilateral": true,
+  "primary": [
+   "biceps"
+  ],
+  "secondary": []
+ },
+ {
+  "id": "cable-curl",
+  "name": "Cable Curl",
+  "equipment": "Cable",
+  "compound": false,
+  "unilateral": true,
+  "primary": [
+   "biceps"
+  ],
+  "secondary": []
+ },
+ {
+  "id": "overhead-cable-triceps-extension",
+  "name": "Overhead Cable Triceps Extension",
+  "equipment": "Cable",
+  "compound": false,
+  "unilateral": true,
+  "primary": [
+   "triceps"
+  ],
+  "secondary": []
+ },
+ {
+  "id": "cable-pushdown",
+  "name": "Cable Pushdown",
+  "equipment": "Cable",
+  "compound": false,
+  "unilateral": true,
+  "primary": [
+   "triceps"
+  ],
+  "secondary": []
+ },
+ {
+  "id": "close-grip-bench-press",
+  "name": "Close-Grip Bench Press",
+  "equipment": "Barbell",
+  "compound": true,
+  "unilateral": false,
+  "primary": [
+   "triceps"
+  ],
+  "secondary": [
+   "chest",
+   "front_delts"
+  ]
+ },
+ {
+  "id": "seated-calf-raise",
+  "name": "Seated Calf Raise",
+  "equipment": "Machine",
+  "compound": false,
+  "unilateral": false,
+  "primary": [
+   "calves"
+  ],
+  "secondary": []
+ },
+ {
+  "id": "standing-calf-raise",
+  "name": "Standing Calf Raise",
+  "equipment": "Machine",
+  "compound": false,
+  "unilateral": false,
+  "primary": [
+   "calves"
+  ],
+  "secondary": []
+ },
+ {
+  "id": "30-incline-db-press",
+  "name": "30° Incline DB Press",
+  "equipment": "Dumbbell",
+  "compound": true,
+  "unilateral": true,
+  "primary": [
+   "chest"
+  ],
+  "secondary": [
+   "triceps",
+   "front_delts"
+  ]
+ },
+ {
+  "id": "low-incline-db-press",
+  "name": "Low Incline DB Press",
+  "equipment": "Dumbbell",
+  "compound": true,
+  "unilateral": true,
+  "primary": [
+   "chest"
+  ],
+  "secondary": [
+   "triceps",
+   "front_delts"
+  ]
+ },
+ {
+  "id": "decline-db-press",
+  "name": "Decline DB Press",
+  "equipment": "Dumbbell",
+  "compound": true,
+  "unilateral": true,
+  "primary": [
+   "chest"
+  ],
+  "secondary": [
+   "triceps",
+   "front_delts"
+  ]
+ },
+ {
+  "id": "machine-chest-press",
+  "name": "Machine Chest Press",
+  "equipment": "Machine",
+  "compound": true,
+  "unilateral": false,
+  "primary": [
+   "chest"
+  ],
+  "secondary": [
+   "triceps",
+   "front_delts"
+  ]
+ },
+ {
+  "id": "smith-machine-incline-press",
+  "name": "Smith Machine Incline Press",
+  "equipment": "Smith Machine",
+  "compound": true,
+  "unilateral": false,
+  "primary": [
+   "chest"
+  ],
+  "secondary": [
+   "triceps",
+   "front_delts"
+  ]
+ },
+ {
+  "id": "single-arm-cable-row",
+  "name": "Single Arm Cable Row",
+  "equipment": "Cable",
+  "compound": true,
+  "unilateral": true,
+  "primary": [
+   "upper_back",
+   "lats"
+  ],
+  "secondary": [
+   "biceps",
+   "rear_delts"
+  ]
+ },
+ {
+  "id": "single-arm-lat-pulldown",
+  "name": "Single Arm Lat Pulldown",
+  "equipment": "Cable",
+  "compound": true,
+  "unilateral": true,
+  "primary": [
+   "lats"
+  ],
+  "secondary": [
+   "biceps",
+   "upper_back"
+  ]
+ },
+ {
+  "id": "prone-incline-db-row",
+  "name": "Prone Incline DB Row",
+  "equipment": "Dumbbell",
+  "compound": true,
+  "unilateral": true,
+  "primary": [
+   "upper_back",
+   "lats"
+  ],
+  "secondary": [
+   "biceps",
+   "rear_delts"
+  ]
+ },
+ {
+  "id": "machine-row",
+  "name": "Machine Row",
+  "equipment": "Machine",
+  "compound": true,
+  "unilateral": false,
+  "primary": [
+   "upper_back",
+   "lats"
+  ],
+  "secondary": [
+   "biceps",
+   "rear_delts"
+  ]
+ },
+ {
+  "id": "meadows-row",
+  "name": "Meadows Row",
+  "equipment": "Barbell",
+  "compound": true,
+  "unilateral": true,
+  "primary": [
+   "upper_back",
+   "lats"
+  ],
+  "secondary": [
+   "biceps",
+   "rear_delts"
+  ]
+ },
+ {
+  "id": "machine-shoulder-press",
+  "name": "Machine Shoulder Press",
+  "equipment": "Machine",
+  "compound": true,
+  "unilateral": false,
+  "primary": [
+   "front_delts"
+  ],
+  "secondary": [
+   "triceps",
+   "side_delts"
+  ]
+ },
+ {
+  "id": "smith-machine-overhead-press",
+  "name": "Smith Machine Overhead Press",
+  "equipment": "Smith Machine",
+  "compound": true,
+  "unilateral": false,
+  "primary": [
+   "front_delts"
+  ],
+  "secondary": [
+   "triceps",
+   "side_delts"
+  ]
+ },
+ {
+  "id": "db-front-raise",
+  "name": "DB Front Raise",
+  "equipment": "Dumbbell",
+  "compound": false,
+  "unilateral": true,
+  "primary": [
+   "front_delts"
+  ],
+  "secondary": []
+ },
+ {
+  "id": "machine-lateral-raise",
+  "name": "Machine Lateral Raise",
+  "equipment": "Machine",
+  "compound": false,
+  "unilateral": false,
+  "primary": [
+   "side_delts"
+  ],
+  "secondary": []
+ },
+ {
+  "id": "behind-the-body-cable-lateral-raise",
+  "name": "Behind-the-Body Cable Lateral Raise",
+  "equipment": "Cable",
+  "compound": false,
+  "unilateral": true,
+  "primary": [
+   "side_delts"
+  ],
+  "secondary": []
+ },
+ {
+  "id": "cable-rear-delt-fly",
+  "name": "Cable Rear Delt Fly",
+  "equipment": "Cable",
+  "compound": false,
+  "unilateral": true,
+  "primary": [
+   "rear_delts"
+  ],
+  "secondary": [
+   "upper_back"
+  ]
+ },
+ {
+  "id": "prone-incline-rear-delt-raise",
+  "name": "Prone Incline Rear Delt Raise",
+  "equipment": "Dumbbell",
+  "compound": false,
+  "unilateral": true,
+  "primary": [
+   "rear_delts"
+  ],
+  "secondary": [
+   "upper_back"
+  ]
+ },
+ {
+  "id": "ez-bar-curl",
+  "name": "EZ Bar Curl",
+  "equipment": "Barbell",
+  "compound": false,
+  "unilateral": false,
+  "primary": [
+   "biceps"
+  ],
+  "secondary": []
+ },
+ {
+  "id": "ez-bar-cable-curl",
+  "name": "EZ Bar Cable Curl",
+  "equipment": "Cable",
+  "compound": false,
+  "unilateral": false,
+  "primary": [
+   "biceps"
+  ],
+  "secondary": []
+ },
+ {
+  "id": "hammer-cable-curl",
+  "name": "Hammer Cable Curl",
+  "equipment": "Cable",
+  "compound": false,
+  "unilateral": false,
+  "primary": [
+   "biceps"
+  ],
+  "secondary": [
+   "forearms"
+  ]
+ },
+ {
+  "id": "single-arm-cable-curl",
+  "name": "Single Arm Cable Curl",
+  "equipment": "Cable",
+  "compound": false,
+  "unilateral": true,
+  "primary": [
+   "biceps"
+  ],
+  "secondary": []
+ },
+ {
+  "id": "bayesian-cable-curl",
+  "name": "Bayesian Cable Curl",
+  "equipment": "Cable",
+  "compound": false,
+  "unilateral": true,
+  "primary": [
+   "biceps"
+  ],
+  "secondary": []
+ },
+ {
+  "id": "spider-curl",
+  "name": "Spider Curl",
+  "equipment": "Dumbbell",
+  "compound": false,
+  "unilateral": true,
+  "primary": [
+   "biceps"
+  ],
+  "secondary": []
+ },
+ {
+  "id": "concentration-curl",
+  "name": "Concentration Curl",
+  "equipment": "Dumbbell",
+  "compound": false,
+  "unilateral": true,
+  "primary": [
+   "biceps"
+  ],
+  "secondary": []
+ },
+ {
+  "id": "single-arm-overhead-cable-extension",
+  "name": "Single Arm Overhead Cable Extension",
+  "equipment": "Cable",
+  "compound": false,
+  "unilateral": true,
+  "primary": [
+   "triceps"
+  ],
+  "secondary": []
+ },
+ {
+  "id": "ez-bar-skull-crusher",
+  "name": "EZ Bar Skull Crusher",
+  "equipment": "Barbell",
+  "compound": false,
+  "unilateral": false,
+  "primary": [
+   "triceps"
+  ],
+  "secondary": []
+ },
+ {
+  "id": "cable-kickback",
+  "name": "Cable Kickback",
+  "equipment": "Cable",
+  "compound": false,
+  "unilateral": true,
+  "primary": [
+   "triceps"
+  ],
+  "secondary": []
+ },
+ {
+  "id": "triceps-dip-machine",
+  "name": "Triceps Dip Machine",
+  "equipment": "Machine",
+  "compound": true,
+  "unilateral": false,
+  "primary": [
+   "triceps"
+  ],
+  "secondary": [
+   "chest",
+   "front_delts"
+  ]
+ },
+ {
+  "id": "jm-press",
+  "name": "JM Press",
+  "equipment": "Barbell",
+  "compound": true,
+  "unilateral": false,
+  "primary": [
+   "triceps"
+  ],
+  "secondary": [
+   "chest",
+   "front_delts"
+  ]
+ },
+ {
+  "id": "rope-pushdown",
+  "name": "Rope Pushdown",
+  "equipment": "Cable",
+  "compound": false,
+  "unilateral": false,
+  "primary": [
+   "triceps"
+  ],
+  "secondary": []
+ },
+ {
+  "id": "pendulum-squat",
+  "name": "Pendulum Squat",
+  "equipment": "Machine",
+  "compound": true,
+  "unilateral": false,
+  "primary": [
+   "quads"
+  ],
+  "secondary": [
+   "glutes",
+   "adductors"
+  ]
+ },
+ {
+  "id": "belt-squat",
+  "name": "Belt Squat",
+  "equipment": "Machine",
+  "compound": true,
+  "unilateral": false,
+  "primary": [
+   "quads"
+  ],
+  "secondary": [
+   "glutes",
+   "adductors"
+  ]
+ },
+ {
+  "id": "single-leg-leg-press",
+  "name": "Single Leg Leg Press",
+  "equipment": "Machine",
+  "compound": true,
+  "unilateral": true,
+  "primary": [
+   "quads"
+  ],
+  "secondary": [
+   "glutes",
+   "adductors"
+  ]
+ },
+ {
+  "id": "single-leg-leg-extension",
+  "name": "Single Leg Leg Extension",
+  "equipment": "Machine",
+  "compound": false,
+  "unilateral": true,
+  "primary": [
+   "quads"
+  ],
+  "secondary": []
+ },
+ {
+  "id": "single-leg-seated-leg-curl",
+  "name": "Single Leg Seated Leg Curl",
+  "equipment": "Machine",
+  "compound": false,
+  "unilateral": true,
+  "primary": [
+   "hamstrings"
+  ],
+  "secondary": []
+ },
+ {
+  "id": "leg-press-calf-raise",
+  "name": "Leg Press Calf Raise",
+  "equipment": "Machine",
+  "compound": false,
+  "unilateral": false,
+  "primary": [
+   "calves"
+  ],
+  "secondary": []
+ }
+]
