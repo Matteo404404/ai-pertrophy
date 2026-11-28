@@ -20,10 +20,12 @@ Licensed under the GNU General Public License v3.0 (see [LICENSE](LICENSE)).
 A newer, phone-first app lives in `web/`. It is local-first: all data stays on the device in IndexedDB. It does not use the PyQt app's database.
 
 - Train: set-by-set logging (kg, reps, reps in reserve), a rest timer, templates, an exercise library (the 76 seeded exercises with primary and secondary muscles, plus your own).
-- History, rep records and estimated 1RM per exercise (Epley on reps + RIR, sets of 12 or fewer reps to failure).
+- History, rep records and estimated 1RM per exercise (Epley on reps + RIR, sets of 12 or fewer reps to failure). For bodyweight exercises (pull-ups, dips) the logged load includes bodyweight, and the app says so next to the number.
 - Weekly hard sets per muscle (1 for a primary muscle, 0.5 for a secondary one).
 - Body: weigh-ins with an exponentially smoothed trend. Weigh-ins logged here, imported from Tracked and read from Health Connect are merged, and one reading is not counted twice.
 - Recovery (Android): sleep with stages, resting heart rate and HRV (RMSSD) against your own 28-day baseline, steps per day and recorded activity, read from Health Connect. Data from a Fitbit arrives through Health Connect. In a browser this view only shows data imported from a phone backup.
+- Food: offline search of a bundled USDA table (FoodData Central, public domain) plus your own foods, recipes and imported NEVO foods; search ignores accents and case and matches every name a food has. Log by grams or portion, with daily energy, protein, carbohydrate, fat, fibre and micronutrients where the source has them. Barcodes: type the number, scan with the camera (ZXing on Android, no Google Play services; BarcodeDetector in browsers that have it), and look the product up on Open Food Facts once; it is then cached on the device.
+- Targets: a starting estimate from Mifflin-St Jeor times an activity factor, labelled as an estimate. After 14 logged days and 8 weigh-ins in the last 28 days the app switches to an energy-balance estimate: mean intake minus the change of the weight trend times 7700 kcal per kg.
 - Export and import of all data as one JSON file (Settings). Every record has a stable id, an `updatedAt` time and a soft-delete flag, so imports merge by last-writer-wins.
 
 Run it in a browser (Node 20 or newer):
@@ -59,13 +61,23 @@ Health Connect permissions are read-only and requested one by one, with the reas
 python web/scripts/import_tracked.py /path/to/db.db -o tracked-backup.json
 ```
 
-### Food data sources (planned)
+### Food data
 
-- USDA FoodData Central: public domain, the base of the offline food database.
-- CIQUAL (ANSES, France): Licence Ouverte / Etalab 2.0, attribution only, so it can be bundled.
-- NEVO (RIVM, Netherlands): free, but its conditions of use require an agreement at download and use of the data unchanged with source and version. It will not be bundled; an importer will read the file you download yourself.
-- CREA (Italy): browsable online with credit to the source. There is no official download file or reuse licence, so it is not included.
-- Open Food Facts (ODbL) for barcode lookup, with a local cache.
+What each source allows, read from the official pages, is in [docs/FOOD_SOURCES.md](docs/FOOD_SOURCES.md). In short: USDA is bundled; CIQUAL may be bundled but its files could not be downloaded yet; NEVO is import-only from your own download; CREA and BDA are not used; Open Food Facts is looked up one product at a time.
+
+Rebuild the bundled table (downloads about 7 MB into `web/scripts/.cache`):
+
+```bash
+python web/scripts/build_foods.py     # writes web/public/foods.json
+```
+
+NEVO, after you have requested the dataset from RIVM and accepted its conditions:
+
+```bash
+python web/scripts/import_nevo.py NEVO2025_v9.0.csv -o nevo-foods.json   # CSV or XLSX
+```
+
+Then import `nevo-foods.json` in Settings. It stays on your devices; it is not part of this repository.
 
 ## Desktop app: install
 
@@ -133,7 +145,8 @@ research_lab/        training-only code: synthetic data generator, dataset, trai
 data/questions.json  assessment questions
 tests/               pytest suite (also covers web/scripts)
 web/                 web and Android app (React, Vite, Capacitor)
-web/scripts/         exercise export, Tracked importer, icon generator
+web/scripts/         exercise export, food table builder, Tracked and NEVO importers, icon generator
+docs/FOOD_SOURCES.md licences and terms of every food source
 ```
 
 ## Limits
