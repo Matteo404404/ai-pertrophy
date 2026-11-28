@@ -41,6 +41,18 @@ describe('backup', () => {
     expect(m.weighins.map((w) => w.kg)).toEqual([75.0, 74.9]);
     expect(m.sets).toHaveLength(1);
   });
+  it('keeps the later copy and applies tombstones', () => {
+    const a = sample();
+    a.weighins = [{ id: 'w1', date: '2026-11-20', kg: 75.5, updatedAt: 200 }];
+    const older = { ...sample(), weighins: [{ id: 'w1', date: '2026-11-20', kg: 70, updatedAt: 100 }] };
+    expect(mergeData(a, older).weighins[0].kg).toBe(75.5);
+    const gone = { ...sample(), weighins: [{ id: 'w1', date: '2026-11-20', kg: 75.5, updatedAt: 300, deleted: true }] };
+    expect(mergeData(a, gone).weighins[0].deleted).toBe(true);
+    expect(parseBackup(makeBackup(gone)).ok).toBe(true);
+    const bad = makeBackup(sample()) as unknown as { data: { weighins: unknown[] } };
+    bad.data.weighins = [{ id: 'w9', date: '2026-11-20', kg: 70, deleted: 'yes' }];
+    expect(parseBackup(bad).ok).toBe(false);
+  });
   it('accepts the output of the Tracked importer', () => {
     const r = parseBackup(trackedFixture);
     expect(r.ok).toBe(true);

@@ -12,7 +12,18 @@ export const MUSCLE_LABEL: Record<Muscle, string> = {
   adductors: 'Adductors', calves: 'Calves', abs: 'Abs', lower_back: 'Lower back',
 };
 
-export interface Exercise {
+/**
+ * Every stored record carries a stable id (UUID), the time of its last change and a
+ * soft-delete flag, so devices can later sync by last-writer-wins and deletions
+ * travel as tombstones instead of disappearing.
+ */
+export interface Synced {
+  id: string;
+  updatedAt?: number;
+  deleted?: boolean;
+}
+
+export interface Exercise extends Synced {
   id: string;
   name: string;
   equipment?: string | null;
@@ -24,7 +35,7 @@ export interface Exercise {
 }
 
 /** A training day. date is the local calendar day, YYYY-MM-DD. */
-export interface Session {
+export interface Session extends Synced {
   id: string;
   date: string;
   startedAt: number;
@@ -33,7 +44,7 @@ export interface Session {
   templateId?: string | null;
 }
 
-export interface SetEntry {
+export interface SetEntry extends Synced {
   id: string;
   sessionId: string;
   exerciseId: string;
@@ -54,19 +65,19 @@ export interface TemplateItem {
   restSec?: number | null;
 }
 
-export interface Template {
+export interface Template extends Synced {
   id: string;
   name: string;
   items: TemplateItem[];
 }
 
-export interface WeighIn {
+export interface WeighIn extends Synced {
   id: string;
   date: string;
   kg: number;
 }
 
-export interface FoodEntry {
+export interface FoodEntry extends Synced {
   id: string;
   date: string;
   name: string;
@@ -90,10 +101,11 @@ export interface Settings {
   theme: 'dark' | 'light' | 'system';
   restSec: number;
   profile?: Profile | null;
+  updatedAt?: number;
 }
 
 export interface AppData {
-  exercises: Exercise[]; // custom and imported exercises only; the library is bundled
+  exercises: Exercise[]; // custom, imported and edited exercises; the library is bundled
   sessions: Session[];
   sets: SetEntry[];
   templates: Template[];
