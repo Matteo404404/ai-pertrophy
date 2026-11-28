@@ -2,6 +2,7 @@ import { useRef, useState } from 'react';
 import { makeBackup, parseBackup } from '../core/backup';
 import { today } from '../core/dates';
 import { getFull, importData, saveSettings, useData } from '../store';
+import { DEFAULT_PROGRESSION } from '../core/types';
 import { Page, Segmented } from './kit';
 
 export function SettingsPage() {
@@ -50,6 +51,7 @@ export function SettingsPage() {
         <Segmented label="Default rest" value={String(s.restSec)} onChange={(v) => saveSettings({ restSec: Number(v) })}
           options={[['60', '1:00'], ['90', '1:30'], ['120', '2:00'], ['180', '3:00'], ['240', '4:00']]} />
       </section>
+      <ProgressionSettings />
       <section className="card stack">
         <h2>Your data</h2>
         <p className="muted small">Everything stays in this browser. {data.sessions.length} workouts, {data.sets.length} sets,
@@ -70,5 +72,26 @@ export function SettingsPage() {
           muscle. Bodyweight trend is an exponentially smoothed average. These are estimates, not medical advice.</p>
       </section>
     </Page>
+  );
+}
+
+function ProgressionSettings() {
+  const { settings } = useData();
+  const pg = settings.progression ?? DEFAULT_PROGRESSION;
+  const set = (k: keyof typeof pg, v: string) => {
+    const n = Number(v.replace(',', '.'));
+    if (Number.isFinite(n) && n >= 0) saveSettings({ progression: { ...pg, [k]: n } });
+  };
+  return (
+    <section className="card stack">
+      <h2>Next-set suggestions</h2>
+      <p className="muted small">Double progression. Used when a template gives no rep range or RIR for the exercise.</p>
+      <div className="template-fields two">
+        <label className="field compact"><span>Reps, low</span><input inputMode="numeric" defaultValue={pg.low} onBlur={(e) => set('low', e.target.value)} /></label>
+        <label className="field compact"><span>Reps, high</span><input inputMode="numeric" defaultValue={pg.high} onBlur={(e) => set('high', e.target.value)} /></label>
+        <label className="field compact"><span>RIR target</span><input inputMode="numeric" defaultValue={pg.rir} onBlur={(e) => set('rir', e.target.value)} /></label>
+        <label className="field compact"><span>Load step (kg)</span><input inputMode="decimal" defaultValue={pg.step} onBlur={(e) => set('step', e.target.value)} /></label>
+      </div>
+    </section>
   );
 }

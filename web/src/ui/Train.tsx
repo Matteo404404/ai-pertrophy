@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useState } from 'react';
 import { today, weekStart } from '../core/dates';
 import { isHardSet, isRepPR } from '../core/metrics';
-import { MUSCLE_LABEL, type Session, type SetEntry, type Template } from '../core/types';
+import { parseRange, suggestNext } from '../core/progression';
+import { DEFAULT_PROGRESSION, MUSCLE_LABEL, type Session, type SetEntry, type Template } from '../core/types';
 import {
   activeSession, addSet, deleteSession, deleteSet, deleteTemplate, exerciseMap, finishSession, lastSetsFor,
   removeExerciseFromSession, saveTemplate, sessionMap, startSession, uid, updateSession, updateSet, useData,
@@ -114,6 +115,12 @@ function ExerciseBlock({ session, exerciseId, sets }: { session: Session; exerci
   const ex = exerciseMap(data).get(exerciseId);
   const last = useMemo(() => lastSetsFor(exerciseId, session.id), [data.sets, exerciseId, session.id]);
   const earlier = useMemo(() => data.sets.filter((s) => s.exerciseId === exerciseId && s.sessionId !== session.id), [data.sets, exerciseId, session.id]);
+  const pg = data.settings.progression ?? DEFAULT_PROGRESSION;
+  const item = data.templates.find((t) => t.id === session.templateId)?.items.find((i) => i.exerciseId === exerciseId);
+  const range = parseRange(item?.reps) ?? [pg.low, pg.high];
+  const rirTarget = item?.rir ?? pg.rir;
+  const suggestion = suggestNext(last, range, rirTarget, pg.step);
+  const lastDate = last[0] && data.sessions.find((s) => s.id === last[0].sessionId)?.date;
   return (
     <section className="card exercise">
       <header className="exercise-head">
@@ -126,7 +133,16 @@ function ExerciseBlock({ session, exerciseId, sets }: { session: Session; exerci
         </button>
       </header>
       {last.length > 0 && (
-        <p className="muted small">Last time: {last.map((s) => `${fmtKg(s.weight)} × ${s.reps}`).join(', ')}</p>
+        <p className="muted small">Last time{lastDate ? ` (${lastDate})` : ''}: {last.map((s) => `${fmtKg(s.weight)} × ${s.reps}${s.rir != null ? ` @${s.rir}` : ''}`).join(', ')}</p>
+      )}
+      {suggestion && (
+        <div className="suggestion">
+          <p className="small"><strong>Next: {fmtKg(suggestion.weight)} kg × {suggestion.reps}</strong> · {suggestion.rule}</p>
+          <p className="muted tiny">Rule: double progression, {range[0]}–{range[1]} reps at {rirTarget} RIR{item ? ' (from the template)' : ' (your default, Settings)'}.
+            Based on the heaviest sets above.</p>
+          {sets.some((s) => !s.done) && <button className="btn ghost small" onClick={() => sets.filter((s) => !s.done)
+            .forEach((s) => updateSet(s.id, { weight: suggestion.weight, reps: suggestion.reps, rir: rirTarget }))}>Use for open sets</button>}
+        </div>
       )}
       <div className="set-grid set-head" aria-hidden="true">
         <span>Set</span><span>{ex?.bodyweight ? 'kg + body' : 'kg'}</span><span>Reps</span><span>RIR</span><span />

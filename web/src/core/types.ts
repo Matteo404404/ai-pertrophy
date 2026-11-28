@@ -168,6 +168,8 @@ export interface Settings {
   theme: 'dark' | 'light' | 'system';
   restSec: number;
   profile?: Profile | null;
+  /** double progression defaults when a template gives no range */
+  progression?: { low: number; high: number; rir: number; step: number };
   /** last successful Health Connect read, epoch ms */
   healthSyncedAt?: number | null;
   updatedAt?: number;
@@ -208,4 +210,5 @@ export function emptyData(settings: Settings = DEFAULT_SETTINGS): AppData {
   return { ...(Object.fromEntries(LIST_KEYS.map((k) => [k, []])) as unknown as Omit<AppData, 'settings'>), settings };
 }
 
-export const DEFAULT_SETTINGS: Settings = { theme: 'system', restSec: 120, profile: null };
+export const DEFAULT_PROGRESSION = { low: 8, high: 12, rir: 2, step: 2.5 };
+export const DEFAULT_SETTINGS: Settings = { theme: 'system', restSec: 120, profile: null, progression: DEFAULT_PROGRESSION };

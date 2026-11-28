@@ -89,7 +89,10 @@ function parseSettings(s: Obj): Settings {
       ? (p as unknown as Settings['profile'])
       : null;
   const healthSyncedAt = num(s.healthSyncedAt) ? (s.healthSyncedAt as number) : null;
-  return { theme, restSec, profile, healthSyncedAt, updatedAt: num(s.updatedAt) ? (s.updatedAt as number) : 0 };
+  const pg = s.progression;
+  const progression = isObj(pg) && num(pg.low) && num(pg.high) && num(pg.rir) && num(pg.step) && (pg.low as number) > 0 && (pg.high as number) >= (pg.low as number)
+    ? { low: pg.low as number, high: pg.high as number, rir: pg.rir as number, step: pg.step as number } : DEFAULT_SETTINGS.progression;
+  return { ...s, theme, restSec, profile, healthSyncedAt, progression, updatedAt: num(s.updatedAt) ? (s.updatedAt as number) : 0 } as Settings;
 }
 
 /**
