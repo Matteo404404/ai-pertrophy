@@ -2,9 +2,10 @@ import { useEffect, useMemo, useState } from 'react';
 import { today, weekStart } from '../core/dates';
 import { isHardSet, isRepPR } from '../core/metrics';
 import { parseRange, suggestNext } from '../core/progression';
+import { itemLabels } from '../core/template';
 import { DEFAULT_PROGRESSION, MUSCLE_LABEL, type Session, type SetEntry, type Template } from '../core/types';
 import {
-  activeSession, addSet, deleteSession, deleteSet, deleteTemplate, exerciseMap, finishSession, lastSetsFor,
+  activeSession, addSet, deleteSchedule, deleteSession, deleteSet, deleteTemplate, exerciseMap, finishSession, lastSetsFor,
   removeExerciseFromSession, saveTemplate, sessionMap, startSession, uid, updateSession, updateSet, useData,
 } from '../store';
 import { ExercisePicker } from './ExercisePicker';
@@ -27,7 +28,7 @@ function TrainHome() {
   const monday = weekStart(today());
   const weekSessions = data.sessions.filter((s) => s.endedAt != null && weekStart(s.date) === monday).length;
   const weekSets = data.sets.filter((s) => isHardSet(s) && weekStart(sessions.get(s.sessionId)?.date ?? '1970-01-01') === monday).length;
-  const templates = [...data.templates].sort((a, b) => a.name.localeCompare(b.name));
+  const templates = [...data.templates].sort((a, b) => (a.folder ?? '').localeCompare(b.folder ?? '') || a.name.localeCompare(b.name));
   return (
     <Page title="Train" action={<button className="icon-btn" aria-label="Settings" onClick={() => nav.push({ kind: 'settings' })}><Icon name="settings" /></button>}>
       <section className="card hero">
@@ -45,13 +46,16 @@ function TrainHome() {
         <button className="link" onClick={() => nav.push({ kind: 'template' })}>New</button>
       </div>
       {templates.length === 0 && <Empty title="No templates yet">Save a finished session as a template, or create one.</Empty>}
+      <ScheduledToday />
       <ul className="list">
-        {templates.map((t) => (
+        {templates.map((t, i) => (
           <li key={t.id} className="row">
-            <button className="row-main" onClick={() => nav.push({ kind: 'template', id: t.id })}>
-              <span>{t.name}</span>
+            {t.folder && t.folder !== templates[i - 1]?.folder && <span className="sr-only">{t.folder}</span>}
+            <button className="row-main" onClick={() => nav.push({ kind: 'breakdown', id: t.id })}>
+              <span>{t.folder ? <span className="muted small">{t.folder} / </span> : null}{t.name}{t.tag && <span className="tag">{t.tag}</span>}</span>
               <span className="muted small">{plural(t.items.length, 'exercise')} · {plural(t.items.reduce((a, i) => a + i.sets, 0), 'set')}</span>
             </button>
+            <button className="icon-btn" aria-label={`Edit ${t.name}`} onClick={() => nav.push({ kind: 'template', id: t.id })}><Icon name="settings" size={18} /></button>
             <button className="btn small" onClick={() => startSession(t)}>Start</button>
           </li>
         ))}
@@ -160,6 +164,7 @@ function ExerciseBlock({ session, exerciseId, sets }: { session: Session; exerci
       {last.length > 0 && (
         <p className="muted small">Last time{lastDate ? ` (${lastDate})` : ''}: {last.map((s) => `${fmtKg(s.weight)} × ${s.reps}${s.rir != null ? ` @${s.rir}` : ''}`).join(', ')}</p>
       )}
+      {item && <p className="muted small target-line">Target: {item.sets} × {item.reps ?? '–'} reps{item.rir != null ? ` at ${item.rir} RIR` : ''}, rest {Math.round((item.restSec ?? data.settings.restSec) / 60 * 10) / 10} min</p>}
       <LimitWarning ex={ex} />
       {suggestion && (
         <div className="suggestion">
@@ -174,7 +179,7 @@ function ExerciseBlock({ session, exerciseId, sets }: { session: Session; exerci
         <span>Set</span><span>{ex?.bodyweight ? 'kg + body' : 'kg'}</span><span>Reps</span><span>RIR</span><span />
       </div>
       {sets.map((s, i) => (
-        <SetRow key={s.id} set={s} index={i + 1}
+        <SetRow key={s.id} set={s} index={i + 1} restSec={item?.restSec ?? data.settings.restSec}
           pr={s.done && earlier.length > 0 && isRepPR(s, [...earlier, ...sets.filter((x) => x.order < s.order)])} />
       ))}
       <button className="btn ghost" onClick={() => addSet(session.id, exerciseId)}><Icon name="plus" size={18} /> Add set</button>
@@ -207,9 +212,8 @@ function NumField({ value, onChange, label, step = 1, allowEmpty = false }: {
   );
 }
 
-function SetRow({ set, index, pr }: { set: SetEntry; index: number; pr: boolean }) {
+function SetRow({ set, index, pr, restSec }: { set: SetEntry; index: number; pr: boolean; restSec: number }) {
   const rest = useRest();
-  const data = useData();
   return (
     <div className={set.done ? 'set-grid set-row done' : 'set-grid set-row'}>
       <button className={pr ? 'set-index pr' : 'set-index'} aria-label={`Delete set ${index}`} onClick={() => confirm(`Delete set ${index}?`) && deleteSet(set.id)}>
@@ -223,7 +227,7 @@ function SetRow({ set, index, pr }: { set: SetEntry; index: number; pr: boolean 
         onClick={() => {
           const done = !set.done;
           updateSet(set.id, { done, at: done ? Date.now() : null });
-          if (done) rest.start(data.settings.restSec);
+          if (done) rest.start(restSec);
         }}>
         <Icon name="check" size={20} />
       </button>
@@ -238,6 +242,7 @@ export function TemplateEditor({ id }: { id?: string }) {
   const existing = data.templates.find((t) => t.id === id);
   const [t, setT] = useState<Template>(existing ?? { id: uid(), name: '', items: [] });
   const [picking, setPicking] = useState(false);
+  const labels = itemLabels(t.items);
   const setItem = (i: number, patch: Partial<Template['items'][number]>) =>
     setT({ ...t, items: t.items.map((it, j) => (j === i ? { ...it, ...patch } : it)) });
   return (
@@ -248,10 +253,15 @@ export function TemplateEditor({ id }: { id?: string }) {
         <span>Name</span>
         <input value={t.name} onChange={(e) => setT({ ...t, name: e.target.value })} placeholder="Upper A" />
       </label>
+      <div className="template-fields two">
+        <label className="field compact"><span>Folder</span><input value={t.folder ?? ''} placeholder="Block 1" onChange={(e) => setT({ ...t, folder: e.target.value || null })} /></label>
+        <label className="field compact"><span>Tag</span><input value={t.tag ?? ''} placeholder="Upper" list="template-tags" onChange={(e) => setT({ ...t, tag: e.target.value || null })} /></label>
+      </div>
+      <datalist id="template-tags">{['Full Body', 'Upper', 'Lower', 'Push', 'Pull', 'Legs', 'Arms'].map((x) => <option key={x} value={x} />)}</datalist>
       <ul className="list">
         {t.items.map((it, i) => (
           <li key={i} className="card template-item">
-            <div className="row-main"><span>{exercises.get(it.exerciseId)?.name ?? 'Unknown exercise'}</span></div>
+            <div className="row-main"><span><span className="item-label">{labels[i]}</span>{exercises.get(it.exerciseId)?.name ?? 'Unknown exercise'}</span></div>
             <div className="template-fields">
               <label className="field compact"><span>Sets</span>
                 <input inputMode="numeric" value={it.sets} onChange={(e) => setItem(i, { sets: Math.max(1, Number(e.target.value) || 1) })} /></label>
@@ -262,6 +272,15 @@ export function TemplateEditor({ id }: { id?: string }) {
               <button className="icon-btn" aria-label="Remove exercise" onClick={() => setT({ ...t, items: t.items.filter((_, j) => j !== i) })}>
                 <Icon name="trash" size={18} />
               </button>
+            </div>
+            <div className="template-fields two">
+              <label className="field compact"><span>Rest (s)</span>
+                <input inputMode="numeric" value={it.restSec ?? ''} placeholder={String(data.settings.restSec)} onChange={(e) => setItem(i, { restSec: e.target.value === '' ? null : Number(e.target.value) || null })} /></label>
+              {i > 0 && <label className="perm"><input type="checkbox" checked={!!it.superset && it.superset === t.items[i - 1].superset}
+                onChange={(e) => {
+                  const group = t.items[i - 1].superset ?? uid().slice(0, 6);
+                  setT({ ...t, items: t.items.map((x, j) => (j === i - 1 && e.target.checked ? { ...x, superset: group } : j === i ? { ...x, superset: e.target.checked ? group : null } : x)) });
+                }} /><span><span>Superset with {labels[i - 1]}</span></span></label>}
             </div>
           </li>
         ))}
@@ -287,4 +306,26 @@ function NoteField({ label, placeholder, value, onSave }: { label: string; place
   }, [value]);
   return <textarea className="note" aria-label={label} placeholder={placeholder} rows={1} value={text}
     onChange={(e) => setText(e.target.value)} onBlur={() => text !== value && onSave(text.trim())} />;
+}
+
+/** Templates put on today's date, with a start button. */
+function ScheduledToday() {
+  const data = useData();
+  const list = data.schedule.filter((s) => s.date === today());
+  if (!list.length) return null;
+  return (
+    <ul className="list">
+      {list.map((s) => {
+        const t = data.templates.find((x) => x.id === s.templateId);
+        const done = data.sessions.some((x) => x.endedAt != null && x.date === s.date && x.templateId === s.templateId);
+        return (
+          <li key={s.id} className="row">
+            <span className="row-main"><span>Scheduled today: {t?.name ?? 'missing template'}</span><span className="muted small">{done ? 'Done' : 'Not done yet'}</span></span>
+            {!done && t && <button className="btn small primary" onClick={() => startSession(t)}>Start</button>}
+            <button className="icon-btn" aria-label="Remove from schedule" onClick={() => deleteSchedule(s.id)}><Icon name="close" size={18} /></button>
+          </li>
+        );
+      })}
+    </ul>
+  );
 }
