@@ -236,8 +236,20 @@ export interface CycleEntry extends Synced {
   date: string;
 }
 
+/**
+ * A self-experiment: a named change from start to end (inclusive) and one outcome to
+ * compare with the period of the same length just before. outcome: 'sleep',
+ * 'restingHr', 'hrv', 'steps', 'weight', 'kcal' or 'e1rm:<exerciseId>'.
+ */
+export interface Experiment extends Synced {
+  name: string;
+  start: string;
+  end: string;
+  outcome: string;
+}
+
 /** Every list stored on the device; each is an IndexedDB store and a section of a backup. */
-export const LIST_KEYS = ['exercises', 'sessions', 'sets', 'templates', 'weighins', 'food', 'foods', 'health', 'programs', 'limitations', 'cardio', 'water', 'cycle'] as const;
+export const LIST_KEYS = ['exercises', 'sessions', 'sets', 'templates', 'weighins', 'food', 'foods', 'health', 'programs', 'limitations', 'cardio', 'water', 'cycle', 'experiments'] as const;
 export type ListKey = (typeof LIST_KEYS)[number];
 
 export interface AppData {
@@ -254,6 +266,7 @@ export interface AppData {
   cardio: CardioEntry[];
   water: WaterEntry[];
   cycle: CycleEntry[];
+  experiments: Experiment[];
   settings: Settings;
 }
 

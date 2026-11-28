@@ -3,7 +3,7 @@ import { mergeData } from './core/backup';
 import { deloadItem } from './core/program';
 import { today } from './core/dates';
 import library from './data/exercises.json';
-import { emptyData, LIST_KEYS, type CardioEntry, type Limitation, type Program, type Synced, type AppData, type Exercise, type FoodEntry, type Session, type SetEntry, type Settings, type Template, type WeighIn, type HealthRecord, type UserFood } from './core/types';
+import { emptyData, LIST_KEYS, type CardioEntry, type Experiment, type Limitation, type Program, type Synced, type AppData, type Exercise, type FoodEntry, type Session, type SetEntry, type Settings, type Template, type WeighIn, type HealthRecord, type UserFood } from './core/types';
 import { commit, loadAll, type Change, type StoreName } from './db';
 
 const LIBRARY = library as Exercise[];
@@ -183,6 +183,16 @@ export function saveProgram(p: Program) {
 
 export function deleteProgram(id: string) {
   write({ programs: tomb(data.programs.filter((x) => x.id === id)) });
+}
+
+// --- Experiments ---
+
+export function saveExperiment(e: Experiment) {
+  write({ experiments: [e] });
+}
+
+export function deleteExperiment(id: string) {
+  write({ experiments: tomb(data.experiments.filter((x) => x.id === id)) });
 }
 
 // --- Cycle ---

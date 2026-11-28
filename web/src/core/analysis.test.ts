@@ -3,6 +3,7 @@ import { addDays } from './dates';
 import { plateau, volumeResponse } from './analysis';
 import type { Exercise, Session, SetEntry } from './types';
 import { linearFit, t975, welch } from './stats';
+import { compare } from './experiment';
 
 const series = (vals: number[], every = 4) => vals.map((value, i) => ({ date: addDays('2026-09-01', i * every), value }));
 
@@ -65,5 +66,24 @@ describe('volume response', () => {
       expect(r.bins.reduce((a, b) => a + b.weeks, 0)).toBe(15);
       expect(r.bins[0].meanChange).toBeGreaterThan(0.8); // +1 kg on ~110 kg each week
     }
+  });
+});
+
+describe('self-experiments', () => {
+  const vals = [
+    ...[7, 6.5, 7.2, 6.8, 7.1, 6.9, 7].map((value, i) => ({ date: addDays('2026-11-01', i), value })), // before
+    ...[7.8, 8, 7.6, 8.1, 7.9, 8.2, 7.7].map((value, i) => ({ date: addDays('2026-11-08', i), value })), // during
+  ];
+  it('compares with the same-length period before', () => {
+    const c = compare(vals, '2026-11-08', '2026-11-14');
+    expect(c.ok).toBe(true);
+    if (c.ok) {
+      expect([c.beforeFrom, c.beforeTo, c.nBefore, c.nDuring]).toEqual(['2026-11-01', '2026-11-07', 7, 7]);
+      expect(c.diff).toBeCloseTo(0.97, 2);
+      expect(c.low).toBeGreaterThan(0);
+    }
+  });
+  it('needs 5 values in each period', () => {
+    expect(compare(vals.slice(3), '2026-11-08', '2026-11-14')).toEqual({ ok: false, nBefore: 4, nDuring: 7 });
   });
 });

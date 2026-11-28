@@ -2,7 +2,9 @@ import { useMemo, useState } from 'react';
 import { plateau, PLATEAU, RESPONSE, volumeResponse } from '../core/analysis';
 import { MUSCLE_LABEL, MUSCLES, type Muscle } from '../core/types';
 import { e1rmSeries } from '../core/metrics';
-import { exerciseMap, sessionMap, useData } from '../store';
+import { today, addDays } from '../core/dates';
+import { compare, EXPERIMENT_MIN, OUTCOMES, outcomeValues } from '../core/experiment';
+import { deleteExperiment, exerciseMap, saveExperiment, sessionMap, uid, useData } from '../store';
 import { fmt1, fmtDate, useNav } from './kit';
 
 const STATUS: Record<string, string> = { rising: 'Rising', falling: 'Falling', flat: 'Flat', unclear: 'Unclear' };
@@ -13,6 +15,7 @@ export function Insights() {
       <p className="muted small">These describe your own data. They show patterns, not causes, and stay empty until there is enough data.</p>
       <Plateaus />
       <VolumeResponseCard />
+      <Experiments />
     </>
   );
 }
@@ -73,6 +76,50 @@ function VolumeResponseCard() {
       <p className="muted tiny">Hard sets per week for this muscle, next to the mean change in weekly best e1RM of its main lifts{r.lifts.length ? ` (${r.lifts.join(', ')})` : ''}
         {' '}from that week to the next. {r.ok ? `Based on ${r.weeks} weeks.` : ''} A description of your history, not a cause: sleep, food and other
         training changed too. Needs {RESPONSE.minWeeks} weeks with a lift trained in two weeks in a row.</p>
+    </section>
+  );
+}
+
+function Experiments() {
+  const data = useData();
+  const exercises = exerciseMap(data);
+  const trained = [...new Set(data.sets.filter((s) => s.done).map((s) => s.exerciseId))].map((id) => exercises.get(id)).filter(Boolean)
+    .sort((a, b) => a!.name.localeCompare(b!.name));
+  const options: [string, string, string][] = [...OUTCOMES, ...trained.map((e) => [`e1rm:${e!.id}`, `e1RM: ${e!.name}`, 'kg'] as [string, string, string])];
+  const [name, setName] = useState('');
+  const [start, setStart] = useState(addDays(today(), -13));
+  const [end, setEnd] = useState(today());
+  const [outcome, setOutcome] = useState('sleep');
+  return (
+    <section className="card stack">
+      <h2>Self-experiments</h2>
+      <p className="muted tiny">Name a change and its dates; the app compares one outcome with the same number of days just before.
+        Mean difference with a 95% interval and the number of values. Needs {EXPERIMENT_MIN} values in each period. A before and after
+        comparison, not a controlled trial.</p>
+      <ul className="list">
+        {[...data.experiments].sort((a, b) => b.start.localeCompare(a.start)).map((x) => {
+          const c = compare(outcomeValues(x.outcome, data), x.start, x.end);
+          const o = options.find((op) => op[0] === x.outcome);
+          return (
+            <li key={x.id} className="stack exp">
+              <div className="section-head tight"><strong>{x.name}</strong>
+                <button className="link danger" onClick={() => confirm('Delete this experiment?') && deleteExperiment(x.id)}>Delete</button></div>
+              <span className="muted tiny">{o?.[1] ?? x.outcome}, {fmtDate(x.start, { day: 'numeric', month: 'short' })} to {fmtDate(x.end, { day: 'numeric', month: 'short' })}</span>
+              {c.ok ? <span className="small">Before {fmt1(c.before)}, during {fmt1(c.during)} {o?.[2]}: difference {c.diff >= 0 ? '+' : ''}{fmt1(c.diff)}
+                {' '}(95% interval {fmt1(c.low)} to {fmt1(c.high)}; {c.nBefore} values before, {c.nDuring} during)</span>
+                : <span className="muted small">Not enough values yet: {c.nBefore} before, {c.nDuring} during.</span>}
+            </li>
+          );
+        })}
+      </ul>
+      <label className="field compact"><span>Change</span><input value={name} onChange={(e) => setName(e.target.value)} placeholder="In bed by 23:00" /></label>
+      <div className="template-fields two">
+        <label className="field compact"><span>Start</span><input type="date" value={start} onChange={(e) => setStart(e.target.value || start)} /></label>
+        <label className="field compact"><span>End</span><input type="date" value={end} onChange={(e) => setEnd(e.target.value || end)} /></label>
+      </div>
+      <label className="field compact"><span>Outcome</span>
+        <select value={outcome} onChange={(e) => setOutcome(e.target.value)}>{options.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select></label>
+      <button className="btn" disabled={!name.trim() || end < start} onClick={() => { saveExperiment({ id: uid(), name: name.trim(), start, end, outcome }); setName(''); }}>Add experiment</button>
     </section>
   );
 }
