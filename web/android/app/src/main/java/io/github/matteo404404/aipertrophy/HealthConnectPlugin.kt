@@ -2,6 +2,7 @@ package io.github.matteo404404.aipertrophy
 
 import android.content.Intent
 import android.net.Uri
+import android.util.Log
 import android.os.Build
 import androidx.activity.result.ActivityResult
 import androidx.health.connect.client.HealthConnectClient
@@ -37,9 +38,8 @@ import kotlin.reflect.KClass
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withTimeout
+import kotlinx.coroutines.withContext
 
 /**
  * Read-only bridge to Health Connect. Raw records go to the web layer unchanged
@@ -48,11 +48,16 @@ import kotlinx.coroutines.withTimeout
  */
 @CapacitorPlugin(name = "HealthConnect")
 class HealthConnectPlugin : Plugin() {
-    // Off the main thread: large reads must never block the UI or other plugin calls.
-    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    // Health Connect calls are suspending and do not block the main thread. With the
+    // coroutine on Dispatchers.IO (build 0c7d13e8) no request reached Health Connect on
+    // the test phone, so the calls stay on Main as in the build that worked; turning
+    // records into JSON, the only heavy work, runs on Dispatchers.Default (see off()).
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
     private val client by lazy { HealthConnectClient.getOrCreate(context) }
 
     companion object {
+        /** Logcat tag. Only types, time ranges, counts and durations are logged, never values. */
+        const val TAG = "AIP-HC"
         const val PROVIDER = "com.google.android.apps.healthdata"
         const val HISTORY = "android.permission.health.READ_HEALTH_DATA_HISTORY"
         val PERMISSIONS: Map<String, String> = mapOf(
@@ -135,28 +140,30 @@ class HealthConnectPlugin : Plugin() {
         val type = call.getString("type") ?: return call.reject("type is required", "bad_request")
         val start = Instant.ofEpochMilli(call.getLong("startMs") ?: return call.reject("startMs is required", "bad_request"))
         val end = Instant.ofEpochMilli(call.getLong("endMs") ?: System.currentTimeMillis())
+        Log.d(TAG, "read $type ${start}..${end}")
+        val t0 = System.currentTimeMillis()
         scope.launch {
             try {
-                // The web layer asks for bounded chunks (about 30 days); this caps a single call anyway.
-                val records = withTimeout(25_000) { when (type) {
-                    "sleep" -> readAll(SleepSessionRecord::class, start, end).map { r ->
+                // The web layer asks for bounded chunks (about 30 days) and times each one out.
+                val records = when (type) {
+                    "sleep" -> off(readAll(SleepSessionRecord::class, start, end)) { r ->
                         base(r, r.startTime, r.endTime).put("title", r.title).put("stages", JSArray(r.stages.map { s ->
                             JSObject().put("start", s.startTime.toEpochMilli()).put("end", s.endTime.toEpochMilli()).put("stage", s.stage)
                         }))
                     }
-                    "restingHeartRate" -> readAll(RestingHeartRateRecord::class, start, end).map { r ->
+                    "restingHeartRate" -> off(readAll(RestingHeartRateRecord::class, start, end)) { r ->
                         base(r, r.time, r.time).put("bpm", r.beatsPerMinute)
                     }
-                    "hrv" -> readAll(HeartRateVariabilityRmssdRecord::class, start, end).map { r ->
+                    "hrv" -> off(readAll(HeartRateVariabilityRmssdRecord::class, start, end)) { r ->
                         base(r, r.time, r.time).put("rmssdMs", r.heartRateVariabilityMillis)
                     }
-                    "weight" -> readAll(WeightRecord::class, start, end).map { r ->
+                    "weight" -> off(readAll(WeightRecord::class, start, end)) { r ->
                         base(r, r.time, r.time).put("kg", r.weight.inKilograms)
                     }
-                    "bodyFat" -> readAll(BodyFatRecord::class, start, end).map { r ->
+                    "bodyFat" -> off(readAll(BodyFatRecord::class, start, end)) { r ->
                         base(r, r.time, r.time).put("percent", r.percentage.value)
                     }
-                    "exercise" -> readAll(ExerciseSessionRecord::class, start, end).map { r ->
+                    "exercise" -> off(readAll(ExerciseSessionRecord::class, start, end)) { r ->
                         base(r, r.startTime, r.endTime).put("exerciseType", r.exerciseType).put("title", r.title)
                     }
                     "steps" -> daily(start, end, setOf(StepsRecord.COUNT_TOTAL)) { g ->
@@ -173,14 +180,19 @@ class HealthConnectPlugin : Plugin() {
                         JSObject().put("kcal", g.result[TotalCaloriesBurnedRecord.ENERGY_TOTAL]?.inKilocalories)
                     }
                     else -> null
-                } }
+                }
                 if (records == null) return@launch call.reject("Unknown type $type", "bad_request")
+                Log.d(TAG, "read $type ok, ${records.size} records, ${System.currentTimeMillis() - t0} ms")
                 call.resolve(JSObject().put("records", JSArray(records)))
             } catch (e: Exception) {
+                Log.d(TAG, "read $type failed: ${e.javaClass.simpleName}, ${System.currentTimeMillis() - t0} ms")
                 fail(call, e)
             }
         }
     }
+
+    private suspend fun <T> off(list: List<T>, f: (T) -> JSObject): List<JSObject> =
+        withContext(Dispatchers.Default) { list.map(f) }
 
     private fun base(r: Record, start: Instant, end: Instant): JSObject = JSObject()
         .put("id", r.metadata.id)
@@ -218,7 +230,6 @@ class HealthConnectPlugin : Plugin() {
 
     private fun fail(call: PluginCall, e: Exception) {
         when (e) {
-            is TimeoutCancellationException -> call.reject("Health Connect did not answer in time", "timeout", e)
             is SecurityException -> call.reject("Permission not granted", "permission_denied", e)
             is IllegalStateException -> call.reject("Health Connect is not available", "not_installed", e)
             else -> call.reject(e.message ?: "Health Connect error", "error", e)
