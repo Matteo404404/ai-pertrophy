@@ -31,6 +31,6 @@ Builds:
       - web/public/body.bin
 
 AutoUpdateMode: Version
-UpdateCheckMode: Tags
+UpdateCheckMode: Tags ^v[0-9]+\.[0-9]+\.[0-9]+$
 CurrentVersion: 1.0.0
 CurrentVersionCode: 1
