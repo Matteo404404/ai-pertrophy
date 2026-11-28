@@ -53,6 +53,9 @@ ml_engine/logs/
 Thumbs.db
 desktop.ini
 
+# ─── Test cache ───
+.pytest_cache/
+
 # ─── Jupyter ───
 .ipynb_checkpoints/
 
