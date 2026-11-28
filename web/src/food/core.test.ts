@@ -7,6 +7,7 @@ import {
 } from './core';
 import { parseOffProduct } from './off';
 import { waterOn } from './water';
+import { asTemplate, copyTo, frequentFoods } from './days';
 
 const food = (key: string, name: string, alt: string[] = [], kcal = 100): Food => ({
   key, source: 'test', sourceId: key, name, alt, per100: { kcal, protein: 10, fibre: null }, portions: [],
@@ -101,6 +102,22 @@ describe('food language', () => {
     expect(displayName(f, 'nl')).toBe('Kaas Goudse 48+');
     expect(displayName(f, 'it')).toBe('Cheese Gouda 48+');
     expect(searchFoods(indexFoods([{ ...food('n', 'Cheese Gouda 48+'), names: f.names }]), 'goudse').map((x) => x.key)).toEqual(['n']);
+  });
+});
+
+describe('copying and frequent foods', () => {
+  const e = (id: string, date: string, foodId: string, meal: 'lunch' | 'dinner' = 'lunch'): FoodEntry =>
+    ({ id, date, name: foodId, grams: 100, kcal: 100, protein: 5, carbs: 10, fat: 2, foodId, meal, updatedAt: 5 });
+  it('copies a meal or a day to another date without ids or sync fields', () => {
+    const t = asTemplate(e('a', '2026-11-27', 'usda-sr:1'));
+    expect(t).not.toHaveProperty('id');
+    expect(t).not.toHaveProperty('updatedAt');
+    expect(copyTo([t], '2026-11-28')).toEqual([{ ...t, date: '2026-11-28' }]);
+    expect(copyTo([t], '2026-11-28', 'dinner')[0].meal).toBe('dinner');
+  });
+  it('lists the most frequent foods of the last 60 days', () => {
+    const list = [e('1', '2026-11-20', 'x'), e('2', '2026-11-21', 'y'), e('3', '2026-11-22', 'y'), e('4', '2026-08-01', 'z'), e('5', '2026-08-02', 'z'), e('6', '2026-08-03', 'z')];
+    expect(frequentFoods(list, '2026-11-28')).toEqual(['y', 'x']);
   });
 });
 

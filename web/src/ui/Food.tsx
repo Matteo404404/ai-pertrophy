@@ -10,7 +10,8 @@ import {
 } from '../food/core';
 import { mergeWeighins } from '../health/core';
 import { waterOn } from '../food/water';
-import { addFood, addWater, deleteFood, deleteWater, saveSettings, saveUserFood, uid, useData } from '../store';
+import { asTemplate, copyTo, frequentFoods } from '../food/days';
+import { addFood, addFoods, addWater, deleteFood, deletePlan, deleteWater, savePlan, saveSettings, saveUserFood, uid, useData } from '../store';
 import { fmt1, fmtDate, Icon, Num, Page, Segmented, Sheet } from './kit';
 
 const MEALS: [Meal, string][] = [['breakfast', 'Breakfast'], ['lunch', 'Lunch'], ['dinner', 'Dinner'], ['snack', 'Snacks']];
@@ -69,10 +70,12 @@ export function FoodTab() {
               ))}
             </ul>
             <button className="btn ghost" onClick={() => setAdding(meal)}><Icon name="plus" size={18} /> Add to {label.toLowerCase()}</button>
+            {date !== today() && list.length > 0 && <button className="btn ghost small" onClick={() => { addFoods(copyTo(list.map(asTemplate), today())); }}>Copy {label.toLowerCase()} to today</button>}
           </section>
         );
       })}
       <Water date={date} />
+      <DayTools date={date} entries={entries} />
       {entries.length > 0 && <Micros totals={totals} />}
       <p className="muted tiny">Food data: USDA FoodData Central (public domain); packaged products from Open Food Facts (ODbL).
         {hasNevo ? ' Based on data from NEVO online version 2025/9.0, RIVM, Bilthoven and other data sources.' : ''}</p>
@@ -161,6 +164,9 @@ function FoodSearch({ onPick, autoFocus = true }: { onPick: (f: Food) => void; a
   const lang = useData().settings.foodLanguage ?? 'en';
   const [q, setQ] = useState('');
   const hits = useMemo(() => searchFoods(cat.index, q, { boost: cat.boost, limit: 40 }), [cat.index, cat.boost, q]);
+  const foodLog = useData().food;
+  const frequent = useMemo(() => frequentFoods(foodLog, today()).map((k) => cat.byKey.get(k)).filter((f): f is Food => !!f), [foodLog, cat.byKey]);
+  const shown = q.trim() ? hits : frequent;
   return (
     <>
       <label className="search">
@@ -172,7 +178,8 @@ function FoodSearch({ onPick, autoFocus = true }: { onPick: (f: Food) => void; a
       {cat.ready && q.trim() && hits.length === 0 && <p className="muted small">No match. The bundled table has English names (USDA); Dutch names
         come with a NEVO import, and packaged Dutch and Italian products from a barcode lookup.</p>}
       <ul className="list">
-        {hits.map((f) => (
+        {!q.trim() && frequent.length > 0 && <li><h2 className="month">Frequent</h2></li>}
+        {shown.map((f) => (
           <li key={f.key}>
             <button className="row" onClick={() => onPick(f)}>
               <span className="row-main"><span>{displayName(f, lang)}</span>
@@ -402,6 +409,34 @@ function Water({ date }: { date: string }) {
         {[250, 500].map((ml) => <button key={ml} className="btn small" onClick={() => addWater(ml, date)}>+{ml} ml</button>)}
         {last && <button className="btn small ghost" onClick={() => deleteWater(last.id)}>Undo</button>}
       </div>
+    </section>
+  );
+}
+
+/** Copy a day to today, save a day as a meal plan, add a plan to this day. */
+function DayTools({ date, entries }: { date: string; entries: FoodEntry[] }) {
+  const data = useData();
+  return (
+    <section className="card stack">
+      <h2>Days and plans</h2>
+      <div className="button-row">
+        {date !== today() && entries.length > 0 && <button className="btn small" onClick={() => addFoods(copyTo(entries.map(asTemplate), today()))}>Copy this day to today</button>}
+        {entries.length > 0 && <button className="btn small" onClick={() => {
+          const name = prompt('Plan name', fmtDate(date));
+          if (name) savePlan({ id: uid(), name, entries: entries.map(asTemplate) });
+        }}>Save day as plan</button>}
+      </div>
+      {data.plans.length === 0 ? <p className="muted tiny">A plan is a day of foods and recipes you can add again in one tap.</p> : (
+        <ul className="list">
+          {data.plans.map((p) => (
+            <li key={p.id} className="row">
+              <span className="row-main"><span>{p.name}</span><span className="muted small">{p.entries.length} foods · {r0(p.entries.reduce((a, e) => a + e.kcal, 0))} kcal</span></span>
+              <button className="btn small" onClick={() => addFoods(copyTo(p.entries, date))}>Add</button>
+              <button className="icon-btn" aria-label={`Delete plan ${p.name}`} onClick={() => confirm(`Delete plan “${p.name}”?`) && deletePlan(p.id)}><Icon name="trash" size={18} /></button>
+            </li>
+          ))}
+        </ul>
+      )}
     </section>
   );
 }

@@ -5,7 +5,7 @@ import { nextStamp } from './core/devicesync';
 import { COVERAGE_VERSION } from './health/sync';
 import { today } from './core/dates';
 import library from './data/exercises.json';
-import { emptyData, LIST_KEYS, type CardioEntry, type Experiment, type Limitation, type Program, type Synced, type AppData, type Exercise, type FoodEntry, type Session, type SetEntry, type Settings, type Template, type WeighIn, type HealthRecord, type UserFood } from './core/types';
+import { emptyData, LIST_KEYS, type CardioEntry, type Experiment, type MealPlan, type Limitation, type Program, type Synced, type AppData, type Exercise, type FoodEntry, type Session, type SetEntry, type Settings, type Template, type WeighIn, type HealthRecord, type UserFood } from './core/types';
 import { commit, loadAll, type Change, type StoreName } from './db';
 
 const LIBRARY = library as Exercise[];
@@ -286,6 +286,18 @@ export function saveUserFood(f: UserFood) {
 
 export function deleteUserFood(id: string) {
   write({ foods: tomb(data.foods.filter((x) => x.id === id)) });
+}
+
+export function addFoods(list: Omit<FoodEntry, 'id'>[]) {
+  write({ food: list.map((f) => ({ ...f, id: uid() })) });
+}
+
+export function savePlan(p: MealPlan) {
+  write({ plans: [p] });
+}
+
+export function deletePlan(id: string) {
+  write({ plans: tomb(data.plans.filter((x) => x.id === id)) });
 }
 
 export function deleteFood(id: string) {

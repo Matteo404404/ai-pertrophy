@@ -257,8 +257,14 @@ export interface Experiment extends Synced {
   outcome: string;
 }
 
+/** A meal plan: logged foods (often recipes) saved to add to any day in one go. */
+export interface MealPlan extends Synced {
+  name: string;
+  entries: Omit<FoodEntry, 'id' | 'date' | 'updatedAt' | 'deleted'>[];
+}
+
 /** Every list stored on the device; each is an IndexedDB store and a section of a backup. */
-export const LIST_KEYS = ['exercises', 'sessions', 'sets', 'templates', 'weighins', 'food', 'foods', 'health', 'programs', 'limitations', 'cardio', 'water', 'cycle', 'experiments'] as const;
+export const LIST_KEYS = ['exercises', 'sessions', 'sets', 'templates', 'weighins', 'food', 'foods', 'health', 'programs', 'limitations', 'cardio', 'water', 'cycle', 'experiments', 'plans'] as const;
 export type ListKey = (typeof LIST_KEYS)[number];
 
 export interface AppData {
@@ -276,6 +282,7 @@ export interface AppData {
   water: WaterEntry[];
   cycle: CycleEntry[];
   experiments: Experiment[];
+  plans: MealPlan[];
   settings: Settings;
 }
 

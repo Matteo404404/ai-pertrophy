@@ -72,6 +72,8 @@ const checks = {
   water: (r: Obj) => str(r.id) && isDate(r.date) && num(r.ml) && (r.ml as number) > 0 && (r.ml as number) <= 5000,
   cycle: (r: Obj) => str(r.id) && isDate(r.date),
   experiments: (r: Obj) => str(r.id) && str(r.name) && isDate(r.start) && isDate(r.end) && (r.end as string) >= (r.start as string) && str(r.outcome),
+  plans: (r: Obj) => str(r.id) && str(r.name) && Array.isArray(r.entries) &&
+    r.entries.every((e) => isObj(e) && str(e.name) && num(e.grams) && num(e.kcal) && num(e.protein) && num(e.carbs) && num(e.fat)),
 } satisfies Record<ListKey, (r: Obj) => boolean>;
 
 export type ParseResult = { ok: true; data: AppData; counts: Record<string, number> } | { ok: false; error: string };
