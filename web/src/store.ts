@@ -294,8 +294,12 @@ export function saveSettings(patch: Partial<Settings>) {
 }
 
 /** Store records read from Health Connect. Ids are stable, so a re-read replaces rather than duplicates. */
-export function saveHealth(health: HealthRecord[], weighins: WeighIn[], syncedAt: number) {
-  write({ health, weighins }, { ...data.settings, healthSyncedAt: syncedAt });
+export function saveHealthChunk(health: HealthRecord[], weighins: WeighIn[]) {
+  if (health.length || weighins.length) write({ health, weighins });
+}
+
+export function saveHealthSync(coverage: Settings['healthCoverage'], syncedAt: number) {
+  write({}, { ...data.settings, healthCoverage: coverage, healthSyncedAt: syncedAt });
 }
 
 // --- Backup ---

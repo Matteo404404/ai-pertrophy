@@ -4,7 +4,7 @@ import type { HealthRecord } from '../core/types';
 import { HealthConnect, hasHealthConnect, type Availability } from '../health/bridge';
 import { band, baseline, daily, dedupSleep, EXERCISE_TYPES, recentMean, summarizeSleep, type Baseline } from '../health/core';
 import { PERMISSIONS, readHealth, type SyncResult } from '../health/sync';
-import { saveHealth, useData } from '../store';
+import { saveHealthChunk, saveHealthSync, useData } from '../store';
 import { fmt1, fmtDate, fmtDuration, LineChart, Num, Page } from './kit';
 
 const hm = (ms: number) => {
@@ -46,6 +46,7 @@ function Connect() {
   const [busy, setBusy] = useState(false);
   const [asked, setAsked] = useState(false);
   const [result, setResult] = useState<SyncResult | null>(null);
+  const [progress, setProgress] = useState<Record<string, string>>({});
   const [error, setError] = useState('');
 
   async function check() {
@@ -76,10 +77,15 @@ function Connect() {
   async function sync(granted: string[]) {
     setBusy(true);
     setError('');
+    setResult(null);
+    setProgress({});
     try {
       const now = Date.now();
-      const res = await readHealth(HealthConnect, granted, now, data.settings.healthSyncedAt);
-      saveHealth(res.health, res.weighins, now);
+      const res = await readHealth(HealthConnect, granted, now, data.settings.healthCoverage ?? {}, {
+        onChunk: (c) => saveHealthChunk(c.health, c.weighins),
+        onStatus: (type, status) => setProgress((p) => ({ ...p, [type]: status })),
+      });
+      saveHealthSync(res.coverage, now);
       setResult(res);
     } catch {
       setError('Reading from Health Connect failed.');
@@ -138,9 +144,21 @@ function Connect() {
           <button className="btn" disabled={busy || !chosen.some((c) => missing.some((m) => m.type === c))} onClick={request}>Allow in Health Connect</button>
         </details>
       )}
+      {busy && <ReadProgress progress={progress} />}
       {result && <SyncReport result={result} />}
       {error && <p className="small" role="alert">{error}</p>}
     </section>
+  );
+}
+
+const STATUS_TEXT: Record<string, string> = { reading: 'reading…', done: 'done', timeout: 'timed out', permission_denied: 'no permission', error: 'error' };
+
+function ReadProgress({ progress }: { progress: Record<string, string> }) {
+  const label = (t: string) => PERMISSIONS.find((p) => p.type === t)?.label ?? t;
+  return (
+    <ul className="list small" role="status">
+      {Object.entries(progress).map(([t, s]) => <li key={t} className="row tight-row"><span className="row-main">{label(t)}</span><span className="muted">{STATUS_TEXT[s] ?? s}</span></li>)}
+    </ul>
   );
 }
 
@@ -148,12 +166,12 @@ function SyncReport({ result }: { result: SyncResult }) {
   const label = (t: string) => PERMISSIONS.find((p) => p.type === t)?.label ?? t;
   const empty = Object.entries(result.counts).filter(([, n]) => n === 0).map(([t]) => label(t));
   const got = Object.entries(result.counts).filter(([, n]) => n! > 0).map(([t, n]) => `${label(t)} ${n}`);
-  const denied = Object.entries(result.errors).map(([t, code]) => `${label(t)} (${code === 'permission_denied' ? 'no permission' : 'error'})`);
+  const denied = Object.entries(result.errors).map(([t, code]) => `${label(t)} (${STATUS_TEXT[code!] ?? 'error'})`);
   return (
     <div className="small" role="status">
       {got.length > 0 && <p>Read: {got.join(', ')}.</p>}
       {empty.length > 0 && <p className="muted">No data in Health Connect for: {empty.join(', ')}.</p>}
-      {denied.length > 0 && <p className="muted">Not read: {denied.join(', ')}.</p>}
+      {denied.length > 0 && <p className="muted">Not read: {denied.join(', ')}. What arrived before is kept; the next read continues.</p>}
     </div>
   );
 }

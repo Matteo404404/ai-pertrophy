@@ -185,6 +185,8 @@ export interface Settings {
   cycleEnabled?: boolean;
   /** double progression defaults when a template gives no range */
   progression?: { low: number; high: number; rir: number; step: number };
+  /** time ranges already read from Health Connect per type, epoch ms */
+  healthCoverage?: Record<string, { from: number; to: number }> | null;
   /** last successful Health Connect read, epoch ms */
   healthSyncedAt?: number | null;
   updatedAt?: number;

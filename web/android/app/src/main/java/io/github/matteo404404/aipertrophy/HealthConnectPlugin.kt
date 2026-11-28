@@ -37,7 +37,9 @@ import kotlin.reflect.KClass
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeout
 
 /**
  * Read-only bridge to Health Connect. Raw records go to the web layer unchanged
@@ -46,7 +48,8 @@ import kotlinx.coroutines.launch
  */
 @CapacitorPlugin(name = "HealthConnect")
 class HealthConnectPlugin : Plugin() {
-    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
+    // Off the main thread: large reads must never block the UI or other plugin calls.
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val client by lazy { HealthConnectClient.getOrCreate(context) }
 
     companion object {
@@ -134,7 +137,8 @@ class HealthConnectPlugin : Plugin() {
         val end = Instant.ofEpochMilli(call.getLong("endMs") ?: System.currentTimeMillis())
         scope.launch {
             try {
-                val records = when (type) {
+                // The web layer asks for bounded chunks (about 30 days); this caps a single call anyway.
+                val records = withTimeout(25_000) { when (type) {
                     "sleep" -> readAll(SleepSessionRecord::class, start, end).map { r ->
                         base(r, r.startTime, r.endTime).put("title", r.title).put("stages", JSArray(r.stages.map { s ->
                             JSObject().put("start", s.startTime.toEpochMilli()).put("end", s.endTime.toEpochMilli()).put("stage", s.stage)
@@ -168,8 +172,9 @@ class HealthConnectPlugin : Plugin() {
                     "totalCalories" -> daily(start, end, setOf(TotalCaloriesBurnedRecord.ENERGY_TOTAL)) { g ->
                         JSObject().put("kcal", g.result[TotalCaloriesBurnedRecord.ENERGY_TOTAL]?.inKilocalories)
                     }
-                    else -> return@launch call.reject("Unknown type $type", "bad_request")
-                }
+                    else -> null
+                } }
+                if (records == null) return@launch call.reject("Unknown type $type", "bad_request")
                 call.resolve(JSObject().put("records", JSArray(records)))
             } catch (e: Exception) {
                 fail(call, e)
@@ -213,6 +218,7 @@ class HealthConnectPlugin : Plugin() {
 
     private fun fail(call: PluginCall, e: Exception) {
         when (e) {
+            is TimeoutCancellationException -> call.reject("Health Connect did not answer in time", "timeout", e)
             is SecurityException -> call.reject("Permission not granted", "permission_denied", e)
             is IllegalStateException -> call.reject("Health Connect is not available", "not_installed", e)
             else -> call.reject(e.message ?: "Health Connect error", "error", e)

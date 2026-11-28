@@ -1,45 +1,56 @@
 import { describe, expect, it } from 'vitest';
 import type { HealthConnectPlugin } from './bridge';
-import { readHealth } from './sync';
+import { chunks, readHealth, type ChunkResult } from './sync';
 
 const DAY = 86_400_000;
 const NOW = Date.parse('2026-11-28T12:00:00Z');
 
-function fake(responses: Record<string, unknown[] | 'denied'>) {
-  const calls: { type: string; startMs: number }[] = [];
+function fake(responses: Record<string, unknown[] | 'denied' | 'hang'>) {
+  const calls: { type: string; startMs: number; endMs: number }[] = [];
   const plugin = {
-    async read({ type, startMs }: { type: string; startMs: number }) {
-      calls.push({ type, startMs });
+    read({ type, startMs, endMs }: { type: string; startMs: number; endMs: number }) {
+      calls.push({ type, startMs, endMs });
       const r = responses[type];
-      if (r === 'denied') throw Object.assign(new Error('no'), { code: 'permission_denied' });
-      return { records: r ?? [] };
+      if (r === 'hang') return new Promise(() => {});
+      if (r === 'denied') return Promise.reject(Object.assign(new Error('no'), { code: 'permission_denied' }));
+      return Promise.resolve({ records: (r ?? []).filter((x) => { const s = (x as { start: number }).start; return s >= startMs && s < endMs; }) });
     },
   } as unknown as HealthConnectPlugin;
   return { plugin, calls };
 }
 
-describe('readHealth', () => {
-  it('reads only granted types and keeps errors, empty results and data apart', async () => {
-    const { plugin, calls } = fake({
-      restingHeartRate: [{ id: 'r1', start: NOW - DAY, bpm: 51 }],
+describe('chunked Health Connect reads', () => {
+  it('splits a range newest first', () => {
+    expect(chunks(NOW - 70 * DAY, NOW, 30)).toEqual([[NOW - 30 * DAY, NOW], [NOW - 60 * DAY, NOW - 30 * DAY], [NOW - 70 * DAY, NOW - 60 * DAY]]);
+  });
+  it('keeps types apart: a hanging type times out alone, the rest is stored as it arrives', async () => {
+    const { plugin } = fake({
+      restingHeartRate: [{ id: 'r1', start: NOW - DAY, bpm: 51 }, { id: 'r2', start: NOW - 40 * DAY, bpm: 53 }],
       hrv: 'denied',
+      heartRate: 'hang',
       steps: [],
     });
-    const res = await readHealth(plugin, ['restingHeartRate', 'hrv', 'steps'], NOW);
-    expect(calls.map((c) => c.type)).toEqual(['restingHeartRate', 'hrv', 'steps']);
-    expect(res.counts).toEqual({ restingHeartRate: 1, steps: 0 });
-    expect(res.errors).toEqual({ hrv: 'permission_denied' });
-    expect(res.health).toHaveLength(1);
+    const got: ChunkResult[] = [];
+    const status: string[] = [];
+    const res = await readHealth(plugin, ['restingHeartRate', 'hrv', 'heartRate', 'steps', 'history'], NOW, {},
+      { timeoutMs: 30, onChunk: (c) => got.push(c), onStatus: (t, s) => status.push(`${t}:${s}`) });
+    expect(res.errors).toEqual({ hrv: 'permission_denied', heartRate: 'timeout' });
+    expect(res.counts).toMatchObject({ restingHeartRate: 2, steps: 0, heartRate: 0 });
+    expect(got.filter((c) => c.type === 'restingHeartRate').map((c) => c.health.length)).toEqual([1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]);
+    expect(status).toContain('steps:done'); // read after the hanging type
+    expect(res.coverage.restingHeartRate).toEqual({ from: NOW - 365 * DAY, to: NOW });
+    expect(res.coverage.heartRate).toBeUndefined();
   });
-  it('reads 30 days first, a year with history, and overlaps later reads by 3 days', async () => {
-    const a = fake({});
-    await readHealth(a.plugin, ['steps'], NOW);
-    expect(a.calls[0].startMs).toBe(NOW - 30 * DAY);
-    const b = fake({});
-    await readHealth(b.plugin, ['steps', 'history'], NOW);
-    expect(b.calls[0].startMs).toBe(NOW - 365 * DAY);
-    const c = fake({});
-    await readHealth(c.plugin, ['steps'], NOW, NOW - DAY);
-    expect(c.calls[0].startMs).toBe(NOW - 4 * DAY);
+  it('refreshes the newest days, then backfills older history from the coverage', async () => {
+    const { plugin, calls } = fake({});
+    await readHealth(plugin, ['steps', 'history'], NOW, { steps: { from: NOW - 60 * DAY, to: NOW - 10 * DAY } }, { chunkDays: 30 });
+    expect(calls[0]).toMatchObject({ startMs: NOW - 13 * DAY, endMs: NOW });
+    expect(calls[1]).toMatchObject({ startMs: NOW - 90 * DAY, endMs: NOW - 60 * DAY });
+    expect(calls.at(-1)!.startMs).toBe(NOW - 365 * DAY);
+  });
+  it('reads 30 days without the history permission', async () => {
+    const { plugin, calls } = fake({});
+    await readHealth(plugin, ['sleep'], NOW);
+    expect(calls).toEqual([{ type: 'sleep', startMs: NOW - 30 * DAY, endMs: NOW }]);
   });
 });
