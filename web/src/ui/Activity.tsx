@@ -1,8 +1,9 @@
 import { useState } from 'react';
-import { cardioLabel, CATEGORY_LABEL, hcLabel, type Activity } from '../core/cardio';
+import { cardioLabel, CATEGORY_LABEL, fieldsOf, fmtPace, hcLabel, isCardioType, paceSecPerKm, type Activity } from '../core/cardio';
 import type { HealthRecord } from '../core/types';
 import { originLabel } from '../health/core';
 import { deleteCardio, saveCardio, useData } from '../store';
+import { CardioForm } from './Cardio';
 import { TimeChart } from './charts';
 import { fmt1, fmtDate, fmtDuration, fmtKg, Icon, plural, Sheet, useNav } from './kit';
 
@@ -100,6 +101,11 @@ function WatchView({ act }: { act: Extract<Activity, { kind: 'watch' }> }) {
 /** A logged cardio session with the device values merged in, each with its source; a wrong merge can be undone. */
 function CardioSessionView({ act, onDone }: { act: Extract<Activity, { kind: 'cardio' }>; onDone: () => void }) {
   const c = act.cardio;
+  const [editing, setEditing] = useState(false);
+  const defs = isCardioType(c.type) ? fieldsOf(c.type) : [];
+  const fieldText = (k: string, v: number) => { const f = defs.find((d) => d.key === k); return f?.options ? f.options[v - 1] ?? String(v) : `${fmt1(v)}${f?.unit ? ' ' + f.unit : ''}`; };
+  const pace = paceSecPerKm(c.distanceKm, c.minutes);
+  if (editing) return <CardioForm initial={c} onDone={() => { setEditing(false); onDone(); }} />;
   const w = act.watch[0];
   const fields = Object.entries(c.fields ?? {});
   const avgHr = c.avgHr ?? (w?.detail?.hr?.length ? Math.round(w.detail.hr.reduce((a, x) => a + x[1], 0) / w.detail.hr.length) : null);
@@ -115,12 +121,14 @@ function CardioSessionView({ act, onDone }: { act: Extract<Activity, { kind: 'ca
         {c.maxHr != null && <li className="row"><span className="row-main">Max heart rate</span><span className="num-inline">{c.maxHr}</span><span className="muted tiny">logged</span></li>}
         {kcal != null && <li className="row"><span className="row-main">Calories, device estimate</span><span className="num-inline">{Math.round(kcal)}</span><span className="muted tiny">{src(c.kcal)}</span></li>}
         {c.rpe != null && <li className="row"><span className="row-main">Perceived effort</span><span className="num-inline">{c.rpe}/10</span><span className="muted tiny">logged</span></li>}
-        {fields.map(([k, v]) => <li key={k} className="row"><span className="row-main">{k.startsWith('c:') ? k.slice(2) : k}</span><span className="num-inline">{fmt1(v)}</span><span className="muted tiny">logged</span></li>)}
+        {pace != null && <li className="row"><span className="row-main">Average pace</span><span className="num-inline">{fmtPace(pace)} /km</span><span className="muted tiny">from distance and time</span></li>}
+        {fields.map(([k, v]) => <li key={k} className="row"><span className="row-main">{k.startsWith('c:') ? k.slice(2) : defs.find((d) => d.key === k)?.label ?? k}</span><span className="num-inline">{fieldText(k, v)}</span><span className="muted tiny">logged</span></li>)}
       </ul>
       {c.rounds?.length ? <p className="small">{plural(c.rounds.length, 'round')}: {c.rounds.map((r) => `${r.workSec}s${r.restSec ? '/' + r.restSec + 's' : ''}`).join(', ')}</p> : null}
       {w?.detail?.hr && <HrChart hr={w.detail.hr} />}
       {c.note && <p className="small">{c.note}</p>}
       <div className="button-row">
+        <button className="btn small" onClick={() => setEditing(true)}>Edit</button>
         {w && <button className="btn small" onClick={() => { saveCardio({ ...c, hcId: null, unlinked: [...(c.unlinked ?? []), ...act.watch.map((x) => x.id)] }); onDone(); }}>Not the same session</button>}
         <button className="btn small danger" onClick={() => { if (confirm('Delete this cardio entry?')) { deleteCardio(c.id); onDone(); } }}>Delete</button>
       </div>

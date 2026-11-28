@@ -7,8 +7,8 @@ import { detailParts } from './Activity';
 import { recordText } from './Records';
 import { mergeActivities, type Activity } from '../core/cardio';
 import { ActivityRow } from './Activity';
-import { today } from '../core/dates';
-import { deleteSession, exerciseMap, saveCardio, sessionMap, templateFromSession, uid, updateSession, useData } from '../store';
+import { deleteSession, exerciseMap, sessionMap, templateFromSession, updateSession, useData } from '../store';
+import { CardioForm } from './Cardio';
 import { Empty, fmtDate, fmtDuration, fmtKg, Page, Segmented, Sheet, useNav } from './kit';
 
 type Filter = 'all' | 'strength' | 'cardio' | 'other';
@@ -56,32 +56,6 @@ export function HistoryTab() {
       <p className="muted tiny">Each session is listed once. A Health Connect session that overlaps a logged workout by at least half of the shorter one belongs to that workout; one that overlaps logged cardio of the same kind merges with it; copies from several apps count once. Strength, yoga and stretching sessions from a watch are never counted as cardio.</p>
       <Sheet open={logging} onClose={() => setLogging(false)} title="Log cardio"><CardioForm onDone={() => setLogging(false)} /></Sheet>
     </Page>
-  );
-}
-
-const CARDIO_TYPES = ['Walking', 'Running', 'Cycling', 'Rowing', 'Swimming', 'Elliptical', 'Stairs', 'Other'];
-
-function CardioForm({ onDone }: { onDone: () => void }) {
-  const [type, setType] = useState('Walking');
-  const [date, setDate] = useState(today());
-  const [minutes, setMinutes] = useState('30');
-  const [km, setKm] = useState('');
-  const mins = Number(minutes) || 0;
-  return (
-    <form className="stack" onSubmit={(e) => {
-      e.preventDefault();
-      if (mins <= 0) return;
-      saveCardio({ id: uid(), date, type, minutes: mins, distanceKm: km ? Number(km.replace(',', '.')) || null : null, start: null });
-      onDone();
-    }}>
-      <div className="chips wrap">{CARDIO_TYPES.map((t) => <button key={t} type="button" className={t === type ? 'chip on' : 'chip'} onClick={() => setType(t)}>{t}</button>)}</div>
-      <div className="template-fields three">
-        <label className="field compact"><span>Date</span><input type="date" value={date} onChange={(e) => setDate(e.target.value || today())} /></label>
-        <label className="field compact"><span>Minutes</span><input inputMode="numeric" value={minutes} onChange={(e) => setMinutes(e.target.value)} /></label>
-        <label className="field compact"><span>km (optional)</span><input inputMode="decimal" value={km} onChange={(e) => setKm(e.target.value)} /></label>
-      </div>
-      <button className="btn primary" disabled={mins <= 0}>Save</button>
-    </form>
   );
 }
 

@@ -52,7 +52,27 @@ export const CARDIO_TYPES = {
 } as const;
 export type CardioType = keyof typeof CARDIO_TYPES;
 
+/** The type's own fields. */
+export const fieldsOf = (t: CardioType): readonly FieldDef[] => CARDIO_TYPES[t].fields;
+
 export const isCardioType = (t: string): t is CardioType => Object.hasOwn(CARDIO_TYPES, t);
+/** Types whose distance is entered in metres (stored in km like the rest). */
+export const distanceUnit = (type: string): 'km' | 'm' => (type === 'swim' || type === 'rower' ? 'm' : 'km');
+
+/** Speed in km/h from distance and time; null without both. */
+export const speedKmh = (km?: number | null, minutes?: number | null) => (km && minutes ? km / (minutes / 60) : null);
+/** Pace in seconds per km from distance and time; null without both. */
+export const paceSecPerKm = (km?: number | null, minutes?: number | null) => (km && minutes ? (minutes * 60) / km : null);
+export const fmtPace = (sec: number) => `${Math.floor(sec / 60)}:${String(Math.round(sec % 60)).padStart(2, '0')}`.replace(/^(\d+):60$/, (_, m) => `${Number(m) + 1}:00`);
+
+/** The cardio type a Health Connect exercise type stands for: an exact match first, then the types it is counted with. */
+export function typeOfHc(hcType: number | null | undefined): Exclude<CardioType, 'custom'> | null {
+  const t = hcType ?? 0;
+  if (!t) return null;
+  const keys = (Object.keys(CARDIO_TYPES) as CardioType[]).filter((k): k is Exclude<CardioType, 'custom'> => k !== 'custom');
+  return keys.find((k) => CARDIO_TYPES[k].hc === t) ?? keys.find((k) => (CARDIO_TYPES[k].same as readonly number[]).includes(t)) ?? null;
+}
+
 /** Older entries hold a free name as type; they are shown by that name and treated as "other". */
 export const cardioLabel = (c: Pick<CardioEntry, 'type' | 'name'>) => c.name || (isCardioType(c.type) ? CARDIO_TYPES[c.type].label : c.type);
 
