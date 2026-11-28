@@ -40,6 +40,17 @@ export type TabId = 'home' | 'train' | 'progress' | 'food' | 'recovery' | 'body'
 export const NavContext = createContext<{ push: (s: Screen) => void; pop: () => void; tab: (t: TabId) => void }>({ push: () => {}, pop: () => {}, tab: () => {} });
 export const useNav = () => useContext(NavContext);
 
+/** Asked before leaving a screen with unsaved changes; null when there is nothing to lose. */
+export const leaveGuard: { current: null | (() => boolean) } = { current: null };
+
+/** Ask for confirmation when leaving (back, another tab) while dirty is true. */
+export function useLeaveGuard(dirty: boolean) {
+  useEffect(() => {
+    leaveGuard.current = dirty ? () => confirm('Leave without saving your changes?') : null;
+    return () => { leaveGuard.current = null; };
+  }, [dirty]);
+}
+
 // --- Icons (inline strokes, 24 grid) ---
 
 const PATHS: Record<string, string> = {

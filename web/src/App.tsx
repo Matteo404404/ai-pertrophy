@@ -4,7 +4,7 @@ import { BodyTab } from './ui/Body';
 import { FoodTab } from './ui/Food';
 import { HomeTab } from './ui/Home';
 import { HistoryTab, SessionDetail } from './ui/History';
-import { Icon, NavContext, type Screen } from './ui/kit';
+import { Icon, leaveGuard, NavContext, type Screen } from './ui/kit';
 import { LibraryPage, ProgressTab } from './ui/Progress';
 import { ExercisePage } from './ui/Exercise';
 import { ProgramEditor } from './ui/Programs';
@@ -85,7 +85,12 @@ export default function App() {
     window.scrollTo(0, 0);
   }, [tab, stack.length]);
   const top = stack[stack.length - 1];
-  const nav = { push: (s: Screen) => setStack((st) => [...st, s]), pop: () => setStack((st) => st.slice(0, -1)), tab: (t: Tab) => { setTab(t); setStack([]); } };
+  const leave = () => !leaveGuard.current || leaveGuard.current();
+  const nav = {
+    push: (s: Screen) => setStack((st) => [...st, s]),
+    pop: () => { if (leave()) setStack((st) => st.slice(0, -1)); },
+    tab: (t: Tab) => { if (leave()) { setTab(t); setStack([]); } },
+  };
   if (!ready) return null;
   return (
     <NavContext.Provider value={nav}>
@@ -107,7 +112,7 @@ export default function App() {
           <nav className="tabs" aria-label="Sections">
             {TABS.map(([id, label]) => (
               <button key={id} className={tab === id && !top ? 'tab on' : 'tab'} aria-current={tab === id && !top ? 'page' : undefined}
-                onClick={() => { setTab(id); setStack([]); }}>
+                onClick={() => nav.tab(id)}>
                 <Icon name={id} />
                 <span>{label}</span>
               </button>

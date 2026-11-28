@@ -6,7 +6,7 @@ import { limitsFor } from '../core/limits';
 import { EQUIPMENT, MUSCLE_LABEL, MUSCLES, PATTERNS, POSITIONS, PROFILES, type Exercise, type Muscle, type Pattern } from '../core/types';
 import { exerciseMap, saveExercise, sessionMap, uid, useData } from '../store';
 import { BodyView } from './BodyMap';
-import { Icon, Segmented } from './kit';
+import { Icon, Segmented , leaveGuard, useLeaveGuard } from './kit';
 
 export function MuscleChips({ value, onChange, label }: { value: Muscle[]; onChange: (m: Muscle[]) => void; label: string }) {
   return (
@@ -28,11 +28,13 @@ export function ExerciseForm({ initial, onSaved }: { initial: Partial<Exercise>;
   const [f, setF] = useState({
     name: initial.name ?? '', primary: initial.primary ?? [], secondary: initial.secondary ?? [], equipment: initial.equipment ?? '',
     pattern: initial.pattern ?? '', position: initial.position ?? '', profile: initial.profile ?? '',
-    unilateral: !!initial.unilateral, alternating: !!initial.alternating, bodyweight: !!initial.bodyweight,
+    unilateral: !!initial.unilateral, alternating: !!initial.alternating, bodyweight: !!initial.bodyweight, hold: !!initial.hold,
     reps: initial.defaults?.reps ?? '', rir: initial.defaults?.rir?.toString() ?? '', rest: initial.defaults?.restSec?.toString() ?? '',
     cues: initial.cues ?? '', videos: [...(initial.videos ?? []), '', '', ''].slice(0, 3),
   });
   const [tapAs, setTapAs] = useState<'primary' | 'secondary'>('primary');
+  const [start] = useState(() => JSON.stringify(f));
+  useLeaveGuard(JSON.stringify(f) !== start);
   const set = <K extends keyof typeof f>(k: K, v: (typeof f)[K]) => setF((x) => ({ ...x, [k]: v }));
   const similar = useMemo(() => (initial.id ? [] : similarNames([...exerciseMap(data).values()], f.name)), [data, f.name, initial.id]);
   const badVideo = f.videos.some((v) => v.trim() && !isVideoUrl(v.trim()));
@@ -55,10 +57,11 @@ export function ExerciseForm({ initial, onSaved }: { initial: Partial<Exercise>;
         ...initial, id: initial.id ?? uid(), name: f.name.trim(), primary: f.primary, secondary: f.secondary.filter((m) => !f.primary.includes(m)),
         custom: initial.custom ?? !initial.id, equipment: f.equipment || null, pattern: (f.pattern || null) as Pattern | null,
         position: (f.position || null) as Exercise['position'], profile: (f.profile || null) as Exercise['profile'],
-        unilateral: f.unilateral, alternating: f.alternating, bodyweight: f.bodyweight,
+        unilateral: f.unilateral, alternating: f.alternating, bodyweight: f.bodyweight, hold: f.hold,
         defaults: { reps: f.reps.trim() || null, rir: optNum(f.rir), restSec: optNum(f.rest) },
         cues: f.cues.trim() || null, videos: f.videos.map((v) => v.trim()).filter(Boolean),
       };
+      leaveGuard.current = null;
       saveExercise(ex);
       onSaved(ex);
     }}>
@@ -97,6 +100,8 @@ export function ExerciseForm({ initial, onSaved }: { initial: Partial<Exercise>;
         <span><span>Alternating</span><span className="muted tiny">Switching sides each rep.</span></span></label>
       <label className="perm"><input type="checkbox" checked={f.bodyweight} onChange={(e) => set('bodyweight', e.target.checked)} />
         <span><span>Bodyweight exercise</span><span className="muted tiny">The load you log includes your bodyweight (pull-ups, dips, push-ups).</span></span></label>
+      <label className="perm"><input type="checkbox" checked={f.hold} onChange={(e) => set('hold', e.target.checked)} />
+        <span><span>Hold, timed in seconds</span><span className="muted tiny">An isometric exercise such as a plank: sets record seconds held instead of reps.</span></span></label>
       <div className="template-fields three">
         <label className="field compact"><span>Reps</span><input value={f.reps} onChange={(e) => set('reps', e.target.value)} placeholder="8-12" /></label>
         <label className="field compact"><span>RIR</span><input inputMode="numeric" value={f.rir} onChange={(e) => set('rir', e.target.value)} placeholder="2" /></label>
