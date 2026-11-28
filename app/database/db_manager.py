@@ -1122,8 +1122,11 @@ class DatabaseManager:
             if df.empty:
                 return df
                 
-            # Aggregate to one row per day (taking the max weight used that day)
+            # Aggregate to one row per day (taking the max weight used that day).
+            # Each exercise_performances row is one set, so counting rows gives total_sets.
+            df['total_sets'] = 1
             df = df.groupby('date').agg({
+                'total_sets': 'sum',
                 'weight_kg': 'max',
                 'reps': 'mean',
                 'rir': 'mean',
