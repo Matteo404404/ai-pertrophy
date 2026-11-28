@@ -20,9 +20,9 @@ import { fmt1, fmtDate, Icon, Num, Page, plural, Segmented, Sheet } from './kit'
 
 const r0 = (n: number) => Math.round(n).toLocaleString();
 
-export function FoodTab() {
+export function FoodTab({ initialDate, back }: { initialDate?: string; back?: boolean } = {}) {
   const data = useData();
-  const [date, setDate] = useState(today());
+  const [date, setDate] = useState(initialDate ?? today());
   const [adding, setAdding] = useState<Meal | null>(null);
   const [supp, setSupp] = useState(false);
   const [detail, setDetail] = useState<{ title: string; entries: FoodEntry[] } | null>(null);
@@ -47,7 +47,7 @@ export function FoodTab() {
     saveMeal({ id: uid(), date, key: uid(), name: name.trim(), order });
   };
   return (
-    <Page title="Food">
+    <Page title="Food" back={back}>
       <div className="week-nav">
         <button className="icon-btn" aria-label="Previous day" onClick={() => setDate(addDays(date, -1))}><Icon name="back" /></button>
         <span>{date === today() ? 'Today' : fmtDate(date)}</span>

@@ -52,7 +52,7 @@ export function goalChip(actual: number, goal: number, unit = ''): Chip {
   return actual >= goal ? { text: 'Met', tone: 'good' } : { text: `${Math.round(goal - actual).toLocaleString()}${unit} to go`, tone: 'neutral' };
 }
 
-export const CARDS = ['training', 'calories', 'macros', 'weight', 'steps', 'cardio', 'goals', 'sleep'] as const;
+export const CARDS = ['training', 'food', 'calories', 'macros', 'weight', 'steps', 'cardio', 'goals', 'sleep'] as const;
 export type CardId = (typeof CARDS)[number];
 
 /** Saved order first (unknown ids dropped), then any new cards; hidden ones removed. */

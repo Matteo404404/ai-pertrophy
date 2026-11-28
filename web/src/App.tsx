@@ -14,6 +14,7 @@ import { PhasesPage } from './ui/Phases';
 import { TemplateBreakdown } from './ui/Breakdown';
 import { MusclePage } from './ui/Muscles';
 import { RecoveryTab } from './ui/Recovery';
+import { DayPage } from './ui/Day';
 import { RestBar, RestProvider } from './ui/rest';
 import { SettingsPage } from './ui/Settings';
 import { TemplateEditor, TrainTab } from './ui/Train';
@@ -52,6 +53,8 @@ function ScreenView({ screen }: { screen: Screen }) {
     case 'phases': return <PhasesPage />;
     case 'breakdown': return <TemplateBreakdown id={screen.id} />;
     case 'muscle': return <MusclePage id={screen.id} />;
+    case 'day': return <DayPage date={screen.date} />;
+    case 'food': return <FoodTab initialDate={screen.date} back />;
   }
 }
 
@@ -64,7 +67,7 @@ export default function App() {
     window.scrollTo(0, 0);
   }, [tab, stack.length]);
   const top = stack[stack.length - 1];
-  const nav = { push: (s: Screen) => setStack((st) => [...st, s]), pop: () => setStack((st) => st.slice(0, -1)) };
+  const nav = { push: (s: Screen) => setStack((st) => [...st, s]), pop: () => setStack((st) => st.slice(0, -1)), tab: (t: Tab) => { setTab(t); setStack([]); } };
   if (!ready) return null;
   return (
     <NavContext.Provider value={nav}>

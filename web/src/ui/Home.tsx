@@ -3,16 +3,18 @@ import { calorieChip, cardOrder, CARDS, goalChip, lastTraining, macroChip, weigh
 import { addDays, today, weekStart } from '../core/dates';
 import { bodyweightTrend, weeklyRate } from '../core/metrics';
 import { activePhase, weeklyGoals } from '../core/phase';
-import { plannedOn } from '../core/program';
 import { adaptiveExpenditure, dayTotals, estimatedExpenditure } from '../food/core';
 import { targetsFor } from '../food/targets';
 import { daily, mergeWeighins, sleepByNight } from '../health/core';
 import { saveSettings, scheduleTemplate, useData } from '../store';
 import { fmt1, fmtDate, fmtDuration, Icon, Num, Page, plural, useNav } from './kit';
 import { phaseTitle } from './Phases';
+import { Calendar } from './Calendar';
+import { cardioMinutesBetween, mergeActivities } from '../core/cardio';
+import { dayMeals, mealEntries } from '../food/meals';
 
 const LABEL: Record<CardId, string> = {
-  training: 'Training', calories: 'Calories', macros: 'Macros', weight: 'Bodyweight', steps: 'Steps', cardio: 'Cardio', goals: 'Goals', sleep: 'Sleep',
+  training: 'Training', food: 'Food today', calories: 'Calories', macros: 'Macros', weight: 'Bodyweight', steps: 'Steps', cardio: 'Cardio', goals: 'Goals', sleep: 'Sleep',
 };
 
 function ChipView({ chip }: { chip: Chip | null }) {
@@ -47,10 +49,12 @@ export function HomeTab() {
   const goal = profile && kg && expenditure ? targetsFor(expenditure, profile, kg, phase, data.settings.fatShare ?? 0.25) : null;
   const training = lastTraining(data.sessions, data.sets);
   const mon = weekStart(t);
-  const cardioMin = data.cardio.filter((c) => c.date >= mon && c.date <= addDays(mon, 6)).reduce((a, c) => a + c.minutes, 0);
+  const acts = useMemo(() => mergeActivities(data.sessions, data.cardio, data.health, data.settings.healthSources?.exercise), [data.sessions, data.cardio, data.health, data.settings.healthSources]);
+  // Each session once: logged cardio, plus Health Connect cardio not merged into it; strength and yoga never count.
+  const cardioMin = cardioMinutesBetween(acts, mon, addDays(mon, 6));
+  const todayFood = data.food.filter((f) => f.date === t);
   const goals = phase ? weeklyGoals(phase, data, t, rate, steps) : [];
   const order = cardOrder(data.settings.dashboard);
-  const program = data.programs.find((p) => p.active);
 
   const cards: Record<CardId, React.ReactNode> = {
     training: training ? (
@@ -116,6 +120,14 @@ export function HomeTab() {
           : <p className="muted small">Set goals in a phase.</p>}
       </Card>
     ),
+    food: (
+      <Card title="Food today" onOpen={() => nav.push({ kind: 'food', date: t })}>
+        {todayFood.length ? <ul className="list">{dayMeals(data.meals, t, todayFood).map((m) => {
+          const list = mealEntries(todayFood, m.key);
+          return list.length ? <li key={m.key} className="row tight-row"><span className="row-main small">{m.name}</span><span className="small num-inline">{Math.round(dayTotals(list).values.kcal)} kcal</span></li> : null;
+        })}</ul> : <p className="muted small">Nothing logged yet today. Tap to log food.</p>}
+      </Card>
+    ),
     sleep: (
       <Card title="Sleep">
         {nights.length ? <>
@@ -133,36 +145,13 @@ export function HomeTab() {
 
   return (
     <Page title="Home" action={<button className="link" onClick={() => setEditing(!editing)}>{editing ? 'Done' : 'Edit'}</button>}>
-      <WeekStrip program={program} />
+      <Calendar />
       {phase && <button className="phase-banner" onClick={() => nav.push({ kind: 'phases' })}>{phaseTitle(phase)}</button>}
       {editing ? <CardEditor /> : order.map((c) => <div key={c}>{cards[c]}</div>)}
     </Page>
   );
 }
 
-function WeekStrip({ program }: { program?: ReturnType<typeof useData>['programs'][number] }) {
-  const data = useData();
-  const nav = useNav();
-  const t = today();
-  const mon = weekStart(t);
-  return (
-    <div className="week-strip">
-      {Array.from({ length: 7 }, (_, i) => addDays(mon, i)).map((d) => {
-        const s = data.sessions.find((x) => x.date === d && x.endedAt != null);
-        const planned = data.schedule.find((x) => x.date === d) ?? (program ? plannedOn(program, d) : null);
-        const plannedName = planned && data.templates.find((x) => x.id === planned.templateId)?.name;
-        return (
-          <button key={d} className={`day${d === t ? ' today' : ''}${s ? ' trained' : ''}`} disabled={!s}
-            onClick={() => s && nav.push({ kind: 'session', id: s.id })}>
-            <span className="tiny">{fmtDate(d, { weekday: 'short' })}</span>
-            <span className="num-inline">{Number(d.slice(8))}</span>
-            <span className="tiny day-name">{s ? s.name || 'Workout' : plannedName ?? ''}</span>
-          </button>
-        );
-      })}
-    </div>
-  );
-}
 
 function CardEditor() {
   const data = useData();

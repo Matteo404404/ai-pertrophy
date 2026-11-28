@@ -32,9 +32,12 @@ export type Screen =
   | { kind: 'calculators' }
   | { kind: 'phases' }
   | { kind: 'breakdown'; id: string }
-  | { kind: 'muscle'; id: Muscle };
+  | { kind: 'muscle'; id: Muscle }
+  | { kind: 'day'; date: string }
+  | { kind: 'food'; date: string };
 
-export const NavContext = createContext<{ push: (s: Screen) => void; pop: () => void }>({ push: () => {}, pop: () => {} });
+export type TabId = 'home' | 'train' | 'progress' | 'food' | 'recovery' | 'body';
+export const NavContext = createContext<{ push: (s: Screen) => void; pop: () => void; tab: (t: TabId) => void }>({ push: () => {}, pop: () => {}, tab: () => {} });
 export const useNav = () => useContext(NavContext);
 
 // --- Icons (inline strokes, 24 grid) ---

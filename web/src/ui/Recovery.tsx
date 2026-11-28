@@ -1,8 +1,9 @@
 import { useEffect, useMemo, useState } from 'react';
+import { hcLabel } from '../core/cardio';
 import { addDays, daysBetween, today } from '../core/dates';
 import type { HealthRecord } from '../core/types';
 import { HealthConnect, hasHealthConnect, type Availability } from '../health/bridge';
-import { band, baseline, daily, dailyWithSource, EXERCISE_TYPES, oneSourcePerDay, originLabel, originsOf, recentMean, sleepByNight, type Baseline, type Night } from '../health/core';
+import { band, baseline, daily, dailyWithSource, oneSourcePerDay, originLabel, originsOf, recentMean, sleepByNight, type Baseline, type Night } from '../health/core';
 import { COVERAGE_VERSION, PERMISSIONS, readHealth, type SyncResult } from '../health/sync';
 import { saveHealthChunk, saveHealthSync, saveSettings, useData } from '../store';
 import { fmt1, fmtDate, fmtDuration, LineChart, Num, Page } from './kit';
@@ -293,7 +294,7 @@ function Exercise({ health }: { health: HealthRecord[] }) {
         {list.map((r) => (
           <li key={r.id} className="row">
             <span className="row-main">
-              <span>{r.title || EXERCISE_TYPES[r.exerciseType ?? -1] || 'Exercise'}</span>
+              <span>{hcLabel(r)}</span>
               <span className="muted small">{fmtDate(r.date)} {timeOf(r.start)} · {fmtDuration((r.end ?? 0) - (r.start ?? 0))} · {originLabel(r.origin)}</span>
             </span>
           </li>

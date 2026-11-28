@@ -1,30 +1,40 @@
 import { useState } from 'react';
 import { MUSCLE_LABEL, type Muscle, type Session } from '../core/types';
-import { mergeActivities } from '../core/activity';
+import { mergeActivities, type Activity } from '../core/cardio';
+import { ActivityRow } from './Activity';
 import { today } from '../core/dates';
-import { EXERCISE_TYPES, oneSourcePerDay, originLabel } from '../health/core';
-import { timeOf } from './Recovery';
-import { deleteCardio, deleteSession, exerciseMap, saveCardio, templateFromSession, uid, useData } from '../store';
-import { Empty, fmtDate, fmtDuration, fmtKg, Icon, Page, plural, Sheet, useNav } from './kit';
+import { deleteSession, exerciseMap, saveCardio, templateFromSession, uid, useData } from '../store';
+import { Empty, fmtDate, fmtDuration, fmtKg, Page, Segmented, Sheet, useNav } from './kit';
 
-export function HistoryTab() {
-  const data = useData();
-  const nav = useNav();
-  const [limit, setLimit] = useState(60);
-  const [logging, setLogging] = useState(false);
-  // Watch sessions from one app per day, as on the Recovery screen.
-  const items = mergeActivities(data.sessions, data.cardio, oneSourcePerDay(data.health, 'exercise', data.settings.healthSources?.exercise));
+type Filter = 'all' | 'strength' | 'cardio' | 'other';
+const inFilter = (a: Activity, f: Filter) => f === 'all' || (f === 'strength' ? a.kind === 'session' || (a.kind === 'watch' && a.category === 'strength')
+  : f === 'cardio' ? a.kind === 'cardio' || (a.kind === 'watch' && a.category === 'cardio') : a.kind === 'watch' && a.category !== 'cardio' && a.category !== 'strength');
+
+/** Per session: number of done sets and of distinct exercises. */
+export function setCounts(sets: { sessionId: string; exerciseId: string; done: boolean }[]) {
   const setsBy = new Map<string, number>();
   const exBy = new Map<string, Set<string>>();
-  for (const s of data.sets) {
+  for (const s of sets) {
     if (!s.done) continue;
     setsBy.set(s.sessionId, (setsBy.get(s.sessionId) ?? 0) + 1);
     exBy.set(s.sessionId, (exBy.get(s.sessionId) ?? new Set()).add(s.exerciseId));
   }
+  return { setsBy, exBy };
+}
+
+export function HistoryTab() {
+  const data = useData();
+  const [limit, setLimit] = useState(60);
+  const [logging, setLogging] = useState(false);
+  const [filter, setFilter] = useState<Filter>('all');
+  const all = mergeActivities(data.sessions, data.cardio, data.health, data.settings.healthSources?.exercise);
+  const items = all.filter((a) => inFilter(a, filter));
+  const { setsBy, exBy } = setCounts(data.sets);
   let month = '';
   return (
     <Page title="History" back action={<button className="btn small" onClick={() => setLogging(true)}>Log cardio</button>}>
-      {items.length === 0 && <Empty title="No workouts yet">Finished workouts, cardio and watch sessions show up here.</Empty>}
+      <Segmented label="Show" value={filter} onChange={(f) => { setFilter(f); setLimit(60); }} options={[['all', 'All'], ['strength', 'Strength'], ['cardio', 'Cardio'], ['other', 'Other']]} />
+      {items.length === 0 && <Empty title="Nothing here yet">Finished workouts, cardio and Health Connect sessions show up here.</Empty>}
       <ul className="list">
         {items.slice(0, limit).map((it) => {
           const m = it.date.slice(0, 7);
@@ -32,35 +42,13 @@ export function HistoryTab() {
           return (
             <li key={it.kind + (it.kind === 'session' ? it.session.id : it.kind === 'cardio' ? it.cardio.id : it.record.id)}>
               {header && <h2 className="month">{header}</h2>}
-              {it.kind === 'session' ? (
-                <button className="row" onClick={() => nav.push({ kind: 'session', id: it.session.id })}>
-                  <span className="row-main">
-                    <span>{it.session.name || 'Workout'}</span>
-                    <span className="muted small">
-                      {fmtDate(it.date)} · {plural(exBy.get(it.session.id)?.size ?? 0, 'exercise')} · {plural(setsBy.get(it.session.id) ?? 0, 'set')}
-                      {it.session.endedAt && it.session.endedAt - it.session.startedAt > 60_000 ? ` · ${fmtDuration(it.session.endedAt - it.session.startedAt)}` : ''}
-                    </span>
-                  </span>
-                  <Icon name="chevron" size={18} />
-                </button>
-              ) : it.kind === 'cardio' ? (
-                <div className="row">
-                  <span className="row-main"><span>{it.cardio.type}</span>
-                    <span className="muted small">{fmtDate(it.date)} · {it.cardio.minutes} min{it.cardio.distanceKm ? ` · ${fmtKg(it.cardio.distanceKm)} km` : ''} · logged here</span></span>
-                  <button className="icon-btn" aria-label="Delete cardio" onClick={() => confirm('Delete this cardio entry?') && deleteCardio(it.cardio.id)}><Icon name="trash" size={18} /></button>
-                </div>
-              ) : (
-                <div className="row">
-                  <span className="row-main"><span>{it.record.title || EXERCISE_TYPES[it.record.exerciseType ?? -1] || 'Exercise'}</span>
-                    <span className="muted small">{fmtDate(it.date)} {timeOf(it.record.start)} · {fmtDuration((it.record.end ?? 0) - (it.record.start ?? 0))} · {originLabel(it.record.origin)}</span></span>
-                </div>
-              )}
+              <ActivityRow act={it} sets={it.kind === 'session' ? setsBy.get(it.session.id) ?? 0 : undefined} exercises={it.kind === 'session' ? exBy.get(it.session.id)?.size ?? 0 : undefined} />
             </li>
           );
         })}
       </ul>
       {items.length > limit && <button className="btn" onClick={() => setLimit(limit + 60)}>Show older</button>}
-      <p className="muted tiny">Health Connect sessions that overlap a logged workout or match logged cardio are not listed twice.</p>
+      <p className="muted tiny">Each session is listed once. A Health Connect session that overlaps a logged workout by at least half of the shorter one belongs to that workout; one that overlaps logged cardio of the same kind merges with it; copies from several apps count once. Strength, yoga and stretching sessions from a watch are never counted as cardio.</p>
       <Sheet open={logging} onClose={() => setLogging(false)} title="Log cardio"><CardioForm onDone={() => setLogging(false)} /></Sheet>
     </Page>
   );

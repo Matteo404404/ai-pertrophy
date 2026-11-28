@@ -98,8 +98,12 @@ export function activeSession(d: AppData): Session | undefined {
 
 // --- Training ---
 
-export function startSession(template?: Template, opts: { deload?: boolean } = {}): Session {
-  const s: Session = { id: uid(), date: today(), startedAt: Date.now(), endedAt: null, name: template?.name ?? null, templateId: template?.id ?? null };
+export function startSession(template?: Template, opts: { deload?: boolean; date?: string; programDay?: string | null } = {}): Session {
+  const date = opts.date ?? today();
+  // A session logged for an earlier day starts at noon of that day.
+  const startedAt = date === today() ? Date.now() : new Date(date + 'T12:00:00').getTime();
+  const s: Session = { id: uid(), date, startedAt, endedAt: null, name: template?.name ?? null, templateId: template?.id ?? null,
+    gymId: data.settings.gymId ?? null, programDay: opts.programDay ?? null };
   const sets: SetEntry[] = [];
   let order = 0;
   for (const item of (template?.items ?? []).map((i) => (opts.deload ? deloadItem(i) : i))) {

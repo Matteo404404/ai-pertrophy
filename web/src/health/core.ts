@@ -285,8 +285,3 @@ export function mergeWeighins(all: WeighIn[], tolerance = 0.1): WeighIn[] {
 }
 
 /** Exercise type codes, checked against ExerciseSessionRecord in connect-client 1.1.0. */
-export const EXERCISE_TYPES: Record<number, string> = {
-  0: 'Workout', 8: 'Cycling', 9: 'Stationary cycling', 13: 'Calisthenics', 25: 'Elliptical', 37: 'Hiking',
-  48: 'Pilates', 54: 'Rowing machine', 56: 'Running', 57: 'Treadmill running', 70: 'Strength training',
-  71: 'Stretching', 74: 'Pool swimming', 79: 'Walking', 81: 'Weightlifting', 83: 'Yoga',
-};
