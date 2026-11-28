@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { HealthRecord, WeighIn } from '../core/types';
-import { band, baseline, daily, dedupSleep, mapRecords, mergeWeighins, recentMean, summarizeSleep } from './core';
+import { band, baseline, daily, dailyWithSource, dedupSleep, mapRecords, mergeWeighins, originsOf, recentMean, summarizeSleep } from './core';
 
 const H = 3_600_000;
 const utcDay = (ms: number) => new Date(ms).toISOString().slice(0, 10);
@@ -91,5 +91,31 @@ describe('weigh-in merge', () => {
       w('m2', '2026-11-26', 76.4), // a different reading on the same day stays
     ]);
     expect(merged.map((x) => x.id)).toEqual(['m2', 'hc3', 't1', 'm1']);
+  });
+});
+
+describe('one source per day', () => {
+  const r = (id: string, date: string, value: number, origin: string): HealthRecord => ({ id, kind: 'restingHr', date, value, origin, source: 'health-connect' });
+  const recs = [
+    r('1', '2026-11-26', 56, 'com.fitbit.FitbitMobile'), r('2', '2026-11-27', 57, 'com.fitbit.FitbitMobile'),
+    r('3', '2026-11-27', 81, 'com.google.android.apps.fitness'), r('4', '2026-11-28', 80, 'com.google.android.apps.fitness'),
+    r('5', '2026-11-25', 55, 'com.fitbit.FitbitMobile'),
+  ];
+  it('never mixes sources on a day: the source with most days wins, else the only one there', () => {
+    expect(originsOf(recs, 'restingHr')[0]).toEqual(['com.fitbit.FitbitMobile', 3]);
+    const d = dailyWithSource(recs, 'restingHr');
+    expect(d.get('2026-11-27')).toEqual({ value: 57, origin: 'com.fitbit.FitbitMobile' }); // not the median of 57 and 81
+    expect(d.get('2026-11-28')).toEqual({ value: 80, origin: 'com.google.android.apps.fitness' });
+  });
+  it('uses the source the user prefers when it has data that day', () => {
+    expect(daily(recs, 'restingHr', 'com.google.android.apps.fitness').get('2026-11-27')).toBe(81);
+  });
+  it('prefers the chosen source for overlapping sleep', () => {
+    const t = Date.parse('2026-11-27T23:00:00Z');
+    const a: HealthRecord = { id: 'fit', kind: 'sleep', date: '2026-11-28', start: t, end: t + 8 * H, origin: 'com.google.android.apps.fitness', source: 'health-connect', stages: [] };
+    const b: HealthRecord = { id: 'fb', kind: 'sleep', date: '2026-11-28', start: t, end: t + 7 * H, origin: 'com.fitbit.FitbitMobile', source: 'health-connect',
+      stages: [{ start: t, end: t + 7 * H, stage: 4 }] };
+    expect(dedupSleep([a, b]).map((x) => x.id)).toEqual(['fb']); // stages beat length
+    expect(dedupSleep([a, b], 'com.google.android.apps.fitness').map((x) => x.id)).toEqual(['fit']);
   });
 });

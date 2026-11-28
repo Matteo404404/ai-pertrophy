@@ -86,9 +86,10 @@ export interface SleepNight {
 
 /**
  * Several apps can write the same night (a watch and the phone). Overlapping
- * sessions are grouped; the one with stage data wins, then the longest.
+ * sessions are grouped; the preferred source wins, then the one with stage data,
+ * then the longest.
  */
-export function dedupSleep(records: HealthRecord[]): HealthRecord[] {
+export function dedupSleep(records: HealthRecord[], preferred?: string | null): HealthRecord[] {
   const sorted = records.filter((r) => r.kind === 'sleep' && r.start != null && r.end != null)
     .sort((a, b) => a.start! - b.start!);
   const out: HealthRecord[] = [];
@@ -97,9 +98,10 @@ export function dedupSleep(records: HealthRecord[]): HealthRecord[] {
   const flush = () => {
     if (!group.length) return;
     out.push(group.reduce((best, r) => {
-      const score = (x: HealthRecord) => [(x.stages?.length ?? 0) > 0 ? 1 : 0, x.end! - x.start!];
-      const [a1, a2] = score(best), [b1, b2] = score(r);
-      return b1 > a1 || (b1 === a1 && b2 > a2) ? r : best;
+      const score = (x: HealthRecord) => [preferred && x.origin === preferred ? 1 : 0, (x.stages?.length ?? 0) > 0 ? 1 : 0, x.end! - x.start!];
+      const a = score(best), b = score(r);
+      const i = a.findIndex((v, k) => v !== b[k]);
+      return i >= 0 && b[i] > a[i] ? r : best;
     }));
     group = [];
   };
@@ -135,11 +137,47 @@ function median(xs: number[]): number {
   return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2;
 }
 
-/** One value per day for a kind; several readings on a day are reduced to their median. */
-export function daily(records: HealthRecord[], kind: HealthKind): Map<string, number> {
-  const by = new Map<string, number[]>();
-  for (const r of records) if (r.kind === kind && r.value != null) by.set(r.date, [...(by.get(r.date) ?? []), r.value]);
-  return new Map([...by].sort(([a], [b]) => a.localeCompare(b)).map(([d, v]) => [d, median(v)]));
+/** Readable names for apps that write to Health Connect. */
+export const ORIGIN_LABEL: Record<string, string> = {
+  'com.fitbit.FitbitMobile': 'Fitbit', 'com.google.android.apps.fitness': 'Google Fit', 'com.tracked.mobile': 'Tracked',
+  'com.google.android.apps.healthdata': 'Health Connect', 'com.sec.android.app.shealth': 'Samsung Health',
+};
+export const originLabel = (o?: string | null) => (o ? ORIGIN_LABEL[o] ?? o : 'unknown source');
+
+/** Apps that wrote a kind, with the number of days each has data, most days first. */
+export function originsOf(records: HealthRecord[], kind: HealthKind): [string, number][] {
+  const days = new Map<string, Set<string>>();
+  for (const r of records) if (r.kind === kind) days.set(r.origin ?? '', (days.get(r.origin ?? '') ?? new Set()).add(r.date));
+  return [...days].map(([o, d]) => [o, d.size] as [string, number]).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
+}
+
+/**
+ * One value per day from one source. Sources measure differently (a phone app and a
+ * watch can disagree by 25 bpm on resting heart rate), so readings are never mixed:
+ * each day uses the preferred source when it has data that day, otherwise the source
+ * with the most days of data overall. Several readings from that source on a day are
+ * reduced to their median.
+ */
+export function dailyWithSource(records: HealthRecord[], kind: HealthKind, preferred?: string | null): Map<string, { value: number; origin: string }> {
+  const rank = new Map(originsOf(records, kind).map(([o], i) => [o, i]));
+  if (preferred && rank.has(preferred)) rank.set(preferred, -1);
+  const by = new Map<string, Map<string, number[]>>();
+  for (const r of records) {
+    if (r.kind !== kind || r.value == null) continue;
+    const day = by.get(r.date) ?? new Map<string, number[]>();
+    day.set(r.origin ?? '', [...(day.get(r.origin ?? '') ?? []), r.value]);
+    by.set(r.date, day);
+  }
+  const out = new Map<string, { value: number; origin: string }>();
+  for (const [date, day] of [...by].sort(([a], [b]) => a.localeCompare(b))) {
+    const origin = [...day.keys()].sort((a, b) => (rank.get(a) ?? 99) - (rank.get(b) ?? 99))[0];
+    out.set(date, { value: median(day.get(origin)!), origin });
+  }
+  return out;
+}
+
+export function daily(records: HealthRecord[], kind: HealthKind, preferred?: string | null): Map<string, number> {
+  return new Map([...dailyWithSource(records, kind, preferred)].map(([d, v]) => [d, v.value]));
 }
 
 export interface Baseline {

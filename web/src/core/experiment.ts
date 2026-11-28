@@ -11,8 +11,10 @@ export const OUTCOMES: [string, string, string][] = [
 
 /** The daily (or per-session, for e1RM) values of an outcome. */
 export function outcomeValues(outcome: string, d: AppData): { date: string; value: number }[] {
-  if (outcome === 'sleep') return dedupSleep(d.health).map(summarizeSleep).map((n) => ({ date: n.record.date, value: n.asleepMs / 3_600_000 }));
-  if (outcome === 'restingHr' || outcome === 'hrv' || outcome === 'steps') return [...daily(d.health, outcome)].map(([date, value]) => ({ date, value }));
+  const pref = d.settings.healthSources ?? {};
+  if (outcome === 'sleep') return dedupSleep(d.health, pref.sleep).map(summarizeSleep).map((n) => ({ date: n.record.date, value: n.asleepMs / 3_600_000 }));
+  if (outcome === 'restingHr' || outcome === 'hrv') return [...daily(d.health, outcome, pref[outcome])].map(([date, value]) => ({ date, value }));
+  if (outcome === 'steps') return [...daily(d.health, outcome)].map(([date, value]) => ({ date, value }));
   if (outcome === 'weight') {
     const by = new Map<string, number[]>();
     for (const w of mergeWeighins(d.weighins)) by.set(w.date, [...(by.get(w.date) ?? []), w.kg]);

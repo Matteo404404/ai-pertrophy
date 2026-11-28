@@ -2,9 +2,9 @@ import { useEffect, useMemo, useState } from 'react';
 import { addDays, daysBetween, today } from '../core/dates';
 import type { HealthRecord } from '../core/types';
 import { HealthConnect, hasHealthConnect, type Availability } from '../health/bridge';
-import { band, baseline, daily, dedupSleep, EXERCISE_TYPES, recentMean, summarizeSleep, type Baseline } from '../health/core';
+import { band, baseline, daily, dailyWithSource, dedupSleep, EXERCISE_TYPES, originLabel, originsOf, recentMean, summarizeSleep, type Baseline } from '../health/core';
 import { PERMISSIONS, readHealth, type SyncResult } from '../health/sync';
-import { saveHealthChunk, saveHealthSync, useData } from '../store';
+import { saveHealthChunk, saveHealthSync, saveSettings, useData } from '../store';
 import { fmt1, fmtDate, fmtDuration, LineChart, Num, Page } from './kit';
 
 const hm = (ms: number) => {
@@ -33,6 +33,7 @@ export function RecoveryTab() {
         note="RMSSD as measured by your device, usually overnight. Compare with your own baseline only; values differ a lot between people and devices." />
       <Steps health={health} />
       <Exercise health={health} />
+      <Sources health={health} />
     </Page>
   );
 }
@@ -185,7 +186,9 @@ function BaselineLine({ b, unit, log }: { b: Baseline | null; unit: string; log:
 function Metric({ health, kind, title, unit, log, note }: {
   health: HealthRecord[]; kind: 'restingHr' | 'hrv'; title: string; unit: string; log: boolean; note: string;
 }) {
-  const series = useMemo(() => daily(health, kind), [health, kind]);
+  const pref = useData().settings.healthSources?.[kind];
+  const withSource = useMemo(() => dailyWithSource(health, kind, pref), [health, kind, pref]);
+  const series = useMemo(() => new Map([...withSource].map(([d, v]) => [d, v.value])), [withSource]);
   if (!series.size) return <section className="card"><h2>{title}</h2><p className="muted small">No data yet.</p></section>;
   const days = [...series.keys()];
   const last = days[days.length - 1];
@@ -200,7 +203,7 @@ function Metric({ health, kind, title, unit, log, note }: {
     <section className="card">
       <h2>{title}</h2>
       <div className="metric-row">
-        <div><Num value={fmt1(series.get(last)!)} unit={unit} size="lg" /><span className="muted tiny">{fmtDate(last)}</span></div>
+        <div><Num value={fmt1(series.get(last)!)} unit={unit} size="lg" /><span className="muted tiny">{fmtDate(last)}, {originLabel(withSource.get(last)?.origin)}</span></div>
         {week != null && <div><Num value={fmt1(week)} unit={unit} size="md" /><span className="muted tiny">7-day average</span></div>}
       </div>
       <BaselineLine b={b} unit={unit} log={log} />
@@ -212,7 +215,8 @@ function Metric({ health, kind, title, unit, log, note }: {
 }
 
 function Sleep({ health }: { health: HealthRecord[] }) {
-  const nights = useMemo(() => dedupSleep(health).map(summarizeSleep).sort((a, b) => b.record.date.localeCompare(a.record.date)), [health]);
+  const pref = useData().settings.healthSources?.sleep;
+  const nights = useMemo(() => dedupSleep(health, pref).map(summarizeSleep).sort((a, b) => b.record.date.localeCompare(a.record.date)), [health, pref]);
   if (!nights.length) return <section className="card"><h2>Sleep</h2><p className="muted small">No sleep data yet.</p></section>;
   const last = nights[0];
   const asleep = new Map(nights.map((n) => [n.record.date, n.asleepMs / 3_600_000]));
@@ -223,7 +227,7 @@ function Sleep({ health }: { health: HealthRecord[] }) {
     <section className="card">
       <h2>Sleep</h2>
       <div className="metric-row">
-        <div><Num value={hm(last.asleepMs)} size="lg" /><span className="muted tiny">asleep, night to {fmtDate(last.record.date)}</span></div>
+        <div><Num value={hm(last.asleepMs)} size="lg" /><span className="muted tiny">asleep, night to {fmtDate(last.record.date)}, {originLabel(last.record.origin)}</span></div>
       </div>
       {b ? <span className="muted small">Your 28-day average: {hm(b.mean * 3_600_000)} ({b.n} nights)</span>
         : <span className="muted small">Your average appears after 7 nights.</span>}
@@ -287,6 +291,28 @@ function Exercise({ health }: { health: HealthRecord[] }) {
           </li>
         ))}
       </ul>
+    </section>
+  );
+}
+
+/** Which app to trust per measure when several write the same thing. */
+function Sources({ health }: { health: HealthRecord[] }) {
+  const { settings } = useData();
+  const kinds = [['sleep', 'Sleep'], ['restingHr', 'Resting heart rate'], ['hrv', 'HRV (RMSSD)']] as const;
+  const rows = kinds.map(([k, label]) => ({ k, label, origins: originsOf(health, k) })).filter((r) => r.origins.length > 1);
+  if (!rows.length) return null;
+  return (
+    <section className="card stack">
+      <h2>Sources</h2>
+      <p className="muted tiny">Several apps write these. Values from different apps are never mixed: each day uses your choice when it has
+        data that day, otherwise the app with the most days of data.</p>
+      {rows.map(({ k, label, origins }) => (
+        <label key={k} className="field compact"><span>{label}</span>
+          <select value={settings.healthSources?.[k] ?? ''} onChange={(e) => saveSettings({ healthSources: { ...settings.healthSources, [k]: e.target.value || undefined } })}>
+            <option value="">Automatic (most days)</option>
+            {origins.map(([o, n]) => <option key={o} value={o}>{originLabel(o)} ({n} days)</option>)}
+          </select></label>
+      ))}
     </section>
   );
 }
