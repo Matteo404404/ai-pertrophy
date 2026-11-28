@@ -71,3 +71,20 @@ export async function commit(change: Change): Promise<void> {
 export function persist(): void {
   navigator.storage?.persist?.().catch(() => {});
 }
+
+/** Device-local values (device id, sync folder, last sync); never synced or exported. */
+export async function getMeta<T>(key: string): Promise<T | undefined> {
+  const db = await open();
+  return new Promise((resolve, reject) => {
+    const req = db.transaction('meta', 'readonly').objectStore('meta').get(key);
+    req.onsuccess = () => resolve(req.result as T | undefined);
+    req.onerror = () => reject(req.error);
+  });
+}
+
+export async function setMeta(key: string, value: unknown): Promise<void> {
+  const db = await open();
+  const tx = db.transaction('meta', 'readwrite');
+  tx.objectStore('meta').put(value, key);
+  await done(tx);
+}

@@ -1,8 +1,9 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { makeBackup, parseBackup } from '../core/backup';
 import { today } from '../core/dates';
 import { getFull, importData, saveSettings, useData } from '../store';
 import { DEFAULT_PROGRESSION } from '../core/types';
+import { chooseFolder, device, folderSupport, getFolder, renameDevice, syncNow, useSyncStatus } from '../sync';
 import { Page, Segmented } from './kit';
 
 export function SettingsPage() {
@@ -57,6 +58,7 @@ export function SettingsPage() {
         <Segmented label="Default rest" value={String(s.restSec)} onChange={(v) => saveSettings({ restSec: Number(v) })}
           options={[['60', '1:00'], ['90', '1:30'], ['120', '2:00'], ['180', '3:00'], ['240', '4:00']]} />
       </section>
+      <SyncSettings />
       <ProgressionSettings />
       <section className="card stack">
         <h2>Optional modules</h2>
@@ -103,6 +105,38 @@ function ProgressionSettings() {
         <label className="field compact"><span>RIR target</span><input inputMode="numeric" defaultValue={pg.rir} onBlur={(e) => set('rir', e.target.value)} /></label>
         <label className="field compact"><span>Load step (kg)</span><input inputMode="decimal" defaultValue={pg.step} onBlur={(e) => set('step', e.target.value)} /></label>
       </div>
+    </section>
+  );
+}
+
+function SyncSettings() {
+  const st = useSyncStatus();
+  const [folder, setFolder] = useState<string | null>(null);
+  const [name, setName] = useState('');
+  const [busy, setBusy] = useState(false);
+  const support = folderSupport();
+  useEffect(() => {
+    getFolder().then((f) => setFolder(f?.name ?? null));
+    device().then((d) => setName(d.name));
+  }, []);
+  return (
+    <section className="card stack">
+      <h2>Sync between your devices</h2>
+      <p className="muted small">Pick a folder that Syncthing shares between your phone and laptop. Each device writes only its own file
+        there and reads the others, so Syncthing never sees a conflict. No server.</p>
+      {support ? (
+        <>
+          <label className="field compact"><span>This device's name</span>
+            <input value={name} onChange={(e) => setName(e.target.value)} onBlur={() => renameDevice(name)} /></label>
+          <div className="button-row">
+            <button className="btn" onClick={async () => { const f = await chooseFolder().catch(() => null); if (f) { setFolder(f.name); setBusy(true); await syncNow(true); setBusy(false); } }}>
+              {folder ? `Folder: ${folder}` : 'Choose folder'}</button>
+            <button className="btn primary" disabled={!folder || busy} onClick={async () => { setBusy(true); await syncNow(true); setBusy(false); }}>{busy ? 'Syncing…' : 'Sync now'}</button>
+          </div>
+          {st && <p className={st.ok ? 'small' : 'small warn'} role="status">Last sync {new Date(st.at).toLocaleString()}: {st.message}</p>}
+          <p className="muted tiny">Syncs when the app opens, when it comes back to the front, and with this button.</p>
+        </>
+      ) : <p className="small">This browser cannot open a folder. Export a backup here and import it on the other device, or use a Chromium browser.</p>}
     </section>
   );
 }

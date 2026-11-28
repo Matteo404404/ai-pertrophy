@@ -1,6 +1,7 @@
 import { useSyncExternalStore } from 'react';
 import { mergeData } from './core/backup';
 import { deloadItem } from './core/program';
+import { nextStamp } from './core/devicesync';
 import { today } from './core/dates';
 import library from './data/exercises.json';
 import { emptyData, LIST_KEYS, type CardioEntry, type Experiment, type Limitation, type Program, type Synced, type AppData, type Exercise, type FoodEntry, type Session, type SetEntry, type Settings, type Template, type WeighIn, type HealthRecord, type UserFood } from './core/types';
@@ -38,7 +39,8 @@ function write(rows: Rows, settings?: Settings) {
   const next = { ...full };
   for (const [store, list] of Object.entries(rows) as [StoreName, Synced[]][]) {
     if (!list.length) continue;
-    const stamped = list.map((r) => ({ ...r, updatedAt: now }));
+    const prev = new Map((full[store] as Synced[]).map((r) => [r.id, r.updatedAt]));
+    const stamped = list.map((r) => ({ ...r, updatedAt: nextStamp(prev.get(r.id), now) }));
     const byId = new Map(stamped.map((r) => [r.id, r]));
     const kept = (full[store] as Synced[]).filter((r) => !byId.has(r.id));
     (next as unknown as Record<StoreName, Synced[]>)[store] = [...kept, ...stamped];

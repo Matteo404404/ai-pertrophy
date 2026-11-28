@@ -53,6 +53,8 @@ dependencies {
     implementation "org.jetbrains.kotlinx:kotlinx-coroutines-android:1.10.2"
     // Barcode scanning with ZXing, Apache-2.0, on-device, no Play services or ML Kit.
     implementation "com.journeyapps:zxing-android-embedded:4.3.0"
+    // Folder access for sync through the system folder picker; androidx, Apache-2.0.
+    implementation "androidx.documentfile:documentfile:1.0.1"
 }
 
 apply from: 'capacitor.build.gradle'
