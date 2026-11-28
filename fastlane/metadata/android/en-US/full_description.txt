@@ -1,0 +1,22 @@
+ai-pertrophy is a private training log for lifters. Everything is stored on your phone; there is no account, no server and no tracking.
+
+<b>Train</b>
+- Log sets with weight, reps, reps in reserve, notes, set methods and failure.
+- Templates, programs with a calendar, deloads and progression rules, next-set suggestions with the rule shown.
+- Exercise library with muscles on a 3D body, records per exercise, estimated 1RM and plateau detection.
+
+<b>Cardio</b>
+- Forms for treadmill, running, walking, bike, elliptical, rower, stairs, swimming, boxing, HIIT, circuit and jump rope.
+- Rounds with work and rest, per-round values and a round timer with sound cues.
+- Weekly minutes by type and heart-rate zone, pace and power trends, records and your weekly goal.
+
+<b>Body and recovery</b>
+- Bodyweight trend, weekly rate, normal swings and consistency; measurements; progress photos that stay on the device.
+- Sleep with stages, resting heart rate and HRV from Health Connect (no Google Play services needed).
+- Food log with an offline USDA table, barcode scan with Open Food Facts lookup, targets and water.
+
+<b>Your data</b>
+- Export and import a JSON backup, or sync your own devices through a folder with Syncthing.
+- Optional write-back to Health Connect, one switch per kind.
+
+Estimates are labelled as estimates. This is a personal project, not medical or nutrition advice. Free software under the GNU GPL v3.
