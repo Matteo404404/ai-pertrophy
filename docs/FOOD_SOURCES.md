@@ -36,6 +36,8 @@ is filled in from search summaries.
 - Could not read: https://ciqual.anses.fr/ and its file downloads answered HTTP 503 with a
   maintenance page. The newer record on entrepot.recherche.data.gouv.fr is behind a
   bot challenge (Anubis), which this project does not try to get past.
+- Tried again later on 2026-11-28: the XML download still answered HTTP 503 with the
+  maintenance page.
 - Consequence: the licence allows bundling with attribution to ANSES-CIQUAL, but no file
   could be downloaded and its format checked, so CIQUAL is not in the build yet.
 
