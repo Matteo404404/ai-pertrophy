@@ -188,6 +188,12 @@ h2 { font-size: 17px; font-weight: 600; }
 }
 .num-input:focus { outline: none; border-color: var(--accent); }
 .num-input::placeholder { color: var(--faint); }
+.zone-bar { display: flex; height: 10px; border-radius: 5px; overflow: hidden; background: var(--surface-2); }
+.zone-bar .z1 { background: color-mix(in srgb, var(--accent) 25%, var(--surface-2)); }
+.zone-bar .z2 { background: color-mix(in srgb, var(--accent) 45%, var(--surface-2)); }
+.zone-bar .z3 { background: color-mix(in srgb, var(--accent) 65%, var(--surface-2)); }
+.zone-bar .z4 { background: color-mix(in srgb, var(--accent) 85%, var(--surface-2)); }
+.zone-bar .z5 { background: var(--accent); }
 .round-row { padding-top: 8px; border-top: 1px solid var(--line); }
 .round-timer { align-items: center; text-align: center; }
 .round-timer .num-unit { display: block; font-size: 16px; color: var(--muted); }

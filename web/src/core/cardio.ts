@@ -56,6 +56,9 @@ export type CardioType = keyof typeof CARDIO_TYPES;
 export const fieldsOf = (t: CardioType): readonly FieldDef[] => CARDIO_TYPES[t].fields;
 
 export const isCardioType = (t: string): t is CardioType => Object.hasOwn(CARDIO_TYPES, t);
+/** Types where pace (min per km) is the natural measure; the others use speed. */
+export const PACE_TYPES: readonly string[] = ['treadmill', 'run', 'walk'];
+
 /** Types whose distance is entered in metres (stored in km like the rest). */
 export const distanceUnit = (type: string): 'km' | 'm' => (type === 'swim' || type === 'rower' ? 'm' : 'km');
 

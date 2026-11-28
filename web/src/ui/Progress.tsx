@@ -4,17 +4,18 @@ import type { Exercise } from '../core/types';
 import { exerciseMap, sessionMap, useData } from '../store';
 import { ExercisePicker } from './ExercisePicker';
 import { Insights } from './Insights';
+import { CardioAnalytics } from './CardioAnalytics';
 import { TrainingAnalytics } from './TrainingAnalytics';
 import { RecordTimeline } from './Records';
 import { MuscleAnalytics } from './Muscles';
 import { Empty, fmtDate, fmtKg, Icon, Page, Segmented, useNav } from './kit';
 
 export function ProgressTab() {
-  const [view, setView] = useState<'training' | 'records' | 'muscles' | 'insights'>('training');
+  const [view, setView] = useState<'training' | 'cardio' | 'records' | 'muscles' | 'insights'>('training');
   return (
     <Page title="Progress">
-      <Segmented label="Progress view" value={view} onChange={setView} options={[['training', 'Training'], ['records', 'Records'], ['muscles', 'Muscles'], ['insights', 'Insights']]} />
-      {view === 'training' ? <TrainingAnalytics /> : view === 'records' ? <Records /> : view === 'muscles' ? <MuscleAnalytics /> : <Insights />}
+      <Segmented label="Progress view" value={view} onChange={setView} options={[['training', 'Training'], ['cardio', 'Cardio'], ['records', 'Records'], ['muscles', 'Muscles'], ['insights', 'Insights']]} />
+      {view === 'training' ? <TrainingAnalytics /> : view === 'cardio' ? <CardioAnalytics /> : view === 'records' ? <Records /> : view === 'muscles' ? <MuscleAnalytics /> : <Insights />}
     </Page>
   );
 }

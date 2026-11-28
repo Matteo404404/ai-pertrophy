@@ -1,4 +1,5 @@
 import { addDays, daysBetween, weekStart } from './dates';
+import { cardioMinutesBetween, mergeActivities } from './cardio';
 import { isHardSet } from './metrics';
 import type { AppData, Phase } from './types';
 
@@ -32,7 +33,8 @@ export function weeklyGoals(p: Phase, d: AppData, date: string, weightRate: numb
     out.push({ key: 'steps', label: 'Steps per day', target: g.stepsPerDay, actual: a, met: a == null ? null : a >= g.stepsPerDay, unit: '' });
   }
   if (g.cardioMinPerWeek) {
-    const a = d.cardio.filter((c) => !c.deleted && inWeek(c.date)).reduce((s, c) => s + c.minutes, 0);
+    // Logged cardio and Health Connect cardio, each session once (the merge rules).
+    const a = cardioMinutesBetween(mergeActivities(d.sessions.filter((s) => !s.deleted), d.cardio.filter((c) => !c.deleted), d.health.filter((h) => !h.deleted), d.settings.healthSources?.exercise), mon, sun);
     out.push({ key: 'cardio', label: 'Cardio minutes', target: g.cardioMinPerWeek, actual: a, met: a >= g.cardioMinPerWeek, unit: 'min' });
   }
   if (g.proteinPerDay) {

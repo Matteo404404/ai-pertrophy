@@ -9,8 +9,8 @@ import { RecordTimeline } from './Records';
 import { Empty, fmt1, fmtDate, fmtKg, Segmented, useNav } from './kit';
 
 const DAY = 86_400_000;
-const toX = (d: string) => Math.round(Date.parse(d + 'T00:00:00Z') / DAY);
-const xLabel = (x: number) => fmtDate(new Date(x * DAY).toISOString().slice(0, 10), { day: 'numeric', month: 'short' });
+export const toX = (d: string) => Math.round(Date.parse(d + 'T00:00:00Z') / DAY);
+export const xLabel = (x: number) => fmtDate(new Date(x * DAY).toISOString().slice(0, 10), { day: 'numeric', month: 'short' });
 type Period = '4w' | 'phase' | '3m' | 'year';
 
 /** Progress, Training: volume, frequency, intensity, density, the period summary and week and month reviews. */

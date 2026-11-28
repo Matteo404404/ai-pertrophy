@@ -59,6 +59,13 @@ export function SettingsPage() {
         <Segmented label="Default rest" value={String(s.restSec)} onChange={(v) => saveSettings({ restSec: Number(v) })}
           options={[['60', '1:00'], ['90', '1:30'], ['120', '2:00'], ['180', '3:00'], ['240', '4:00']]} />
       </section>
+      <section className="card stack">
+        <h2>Heart rate</h2>
+        <label className="field compact"><span>Maximum heart rate (bpm)</span>
+          <input inputMode="numeric" defaultValue={s.maxHr ?? ''} placeholder={s.profile?.age ? `${Math.round(208 - 0.7 * s.profile.age)} (estimate)` : 'not set'} aria-label="Maximum heart rate"
+            onBlur={(e) => { const n = Math.round(Number(e.target.value)); saveSettings({ maxHr: n >= 120 && n <= 230 ? n : null }); }} /></label>
+        <p className="muted tiny">Used for heart-rate zones in Progress, Cardio. Left empty, zones use 208 − 0.7 × age from your profile, labelled as an estimate.</p>
+      </section>
       <SyncSettings />
       <ProgressionSettings />
       <section className="card stack">
