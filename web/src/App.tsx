@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { useData, useReady } from './store';
 import { BodyTab } from './ui/Body';
 import { FoodTab } from './ui/Food';
+import { GymsPage } from './ui/Gyms';
 import { HomeTab } from './ui/Home';
 import { HistoryTab, SessionDetail } from './ui/History';
 import { Icon, leaveGuard, NavContext, type Screen } from './ui/kit';
@@ -72,6 +73,7 @@ function ScreenView({ screen }: { screen: Screen }) {
     case 'muscle': return <MusclePage id={screen.id} />;
     case 'day': return <DayPage date={screen.date} />;
     case 'food': return <FoodTab initialDate={screen.date} back />;
+    case 'gyms': return <GymsPage />;
   }
 }
 

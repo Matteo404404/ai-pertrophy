@@ -1,4 +1,4 @@
-import { MUSCLE_LABEL, PATTERNS, type Exercise, type Muscle, type Pattern, type Session, type SetEntry } from './types';
+import { MUSCLE_LABEL, PATTERNS, type Exercise, type Gym, type Muscle, type Pattern, type Session, type SetEntry } from './types';
 
 export interface LibraryFilter {
   q: string;
@@ -9,8 +9,16 @@ export interface LibraryFilter {
   recent: boolean;
   favourite: boolean;
   mine: boolean;
+  /** only exercises that can be done at this gym */
+  gym: Gym | null;
 }
-export const NO_FILTER: LibraryFilter = { q: '', muscles: [], equipment: null, pattern: null, recent: false, favourite: false, mine: false };
+
+/** An exercise can be done at a gym when it is listed for it, uses bodyweight or no set equipment, or its equipment is there. */
+export function atGym(e: Exercise, g: Gym): boolean {
+  if (g.exerciseIds?.includes(e.id)) return true;
+  return !e.equipment || e.equipment === 'Bodyweight' || g.equipment.includes(e.equipment);
+}
+export const NO_FILTER: LibraryFilter = { q: '', muscles: [], equipment: null, pattern: null, recent: false, favourite: false, mine: false, gym: null };
 
 export interface Usage { count: number; last: string }
 
@@ -31,7 +39,7 @@ export function usage(sets: SetEntry[], sessions: Map<string, Session>): Map<str
 const fold = (s: string) => s.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
 
 /** Number of active filters other than the search text. */
-export const filterCount = (f: LibraryFilter) => f.muscles.length + (f.equipment ? 1 : 0) + (f.pattern ? 1 : 0) + (f.recent ? 1 : 0) + (f.favourite ? 1 : 0) + (f.mine ? 1 : 0);
+export const filterCount = (f: LibraryFilter) => f.muscles.length + (f.equipment ? 1 : 0) + (f.pattern ? 1 : 0) + (f.recent ? 1 : 0) + (f.favourite ? 1 : 0) + (f.mine ? 1 : 0) + (f.gym ? 1 : 0);
 
 /**
  * Exercises matching every search word (in the name, equipment, pattern or muscles) and
@@ -49,6 +57,7 @@ export function filterExercises(list: Exercise[], f: LibraryFilter, use: Map<str
     if (f.pattern && e.pattern !== f.pattern) return false;
     if (f.favourite && !e.favourite) return false;
     if (f.mine && !e.custom) return false;
+    if (f.gym && !atGym(e, f.gym)) return false;
     if (f.recent && !((use.get(e.id)?.last ?? '') >= since)) return false;
     return true;
   }).sort((a, b) => {

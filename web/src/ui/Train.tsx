@@ -122,6 +122,9 @@ function SessionScreen({ session }: { session: Session }) {
       }}>Finish</button>}
     >
       <p className="muted small session-meta">{elapsed} · {doneCount} of {sets.length} sets done</p>
+      {data.gyms.length > 0 && <label className="field compact"><span>Gym</span>
+        <select value={session.gymId ?? ''} onChange={(e) => updateSession(session.id, { gymId: e.target.value || null })}>
+          <option value="">Not set</option>{data.gyms.map((g) => <option key={g.id} value={g.id}>{g.name}</option>)}</select></label>}
       <CheckInBefore session={session} muscles={[...new Set(exerciseIds.flatMap((id) => exerciseMap(data).get(id)?.primary ?? []))]} />
       {exerciseIds.length === 0 && <Empty title="Add your first exercise" />}
       {exerciseIds.map((id) => (

@@ -4,10 +4,11 @@ import { bodyweightTrend, weeklyRate } from '../core/metrics';
 import { mergeWeighins } from '../health/core';
 import { cycleInfo } from '../core/cycle';
 import { addCycleStart, addWeighIn, deleteCycleStart, deleteWeighIn, useData } from '../store';
-import { Empty, fmtDate, fmtKg, Icon, LineChart, Num, Page, Segmented } from './kit';
+import { Empty, fmtDate, fmtKg, Icon, LineChart, Num, Page, Segmented, useNav } from './kit';
 
 export function BodyTab() {
   const data = useData();
+  const nav = useNav();
   const [kg, setKg] = useState('');
   const [range, setRange] = useState<'90' | '365' | 'all'>('90');
   // Logged, imported and Health Connect weigh-ins, with duplicates of one reading removed.
@@ -45,6 +46,10 @@ export function BodyTab() {
             filters out day-to-day water and food swings.</p>
         </section>
       )}
+      <button className="row nav-row" onClick={() => nav.push({ kind: 'gyms' })}>
+        <span className="row-main"><span>Gyms</span><span className="muted small">{data.gyms.length ? `${data.gyms.length} saved, ${data.gyms.find((g) => g.id === data.settings.gymId)?.name ?? 'none current'}` : 'Where you train and its equipment'}</span></span>
+        <Icon name="chevron" size={18} />
+      </button>
       {data.settings.cycleEnabled && <Cycle />}
       {points.length === 0 && <Empty title="No weigh-ins yet">Weigh in on most mornings, same conditions, for a clean trend.</Empty>}
       <ul className="list">

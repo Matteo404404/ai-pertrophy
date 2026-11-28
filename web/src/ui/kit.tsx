@@ -36,7 +36,11 @@ export type Screen =
   | { kind: 'breakdown'; id: string }
   | { kind: 'muscle'; id: Muscle }
   | { kind: 'day'; date: string }
-  | { kind: 'food'; date: string };
+  | { kind: 'food'; date: string }
+  | { kind: 'gyms' }
+  | { kind: 'weight' }
+  | { kind: 'sleep' }
+  | { kind: 'measurements' };
 
 export type TabId = 'home' | 'train' | 'progress' | 'food' | 'recovery' | 'body';
 export const NavContext = createContext<{ push: (s: Screen) => void; pop: () => void; tab: (t: TabId) => void }>({ push: () => {}, pop: () => {}, tab: () => {} });

@@ -128,6 +128,7 @@ export function ExercisePicker({ onPick }: { onPick: (e: Exercise) => void }) {
   const list = useMemo(() => filterExercises(all, f, use, today()), [all, f, use]);
   const equipment = useMemo(() => [...new Set(all.map((e) => e.equipment).filter((x): x is string => !!x))].sort(), [all]);
   const patterns = useMemo(() => (Object.keys(PATTERNS) as Pattern[]).filter((p) => all.some((e) => e.pattern === p)), [all]);
+  const myGym = data.gyms.find((g) => g.id === data.settings.gymId) ?? null;
   const n = filterCount(f);
   const toggle = (k: 'recent' | 'favourite' | 'mine') => setF({ ...f, [k]: !f[k] });
   const shade: Partial<Record<Muscle, number>> = Object.fromEntries(f.muscles.map((m) => [m, 1]));
@@ -143,6 +144,7 @@ export function ExercisePicker({ onPick }: { onPick: (e: Exercise) => void }) {
         <button type="button" className={f.recent ? 'chip on' : 'chip'} aria-pressed={f.recent} onClick={() => toggle('recent')}>Recent</button>
         <button type="button" className={f.favourite ? 'chip on' : 'chip'} aria-pressed={f.favourite} onClick={() => toggle('favourite')}>Favourites</button>
         <button type="button" className={f.mine ? 'chip on' : 'chip'} aria-pressed={f.mine} onClick={() => toggle('mine')}>Mine</button>
+        {myGym && <button type="button" className={f.gym ? 'chip on' : 'chip'} aria-pressed={!!f.gym} onClick={() => setF({ ...f, gym: f.gym ? null : myGym })}>At {myGym.name}</button>}
         {f.muscles.map((m) => <button key={m} type="button" className="chip on" onClick={() => setF({ ...f, muscles: f.muscles.filter((x) => x !== m) })}>{MUSCLE_LABEL[m]} ×</button>)}
       </div>
       {open && (

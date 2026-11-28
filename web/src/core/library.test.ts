@@ -14,6 +14,16 @@ const set = (sessionId: string, exerciseId: string, done = true): SetEntry => ({
 const U = usage([set('a', 'push'), set('b', 'bench'), set('b', 'bench'), set('b', 'bench'), set('a', 'curl', false)], S);
 const ids = (f: Partial<typeof NO_FILTER>) => filterExercises(L, { ...NO_FILTER, ...f }, U, '2026-11-28').map((e) => e.id);
 
+describe('gym filter', () => {
+  const home = { id: 'g', name: 'Home', equipment: ['Dumbbell'] };
+  it('keeps exercises whose equipment the gym has, bodyweight ones and listed ones', () => {
+    const list = [...L, { id: 'pu', name: 'Push-up', equipment: 'Bodyweight', primary: ['chest' as const], secondary: [] }, { id: 'free', name: 'Unknown kit', primary: [], secondary: [] }];
+    expect(filterExercises(list, { ...NO_FILTER, gym: home }, new Map(), '2026-11-28').map((e) => e.id).sort()).toEqual(['curl', 'free', 'pu']);
+    expect(filterExercises(list, { ...NO_FILTER, gym: { ...home, exerciseIds: ['bench'] } }, new Map(), '2026-11-28').map((e) => e.id)).toContain('bench');
+    expect(filterCount({ ...NO_FILTER, gym: home })).toBe(1);
+  });
+});
+
 describe('usage', () => {
   it('counts finished sets and the last date', () => {
     expect(U.get('bench')).toEqual({ count: 3, last: '2026-09-01' });

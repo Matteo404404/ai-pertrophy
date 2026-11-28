@@ -5,7 +5,7 @@ import { nextStamp } from './core/devicesync';
 import { COVERAGE_VERSION } from './health/sync';
 import { today } from './core/dates';
 import library from './data/exercises.json';
-import { emptyData, LIST_KEYS, type CardioEntry, type DayMeal, type Experiment, type MealPlan, type Phase, type Limitation, type Program, type Synced, type AppData, type Exercise, type FoodEntry, type Session, type SetEntry, type Settings, type Template, type WeighIn, type HealthRecord, type UserFood } from './core/types';
+import { emptyData, LIST_KEYS, type CardioEntry, type DayMeal, type Experiment, type Gym, type Measurement, type MealPlan, type Phase, type Limitation, type Program, type Synced, type AppData, type Exercise, type FoodEntry, type Session, type SetEntry, type Settings, type Template, type WeighIn, type HealthRecord, type UserFood } from './core/types';
 import { commit, loadAll, type Change, type StoreName } from './db';
 
 const LIBRARY = library as Exercise[];
@@ -286,6 +286,25 @@ export function templateFromSession(sessionId: string, name: string): Template {
 
 export function saveExercise(e: Exercise) {
   write({ exercises: [{ ...e, custom: true, deleted: false }] });
+}
+
+// --- Gyms and body measurements ---
+
+export function saveGym(g: Gym) {
+  write({ gyms: [{ ...g, deleted: false }] });
+}
+
+/** Deleting a gym clears it from settings; sessions keep the id and show no gym. */
+export function deleteGym(id: string) {
+  write({ gyms: tomb(data.gyms.filter((x) => x.id === id)) }, data.settings.gymId === id ? { ...data.settings, gymId: null } : undefined);
+}
+
+export function saveMeasurement(m: Measurement) {
+  write({ measurements: [{ ...m, deleted: false }] });
+}
+
+export function deleteMeasurement(id: string) {
+  write({ measurements: tomb(data.measurements.filter((x) => x.id === id)) });
 }
 
 // --- Body and food ---
