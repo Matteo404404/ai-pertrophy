@@ -8,6 +8,7 @@ import { exerciseMap, sessionMap, useData } from '../store';
 import { BodyView } from './BodyMap';
 import { CalendarHeat, TimeChart } from './charts';
 import { ExerciseForm } from './ExercisePicker';
+import { RecordsCard } from './Records';
 import { Empty, fmt1, fmtDate, fmtKg, Num, Page, Segmented, Sheet, useNav } from './kit';
 
 const BACK: Muscle[] = ['lats', 'upper_back', 'rear_delts', 'triceps', 'hamstrings', 'glutes', 'calves', 'lower_back'];
@@ -74,6 +75,7 @@ function Overview({ id, rows, series }: { id: string; rows: Rows; series: Series
         <div><span className="num-inline big">{rows.length}</span><span className="muted tiny">sessions</span></div>
         <div><span className="num-inline big">{rows.length ? fmtDate(rows[rows.length - 1].date, { day: 'numeric', month: 'short' }) : '–'}</span><span className="muted tiny">last trained</span></div>
       </div>
+      {rows.length > 0 && <section className="card"><h2>Records</h2><RecordsCard exerciseId={id} /></section>}
       {recs.length > 0 && (
         <section className="card">
           <h2>Rep records</h2>
