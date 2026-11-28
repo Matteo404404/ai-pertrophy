@@ -3,6 +3,7 @@ import { useData, useReady } from './store';
 import { BodyTab } from './ui/Body';
 import { FoodTab } from './ui/Food';
 import { GymsPage } from './ui/Gyms';
+import { WeightPage } from './ui/Weight';
 import { HomeTab } from './ui/Home';
 import { HistoryTab, SessionDetail } from './ui/History';
 import { Icon, leaveGuard, NavContext, type Screen } from './ui/kit';
@@ -74,6 +75,7 @@ function ScreenView({ screen }: { screen: Screen }) {
     case 'day': return <DayPage date={screen.date} />;
     case 'food': return <FoodTab initialDate={screen.date} back />;
     case 'gyms': return <GymsPage />;
+    case 'weight': return <WeightPage />;
   }
 }
 
