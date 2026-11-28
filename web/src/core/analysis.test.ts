@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { addDays } from './dates';
-import { plateau } from './analysis';
+import { plateau, volumeResponse } from './analysis';
+import type { Exercise, Session, SetEntry } from './types';
 import { linearFit, t975, welch } from './stats';
 
 const series = (vals: number[], every = 4) => vals.map((value, i) => ({ date: addDays('2026-09-01', i * every), value }));
@@ -32,5 +33,37 @@ describe('plateau', () => {
   it('calls it flat only with the full window and an interval across zero', () => {
     expect(plateau(series([100, 101, 99.5, 100.5, 100, 99.8, 100.7, 100.1])).status).toBe('flat');
     expect(plateau(series([100, 101, 99.5, 100.5, 100, 99.8], 5)).status).toBe('unclear');
+  });
+});
+
+describe('volume response', () => {
+  const exercises = new Map<string, Exercise>([
+    ['press', { id: 'press', name: 'Press', primary: ['chest'], secondary: [] }],
+    ['fly', { id: 'fly', name: 'Fly', primary: ['chest'], secondary: [] }],
+  ]);
+  function history(weeks: number) {
+    const sessions = new Map<string, Session>(); const sets: SetEntry[] = [];
+    for (let w = 0; w < weeks; w++) {
+      const date = addDays('2026-01-05', w * 7); // Mondays
+      sessions.set('s' + w, { id: 's' + w, date, startedAt: 0 });
+      const n = 4 + (w % 3) * 4; // 4, 8, 12 sets in turn
+      for (let i = 0; i < n; i++) sets.push({ id: `${w}-${i}`, sessionId: 's' + w, exerciseId: 'press', order: i, weight: 100 + w, reps: 5, rir: 1, done: true });
+    }
+    return { sessions, sets };
+  }
+  it('shows nothing below 12 paired weeks', () => {
+    const { sessions, sets } = history(10);
+    expect(volumeResponse(sets, sessions, exercises, 'chest')).toMatchObject({ ok: false, weeks: 9, lifts: ['Press'] });
+  });
+  it('groups weeks by set count with the following week\'s e1RM change', () => {
+    const { sessions, sets } = history(16);
+    const r = volumeResponse(sets, sessions, exercises, 'chest');
+    expect(r.ok).toBe(true);
+    if (r.ok) {
+      expect(r.weeks).toBe(15);
+      expect(r.bins.map((b) => [b.minSets, b.maxSets])).toEqual([[4, 4], [8, 8], [12, 12]]);
+      expect(r.bins.reduce((a, b) => a + b.weeks, 0)).toBe(15);
+      expect(r.bins[0].meanChange).toBeGreaterThan(0.8); // +1 kg on ~110 kg each week
+    }
   });
 });

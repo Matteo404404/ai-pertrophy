@@ -1,5 +1,6 @@
-import { useMemo } from 'react';
-import { plateau, PLATEAU } from '../core/analysis';
+import { useMemo, useState } from 'react';
+import { plateau, PLATEAU, RESPONSE, volumeResponse } from '../core/analysis';
+import { MUSCLE_LABEL, MUSCLES, type Muscle } from '../core/types';
 import { e1rmSeries } from '../core/metrics';
 import { exerciseMap, sessionMap, useData } from '../store';
 import { fmt1, fmtDate, useNav } from './kit';
@@ -11,6 +12,7 @@ export function Insights() {
     <>
       <p className="muted small">These describe your own data. They show patterns, not causes, and stay empty until there is enough data.</p>
       <Plateaus />
+      <VolumeResponseCard />
     </>
   );
 }
@@ -46,6 +48,31 @@ function Plateaus() {
           ))}
         </ul>
       )}
+    </section>
+  );
+}
+
+function VolumeResponseCard() {
+  const data = useData();
+  const [muscle, setMuscle] = useState<Muscle>('chest');
+  const r = useMemo(() => volumeResponse(data.sets, sessionMap(data), exerciseMap(data), muscle), [data, muscle]);
+  return (
+    <section className="card">
+      <h2>Weekly sets and what followed</h2>
+      <label className="field compact"><span>Muscle</span>
+        <select value={muscle} onChange={(e) => setMuscle(e.target.value as Muscle)}>{MUSCLES.map((m) => <option key={m} value={m}>{MUSCLE_LABEL[m]}</option>)}</select></label>
+      {!r.ok ? <p className="muted small">{r.lifts.length ? `${r.weeks} of ${RESPONSE.minWeeks} weeks needed so far.` : 'No lift with this muscle as primary has e1RM data yet.'}</p> : (
+        <ul className="list">
+          {r.bins.map((b, i) => (
+            <li key={i} className="row"><span className="row-main"><span>{fmt1(b.minSets)}{b.maxSets !== b.minSets ? `–${fmt1(b.maxSets)}` : ''} sets a week</span>
+              <span className="muted tiny">{b.weeks} weeks</span></span>
+              <span className="num-inline">{b.meanChange >= 0 ? '+' : ''}{fmt1(b.meanChange)}%</span></li>
+          ))}
+        </ul>
+      )}
+      <p className="muted tiny">Hard sets per week for this muscle, next to the mean change in weekly best e1RM of its main lifts{r.lifts.length ? ` (${r.lifts.join(', ')})` : ''}
+        {' '}from that week to the next. {r.ok ? `Based on ${r.weeks} weeks.` : ''} A description of your history, not a cause: sleep, food and other
+        training changed too. Needs {RESPONSE.minWeeks} weeks with a lift trained in two weeks in a row.</p>
     </section>
   );
 }

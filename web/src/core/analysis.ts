@@ -1,6 +1,7 @@
-import { daysBetween } from './dates';
-import type { E1rmPoint } from './metrics';
-import { linearFit } from './stats';
+import { addDays, daysBetween, weekStart } from './dates';
+import { e1rm, isHardSet, type E1rmPoint } from './metrics';
+import { linearFit, mean } from './stats';
+import type { Exercise, Muscle, Session, SetEntry } from './types';
 
 export const PLATEAU = { window: 8, minSessions: 6, minDays: 21 };
 
@@ -24,4 +25,51 @@ export function plateau(series: E1rmPoint[]): Trend {
   const fit = linearFit(xs, pts.map((p) => p.value));
   const status = fit.low > 0 ? 'rising' : fit.high < 0 ? 'falling' : n >= PLATEAU.window ? 'flat' : 'unclear';
   return { status, n, perWeek: fit.slope, low: fit.low, high: fit.high, from: pts[0].date, to: pts[n - 1].date };
+}
+
+export const RESPONSE = { minWeeks: 12 };
+
+export type VolumeResponse =
+  | { ok: false; weeks: number; lifts: string[] }
+  | { ok: true; weeks: number; lifts: string[]; bins: { minSets: number; maxSets: number; meanChange: number; weeks: number }[] };
+
+/**
+ * Weekly hard sets for a muscle next to how its main lifts moved the following week.
+ * Main lifts: the two exercises with that muscle as primary that were trained in the
+ * most weeks. For each week with sets, the change is the mean % change in weekly best
+ * e1RM from that week to the next, over main lifts trained in both weeks. Weeks are
+ * split into three groups by set count. Needs 12 such weeks. A description of your
+ * history, not a dose-response estimate: other things changed between weeks too.
+ */
+export function volumeResponse(sets: SetEntry[], sessions: Map<string, Session>, exercises: Map<string, Exercise>, muscle: Muscle): VolumeResponse {
+  const weekOf = (s: SetEntry) => { const d = sessions.get(s.sessionId)?.date; return d ? weekStart(d) : null; };
+  const setsPerWeek = new Map<string, number>();
+  const best = new Map<string, Map<string, number>>(); // exercise -> week -> best e1RM
+  for (const s of sets) {
+    const w = weekOf(s), ex = exercises.get(s.exerciseId);
+    if (!w || !ex || !isHardSet(s)) continue;
+    const credit = ex.primary.includes(muscle) ? 1 : ex.secondary.includes(muscle) ? 0.5 : 0;
+    if (credit) setsPerWeek.set(w, (setsPerWeek.get(w) ?? 0) + credit);
+    const v = e1rm(s.weight, s.reps, s.rir);
+    if (ex.primary.includes(muscle) && v != null) {
+      const m = best.get(ex.id) ?? new Map<string, number>();
+      m.set(w, Math.max(m.get(w) ?? 0, v));
+      best.set(ex.id, m);
+    }
+  }
+  const lifts = [...best].sort((a, b) => b[1].size - a[1].size).slice(0, 2).map(([id]) => id);
+  const pairs: { sets: number; change: number }[] = [];
+  for (const [w, n] of setsPerWeek) {
+    const next = addDays(w, 7);
+    const changes = lifts.map((id) => best.get(id)!).filter((m) => m.has(w) && m.has(next))
+      .map((m) => ((m.get(next)! - m.get(w)!) / m.get(w)!) * 100);
+    if (changes.length) pairs.push({ sets: n, change: mean(changes) });
+  }
+  const names = lifts.map((id) => exercises.get(id)?.name ?? id);
+  if (pairs.length < RESPONSE.minWeeks) return { ok: false, weeks: pairs.length, lifts: names };
+  pairs.sort((a, b) => a.sets - b.sets);
+  const bins = [0, 1, 2].map((i) => pairs.slice(Math.round((i * pairs.length) / 3), Math.round(((i + 1) * pairs.length) / 3)))
+    .filter((g) => g.length)
+    .map((g) => ({ minSets: g[0].sets, maxSets: g[g.length - 1].sets, meanChange: mean(g.map((p) => p.change)), weeks: g.length }));
+  return { ok: true, weeks: pairs.length, lifts: names, bins };
 }
