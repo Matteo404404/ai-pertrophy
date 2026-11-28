@@ -69,6 +69,7 @@ const checks = {
   cardio: (r: Obj) =>
     str(r.id) && isDate(r.date) && num(r.minutes) && (r.minutes as number) > 0 && str(r.type) && optNum(r.start) &&
     optNum(r.distanceKm) && optNum(r.kcal) && optStr(r.note),
+  water: (r: Obj) => str(r.id) && isDate(r.date) && num(r.ml) && (r.ml as number) > 0 && (r.ml as number) <= 5000,
 } satisfies Record<ListKey, (r: Obj) => boolean>;
 
 export type ParseResult = { ok: true; data: AppData; counts: Record<string, number> } | { ok: false; error: string };

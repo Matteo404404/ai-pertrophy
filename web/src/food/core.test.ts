@@ -6,6 +6,7 @@ import {
   parseFoodTable, recipePer100, scale, searchFoods, targets, type Food,
 } from './core';
 import { parseOffProduct } from './off';
+import { waterOn } from './water';
 
 const food = (key: string, name: string, alt: string[] = [], kcal = 100): Food => ({
   key, source: 'test', sourceId: key, name, alt, per100: { kcal, protein: 10, fibre: null }, portions: [],
@@ -91,6 +92,13 @@ describe('energy', () => {
       expect(r.tdee).toBeGreaterThan(2700);
       expect(r.tdee).toBeLessThan(2850);
     }
+  });
+});
+
+describe('water', () => {
+  it('sums a day and skips deleted entries', () => {
+    expect(waterOn([{ id: 'a', date: '2026-11-28', ml: 250 }, { id: 'b', date: '2026-11-28', ml: 500 },
+      { id: 'c', date: '2026-11-28', ml: 250, deleted: true }, { id: 'd', date: '2026-11-27', ml: 330 }], '2026-11-28')).toBe(750);
   });
 });
 

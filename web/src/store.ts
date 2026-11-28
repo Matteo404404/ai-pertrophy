@@ -185,6 +185,16 @@ export function deleteProgram(id: string) {
   write({ programs: tomb(data.programs.filter((x) => x.id === id)) });
 }
 
+// --- Water ---
+
+export function addWater(ml: number, date: string) {
+  write({ water: [{ id: uid(), date, ml }] });
+}
+
+export function deleteWater(id: string) {
+  write({ water: tomb(data.water.filter((x) => x.id === id)) });
+}
+
 // --- Cardio ---
 
 export function saveCardio(c: CardioEntry) {

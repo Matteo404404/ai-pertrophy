@@ -223,8 +223,14 @@ export interface CardioEntry extends Synced {
   note?: string | null;
 }
 
+/** Water drunk, one entry per glass or bottle. */
+export interface WaterEntry extends Synced {
+  date: string;
+  ml: number;
+}
+
 /** Every list stored on the device; each is an IndexedDB store and a section of a backup. */
-export const LIST_KEYS = ['exercises', 'sessions', 'sets', 'templates', 'weighins', 'food', 'foods', 'health', 'programs', 'limitations', 'cardio'] as const;
+export const LIST_KEYS = ['exercises', 'sessions', 'sets', 'templates', 'weighins', 'food', 'foods', 'health', 'programs', 'limitations', 'cardio', 'water'] as const;
 export type ListKey = (typeof LIST_KEYS)[number];
 
 export interface AppData {
@@ -239,6 +245,7 @@ export interface AppData {
   programs: Program[];
   limitations: Limitation[];
   cardio: CardioEntry[];
+  water: WaterEntry[];
   settings: Settings;
 }
 

@@ -9,7 +9,8 @@ import {
   type Food, type NutrientKey, type Per100,
 } from '../food/core';
 import { mergeWeighins } from '../health/core';
-import { addFood, deleteFood, saveSettings, saveUserFood, uid, useData } from '../store';
+import { waterOn } from '../food/water';
+import { addFood, addWater, deleteFood, deleteWater, saveSettings, saveUserFood, uid, useData } from '../store';
 import { fmt1, fmtDate, Icon, Num, Page, Segmented, Sheet } from './kit';
 
 const MEALS: [Meal, string][] = [['breakfast', 'Breakfast'], ['lunch', 'Lunch'], ['dinner', 'Dinner'], ['snack', 'Snacks']];
@@ -71,6 +72,7 @@ export function FoodTab() {
           </section>
         );
       })}
+      <Water date={date} />
       {entries.length > 0 && <Micros totals={totals} />}
       <p className="muted tiny">Food data: USDA FoodData Central (public domain); packaged products from Open Food Facts (ODbL).
         {hasNevo ? ' Based on data from NEVO online version 2025/9.0, RIVM, Bilthoven and other data sources.' : ''}</p>
@@ -386,3 +388,18 @@ function RecipeForm({ onSaved }: { onSaved: (f: Food) => void }) {
   );
 }
 
+
+function Water({ date }: { date: string }) {
+  const data = useData();
+  const total = waterOn(data.water, date);
+  const last = data.water.filter((w) => w.date === date).at(-1);
+  return (
+    <section className="card">
+      <div className="section-head tight"><h2>Water</h2><span className="num-inline">{(total / 1000).toLocaleString(undefined, { maximumFractionDigits: 2 })} L</span></div>
+      <div className="button-row">
+        {[250, 500].map((ml) => <button key={ml} className="btn small" onClick={() => addWater(ml, date)}>+{ml} ml</button>)}
+        {last && <button className="btn small ghost" onClick={() => deleteWater(last.id)}>Undo</button>}
+      </div>
+    </section>
+  );
+}
