@@ -22,6 +22,7 @@ A newer, phone-first app lives in `web/`. It is local-first: all data stays on t
 - Train: set-by-set logging (kg, reps, reps in reserve), a rest timer, templates, an exercise library (the 76 seeded exercises with primary and secondary muscles, plus your own).
 - History, rep records and estimated 1RM per exercise (Epley on reps + RIR, sets of 12 or fewer reps to failure). For bodyweight exercises (pull-ups, dips) the logged load includes bodyweight, and the app says so next to the number.
 - Weekly hard sets per muscle (1 for a primary muscle, 0.5 for a secondary one).
+- A 3D body (three.js, muscles from Z-Anatomy, CC BY-SA 4.0): drag to turn, pinch to zoom, double-tap to reset, tap a muscle to select it. It loads only on screens that show it.
 - Body: weigh-ins with an exponentially smoothed trend. Weigh-ins logged here, imported from Tracked and read from Health Connect are merged, and one reading is not counted twice.
 - Recovery (Android): sleep with stages, resting heart rate and HRV (RMSSD) against your own 28-day baseline, steps per day and recorded activity, read from Health Connect. Data from a Fitbit arrives through Health Connect. In a browser this view only shows data imported from a phone backup.
 - Food: offline search of a bundled USDA table (FoodData Central, public domain) plus your own foods, recipes and imported NEVO foods; search ignores accents and case and matches every name a food has. Log by grams or portion, with daily energy, protein, carbohydrate, fat, fibre and micronutrients where the source has them. Barcodes: type the number, scan with the camera (ZXing on Android, no Google Play services; BarcodeDetector in browsers that have it), and look the product up on Open Food Facts once; it is then cached on the device.
@@ -84,6 +85,16 @@ python web/scripts/import_nevo.py NEVO2025_v9.0.csv -o nevo-foods.json   # CSV o
 ```
 
 Then import `nevo-foods.json` in Settings. It stays on your devices; it is not part of this repository.
+
+### Body model
+
+`web/public/body.bin` (about 0.9 MB, 104,000 triangles) is built from the Z-Anatomy muscular system; licences and what was changed are in [docs/ASSETS.md](docs/ASSETS.md). To rebuild it:
+
+```bash
+cd web
+curl -L -o scripts/.cache/MuscularSystem100.fbx https://raw.githubusercontent.com/LluisV/Z-Anatomy/4ef7d59f4a2cc002f65ebd2bbb395ae4df3a5faf/Resources/Models/FBX/MuscularSystem100.fbx
+node scripts/build_body.mjs
+```
 
 ## Desktop app: install
 
@@ -151,8 +162,9 @@ research_lab/        training-only code: synthetic data generator, dataset, trai
 data/questions.json  assessment questions
 tests/               pytest suite (also covers web/scripts)
 web/                 web and Android app (React, Vite, Capacitor)
-web/scripts/         exercise export, food table builder, Tracked and NEVO importers, icon generator
+web/scripts/         exercise export, food table builder, body model builder, Tracked and NEVO importers, icon generator
 docs/FOOD_SOURCES.md licences and terms of every food source
+docs/ASSETS.md       licences of third-party assets and libraries (3D model, three.js)
 ```
 
 ## Limits

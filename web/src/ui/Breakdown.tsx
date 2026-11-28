@@ -1,13 +1,15 @@
 import { parseRange } from '../core/progression';
 import { breakdown, itemLabels } from '../core/template';
-import { MUSCLE_LABEL, MUSCLES } from '../core/types';
+import { MUSCLES, type Muscle } from '../core/types';
 import { isDate, today } from '../core/dates';
 import { exerciseMap, scheduleTemplate, useData } from '../store';
-import { BodyMap } from './BodyMap';
+import { useState } from 'react';
+import { BodyView, shadeOf } from './BodyMap';
 import { Empty, fmt1, Page } from './kit';
 
 export function TemplateBreakdown({ id }: { id: string }) {
   const data = useData();
+  const [sel, setSel] = useState<Muscle | null>(null);
   const t = data.templates.find((x) => x.id === id);
   if (!t) return <Page title="Template" back><Empty title="This template no longer exists." /></Page>;
   const exs = exerciseMap(data);
@@ -29,8 +31,8 @@ export function TemplateBreakdown({ id }: { id: string }) {
       </div>
       <section className="card">
         <h2>Muscles</h2>
-        <BodyMap values={b.muscles} />
-        <p className="muted small">{MUSCLES.filter((m) => b.muscles[m]).map((m) => `${MUSCLE_LABEL[m]} ${fmt1(b.muscles[m]!)}`).join(' · ')}</p>
+        <BodyView shade={shadeOf(b.muscles, Math.max(...MUSCLES.map((m) => b.muscles[m] ?? 0)))} selected={sel} onSelect={setSel} height={380}
+          legend={MUSCLES.filter((m) => b.muscles[m]).sort((x, y) => b.muscles[y]! - b.muscles[x]!).map((m) => ({ m, text: fmt1(b.muscles[m]!) }))} />
         <p className="muted tiny">Sets per session: 1 for a primary muscle, 0.5 for a secondary one, as in the volume view.</p>
       </section>
       <section className="card">

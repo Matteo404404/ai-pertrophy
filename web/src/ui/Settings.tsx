@@ -84,6 +84,16 @@ export function SettingsPage() {
           {' '}12 or fewer reps to failure. Weekly volume counts hard sets, 1 per primary muscle and 0.5 per secondary
           muscle. Bodyweight trend is an exponentially smoothed average. These are estimates, not medical advice.</p>
       </section>
+      <section className="card stack">
+        <h2>About</h2>
+        <p className="muted small">ai-pertrophy is free software under the GNU General Public License v3.0.</p>
+        <ul className="muted tiny credits">
+          <li>3D body: muscles from Z-Anatomy (github.com/LluisV/Z-Anatomy), CC BY-SA 4.0, built on BodyParts3D, © The Database
+            Center for Life Science, CC BY 4.0. Simplified and grouped for this app; the modified model is shared under CC BY-SA 4.0.</li>
+          <li>three.js, MIT licence.</li>
+          <li>Food data: USDA FoodData Central (public domain); Open Food Facts (ODbL) for barcode lookups.</li>
+        </ul>
+      </section>
     </Page>
   );
 }

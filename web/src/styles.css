@@ -17,6 +17,9 @@
   --accent-ink: #1b1306;
   --accent-soft: rgb(240 166 58 / 0.14);
   --danger: #ef6a5b;
+  --cool: #5b8def;
+  --body-base: #565a63;
+  --body-rest: #3a3d44;
   color-scheme: dark;
 }
 [data-theme='light'] {
@@ -31,6 +34,9 @@
   --accent-ink: #ffffff;
   --accent-soft: rgb(185 101 10 / 0.12);
   --danger: #c2412f;
+  --cool: #2f64c8;
+  --body-base: #c9c5bd;
+  --body-rest: #e2dfd8;
   color-scheme: light;
 }
 
@@ -306,11 +312,6 @@ textarea.note:focus { outline: none; border-color: var(--accent); }
 .pairs-row { display: grid; grid-template-columns: 1.3fr 1fr 1fr 0.8fr 0.8fr; gap: 6px; padding: 6px 0; border-bottom: 1px solid var(--line); font-variant-numeric: tabular-nums; }
 
 /* Body map and template breakdown */
-.bodymap { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-.bodymap figure { margin: 0; text-align: center; }
-.bodymap-fig { width: 100%; max-height: 260px; }
-.bm-base { fill: var(--surface-2); }
-.bm-muscle { fill: var(--accent); stroke: var(--line); stroke-width: 0.6; }
 .stat-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
 .stat-row > div { display: flex; flex-direction: column; gap: 2px; }
 .num-inline.big { font-size: 22px; }
@@ -338,3 +339,21 @@ textarea.note:focus { outline: none; border-color: var(--accent); }
 .macro-bar .bar-track { position: relative; }
 .mini-bars { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; height: 56px; align-items: end; }
 .mini-bars span { background: var(--accent); border-radius: 3px 3px 1px 1px; min-height: 2px; }
+
+/* 3D body */
+.bodyview { display: flex; flex-direction: column; gap: 10px; }
+.body3d { position: relative; border-radius: 14px; overflow: hidden; touch-action: none;
+  background: radial-gradient(120% 80% at 50% 30%, color-mix(in srgb, var(--accent) 7%, var(--surface-2)) 0%, var(--surface) 70%); }
+.body3d-canvas { display: block; width: 100%; height: 100%; }
+.body3d-wait { position: absolute; inset: 18% 34%; border-radius: 40% 40% 30% 30%; background: var(--surface-2); animation: pulse 1.4s ease-in-out infinite alternate; }
+@keyframes pulse { from { opacity: 0.35; } to { opacity: 0.7; } }
+.body3d-fail { position: absolute; inset: auto 16px 16px; }
+.body3d-tools { position: absolute; top: 10px; right: 10px; display: flex; flex-direction: column; gap: 6px; }
+.body3d-tools .chip { min-height: 32px; padding: 0 10px; font-size: 13px; background: color-mix(in srgb, var(--surface) 82%, transparent); backdrop-filter: blur(6px); }
+.body3d-label { position: absolute; left: 12px; bottom: 12px; padding: 6px 10px; border-radius: 10px; font-size: 14px; font-weight: 600;
+  background: color-mix(in srgb, var(--surface) 86%, transparent); backdrop-filter: blur(6px); pointer-events: none; }
+.body-scale { display: grid; grid-template-columns: auto 1fr auto; gap: 8px; align-items: center; }
+.body-scale-bar { height: 8px; border-radius: 4px; background: linear-gradient(90deg, var(--body-base), color-mix(in srgb, var(--accent) 55%, var(--body-base)), var(--accent)); }
+.body-scale.diverging .body-scale-bar { background: linear-gradient(90deg, var(--cool), var(--body-base), var(--accent)); }
+.body-legend .chip { display: inline-flex; gap: 6px; align-items: center; }
+.credits { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 6px; }
