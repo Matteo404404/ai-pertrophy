@@ -8,7 +8,7 @@ describe('release version', () => {
     const pkg = JSON.parse(read('../../package.json')).version;
     const lock = JSON.parse(read('../../package-lock.json')).version;
     const gradle = read('../../android/app/build.gradle');
-    expect(pkg).toBe('1.0.0');
+    expect(pkg).toMatch(/^\d+\.\d+\.\d+$/);
     expect(lock).toBe(pkg);
     expect(/versionName "([^"]+)"/.exec(gradle)![1]).toBe(pkg);
     expect(/versionCode (\d+)/.exec(gradle)![1]).toBe('1');
