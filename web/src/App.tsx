@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { useData, useReady } from './store';
 import { BodyTab } from './ui/Body';
 import { FoodTab } from './ui/Food';
+import { HomeTab } from './ui/Home';
 import { HistoryTab, SessionDetail } from './ui/History';
 import { Icon, NavContext, type Screen } from './ui/kit';
 import { ExerciseDetail, LibraryPage, ProgressTab } from './ui/Progress';
@@ -16,7 +17,7 @@ import { SettingsPage } from './ui/Settings';
 import { TemplateEditor, TrainTab } from './ui/Train';
 
 const TABS = [
-  ['train', 'Train'], ['progress', 'Progress'], ['food', 'Food'], ['recovery', 'Recovery'], ['body', 'Body'],
+  ['home', 'Home'], ['train', 'Train'], ['progress', 'Progress'], ['food', 'Food'], ['recovery', 'Recovery'], ['body', 'Body'],
 ] as const;
 type Tab = (typeof TABS)[number][0];
 
@@ -53,7 +54,7 @@ function ScreenView({ screen }: { screen: Screen }) {
 
 export default function App() {
   const ready = useReady();
-  const [tab, setTab] = useState<Tab>('train');
+  const [tab, setTab] = useState<Tab>('home');
   const [stack, setStack] = useState<Screen[]>([]);
   useTheme();
   useEffect(() => {
@@ -68,6 +69,7 @@ export default function App() {
         <main className="app">
           {top ? <ScreenView key={stack.length} screen={top} /> : (
             <>
+              {tab === 'home' && <HomeTab />}
               {tab === 'train' && <TrainTab />}
               {tab === 'food' && <FoodTab />}
               {tab === 'progress' && <ProgressTab />}

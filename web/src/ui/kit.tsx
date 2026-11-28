@@ -44,6 +44,7 @@ const PATHS: Record<string, string> = {
   body: 'M5 19h14l-1.5-9h-11zM9.5 10a2.5 2.5 0 0 1 5 0',
   food: 'M7 3v8M5 3v5a2 2 0 0 0 4 0V3M7 11v10M16 21V3c-2 0-3.5 2.5-3.5 6S14 13 16 13',
   recovery: 'M3 12h4l2-5 4 10 2-5h6',
+  home: 'M4 11l8-7 8 7M6 9.5V20h12V9.5',
   back: 'M15 5l-7 7 7 7',
   plus: 'M12 5v14M5 12h14',
   check: 'M5 12.5l4.5 4.5L19 7.5',
