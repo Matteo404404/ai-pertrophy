@@ -1,0 +1,74 @@
+import { useRef, useState } from 'react';
+import { makeBackup, parseBackup } from '../core/backup';
+import { today } from '../core/dates';
+import { getFull, importData, saveSettings, useData } from '../store';
+import { Page, Segmented } from './kit';
+
+export function SettingsPage() {
+  const data = useData();
+  const file = useRef<HTMLInputElement>(null);
+  const [msg, setMsg] = useState('');
+  const s = data.settings;
+
+  function exportAll() {
+    const blob = new Blob([JSON.stringify(makeBackup(getFull()))], { type: 'application/json' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = `ai-pertrophy-backup-${today()}.json`;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  }
+
+  async function importFile(f: File) {
+    let json: unknown;
+    try {
+      json = JSON.parse(await f.text());
+    } catch {
+      return setMsg('That file is not valid JSON.');
+    }
+    const r = parseBackup(json);
+    if (!r.ok) return setMsg(r.error);
+    const summary = Object.entries(r.counts).filter(([, n]) => n).map(([k, n]) => `${n} ${k}`).join(', ');
+    if (!confirm(`Import ${summary || 'nothing'}? A record that already exists is replaced only by a newer copy.`)) return;
+    try {
+      await importData(r.data);
+      setMsg(`Imported ${summary}.`);
+    } catch {
+      setMsg('Import failed while saving. Nothing was lost; try again.');
+    }
+  }
+
+  return (
+    <Page title="Settings" back>
+      <section className="card stack">
+        <h2>Appearance</h2>
+        <Segmented label="Theme" value={s.theme} onChange={(theme) => saveSettings({ theme })}
+          options={[['system', 'System'], ['dark', 'Dark'], ['light', 'Light']]} />
+      </section>
+      <section className="card stack">
+        <h2>Rest timer</h2>
+        <Segmented label="Default rest" value={String(s.restSec)} onChange={(v) => saveSettings({ restSec: Number(v) })}
+          options={[['60', '1:00'], ['90', '1:30'], ['120', '2:00'], ['180', '3:00'], ['240', '4:00']]} />
+      </section>
+      <section className="card stack">
+        <h2>Your data</h2>
+        <p className="muted small">Everything stays in this browser. {data.sessions.length} workouts, {data.sets.length} sets,
+          {' '}{data.weighins.length} weigh-ins, {data.food.length} food entries. Export a backup now and then.</p>
+        <div className="button-row">
+          <button className="btn" onClick={exportAll}>Export backup</button>
+          <button className="btn" onClick={() => file.current?.click()}>Import</button>
+        </div>
+        <input ref={file} type="file" accept="application/json,.json" hidden
+          onChange={(e) => { const f = e.target.files?.[0]; if (f) importFile(f); e.target.value = ''; }} />
+        {msg && <p className="small" role="status">{msg}</p>}
+        <p className="muted tiny">Import also takes a file made by web/scripts/import_tracked.py from a Tracked database.</p>
+      </section>
+      <section className="card stack">
+        <h2>About the numbers</h2>
+        <p className="muted small">Estimated 1RM uses the Epley formula on reps plus reps in reserve, only for sets of
+          {' '}12 or fewer reps to failure. Weekly volume counts hard sets, 1 per primary muscle and 0.5 per secondary
+          muscle. Bodyweight trend is an exponentially smoothed average. These are estimates, not medical advice.</p>
+      </section>
+    </Page>
+  );
+}

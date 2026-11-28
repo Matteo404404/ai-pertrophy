@@ -1,0 +1,82 @@
+import { useEffect, useState } from 'react';
+import { useData, useReady } from './store';
+import { BodyTab } from './ui/Body';
+import { FoodTab } from './ui/Food';
+import { HistoryTab, SessionDetail } from './ui/History';
+import { Icon, NavContext, type Screen } from './ui/kit';
+import { ExerciseDetail, LibraryPage, ProgressTab } from './ui/Progress';
+import { RestBar, RestProvider } from './ui/rest';
+import { SettingsPage } from './ui/Settings';
+import { TemplateEditor, TrainTab } from './ui/Train';
+
+const TABS = [
+  ['train', 'Train'], ['history', 'History'], ['progress', 'Progress'], ['body', 'Body'], ['food', 'Food'],
+] as const;
+type Tab = (typeof TABS)[number][0];
+
+function useTheme() {
+  const { settings } = useData();
+  useEffect(() => {
+    const mq = matchMedia('(prefers-color-scheme: light)');
+    const apply = () => {
+      const theme = settings.theme === 'system' ? (mq.matches ? 'light' : 'dark') : settings.theme;
+      document.documentElement.dataset.theme = theme;
+      document.querySelector('meta[name="theme-color"]')?.setAttribute('content', theme === 'light' ? '#f6f5f2' : '#0e0f11');
+    };
+    apply();
+    mq.addEventListener('change', apply);
+    return () => mq.removeEventListener('change', apply);
+  }, [settings.theme]);
+}
+
+function ScreenView({ screen }: { screen: Screen }) {
+  switch (screen.kind) {
+    case 'exercise': return <ExerciseDetail id={screen.id} />;
+    case 'session': return <SessionDetail id={screen.id} />;
+    case 'template': return <TemplateEditor id={screen.id} />;
+    case 'library': return <LibraryPage />;
+    case 'settings': return <SettingsPage />;
+  }
+}
+
+export default function App() {
+  const ready = useReady();
+  const [tab, setTab] = useState<Tab>('train');
+  const [stack, setStack] = useState<Screen[]>([]);
+  useTheme();
+  useEffect(() => {
+    window.scrollTo(0, 0);
+  }, [tab, stack.length]);
+  const top = stack[stack.length - 1];
+  const nav = { push: (s: Screen) => setStack((st) => [...st, s]), pop: () => setStack((st) => st.slice(0, -1)) };
+  if (!ready) return null;
+  return (
+    <NavContext.Provider value={nav}>
+      <RestProvider>
+        <main className="app">
+          {top ? <ScreenView key={stack.length} screen={top} /> : (
+            <>
+              {tab === 'train' && <TrainTab />}
+              {tab === 'history' && <HistoryTab />}
+              {tab === 'progress' && <ProgressTab />}
+              {tab === 'body' && <BodyTab />}
+              {tab === 'food' && <FoodTab />}
+            </>
+          )}
+        </main>
+        <div className="dock">
+          <RestBar />
+          <nav className="tabs" aria-label="Sections">
+            {TABS.map(([id, label]) => (
+              <button key={id} className={tab === id && !top ? 'tab on' : 'tab'} aria-current={tab === id && !top ? 'page' : undefined}
+                onClick={() => { setTab(id); setStack([]); }}>
+                <Icon name={id} />
+                <span>{label}</span>
+              </button>
+            ))}
+          </nav>
+        </div>
+      </RestProvider>
+    </NavContext.Provider>
+  );
+}

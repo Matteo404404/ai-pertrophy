@@ -1,0 +1,226 @@
+import { useEffect, useMemo, useState } from 'react';
+import { today, weekStart } from '../core/dates';
+import { isHardSet, isRepPR } from '../core/metrics';
+import { MUSCLE_LABEL, type Session, type SetEntry, type Template } from '../core/types';
+import {
+  activeSession, addSet, deleteSession, deleteSet, deleteTemplate, exerciseMap, finishSession, lastSetsFor,
+  removeExerciseFromSession, saveTemplate, sessionMap, startSession, uid, updateSession, updateSet, useData,
+} from '../store';
+import { ExercisePicker } from './ExercisePicker';
+import { Empty, fmtDuration, fmtKg, Icon, Num, Page, Sheet, useNav } from './kit';
+import { useRest } from './rest';
+
+export function TrainTab() {
+  const data = useData();
+  const active = activeSession(data);
+  return active ? <SessionScreen session={active} /> : <TrainHome />;
+}
+
+function TrainHome() {
+  const data = useData();
+  const nav = useNav();
+  const sessions = sessionMap(data);
+  const monday = weekStart(today());
+  const weekSessions = data.sessions.filter((s) => s.endedAt != null && weekStart(s.date) === monday).length;
+  const weekSets = data.sets.filter((s) => isHardSet(s) && weekStart(sessions.get(s.sessionId)?.date ?? '1970-01-01') === monday).length;
+  const templates = [...data.templates].sort((a, b) => a.name.localeCompare(b.name));
+  return (
+    <Page title="Train" action={<button className="icon-btn" aria-label="Settings" onClick={() => nav.push({ kind: 'settings' })}><Icon name="settings" /></button>}>
+      <section className="card hero">
+        <div className="hero-stats">
+          <div><Num value={String(weekSessions)} /><span className="muted">sessions this week</span></div>
+          <div><Num value={String(weekSets)} /><span className="muted">hard sets</span></div>
+        </div>
+        <button className="btn primary big" onClick={() => startSession()}>Start empty workout</button>
+      </section>
+
+      <div className="section-head">
+        <h2>Templates</h2>
+        <button className="link" onClick={() => nav.push({ kind: 'template' })}>New</button>
+      </div>
+      {templates.length === 0 && <Empty title="No templates yet">Save a finished session as a template, or create one.</Empty>}
+      <ul className="list">
+        {templates.map((t) => (
+          <li key={t.id} className="row">
+            <button className="row-main" onClick={() => nav.push({ kind: 'template', id: t.id })}>
+              <span>{t.name}</span>
+              <span className="muted small">{t.items.length} exercises · {t.items.reduce((a, i) => a + i.sets, 0)} sets</span>
+            </button>
+            <button className="btn small" onClick={() => startSession(t)}>Start</button>
+          </li>
+        ))}
+      </ul>
+
+      <button className="row nav-row" onClick={() => nav.push({ kind: 'library' })}>
+        <span className="row-main"><span>Exercise library</span><span className="muted small">Records, history and muscles per exercise</span></span>
+        <Icon name="chevron" size={18} />
+      </button>
+    </Page>
+  );
+}
+
+function useElapsed(start: number) {
+  const [now, setNow] = useState(Date.now());
+  useEffect(() => {
+    const t = setInterval(() => setNow(Date.now()), 30_000);
+    return () => clearInterval(t);
+  }, []);
+  return fmtDuration(now - start);
+}
+
+function SessionScreen({ session }: { session: Session }) {
+  const data = useData();
+  const rest = useRest();
+  const [picking, setPicking] = useState(false);
+  const elapsed = useElapsed(session.startedAt);
+  const sets = data.sets.filter((s) => s.sessionId === session.id).sort((a, b) => a.order - b.order);
+  const exerciseIds = [...new Set(sets.map((s) => s.exerciseId))];
+  const doneCount = sets.filter((s) => s.done).length;
+  return (
+    <Page
+      title={<input className="title-input" value={session.name ?? ''} placeholder="Workout" aria-label="Workout name"
+        onChange={(e) => updateSession(session.id, { name: e.target.value || null })} />}
+      action={<button className="btn primary small" onClick={() => {
+        if (doneCount === 0 && !confirm('No sets are checked. Discard this workout?')) return;
+        finishSession(session.id);
+        rest.stop();
+      }}>Finish</button>}
+    >
+      <p className="muted small session-meta">{elapsed} · {doneCount} of {sets.length} sets done</p>
+      {exerciseIds.length === 0 && <Empty title="Add your first exercise" />}
+      {exerciseIds.map((id) => (
+        <ExerciseBlock key={id} session={session} exerciseId={id} sets={sets.filter((s) => s.exerciseId === id)} />
+      ))}
+      <button className="btn big" onClick={() => setPicking(true)}><Icon name="plus" size={18} /> Add exercise</button>
+      <button className="link danger" onClick={() => confirm('Delete this workout and all its sets?') && deleteSession(session.id)}>Discard workout</button>
+      <Sheet open={picking} onClose={() => setPicking(false)} title="Add exercise">
+        <ExercisePicker onPick={(e) => { addSet(session.id, e.id); setPicking(false); }} />
+      </Sheet>
+    </Page>
+  );
+}
+
+function ExerciseBlock({ session, exerciseId, sets }: { session: Session; exerciseId: string; sets: SetEntry[] }) {
+  const data = useData();
+  const nav = useNav();
+  const ex = exerciseMap(data).get(exerciseId);
+  const last = useMemo(() => lastSetsFor(exerciseId, session.id), [data.sets, exerciseId, session.id]);
+  const earlier = useMemo(() => data.sets.filter((s) => s.exerciseId === exerciseId && s.sessionId !== session.id), [data.sets, exerciseId, session.id]);
+  return (
+    <section className="card exercise">
+      <header className="exercise-head">
+        <button className="exercise-name" onClick={() => nav.push({ kind: 'exercise', id: exerciseId })}>
+          {ex?.name ?? 'Unknown exercise'}
+        </button>
+        <button className="icon-btn" aria-label={`Remove ${ex?.name ?? 'exercise'}`}
+          onClick={() => confirm('Remove this exercise and its sets from the workout?') && removeExerciseFromSession(session.id, exerciseId)}>
+          <Icon name="trash" size={18} />
+        </button>
+      </header>
+      {last.length > 0 && (
+        <p className="muted small">Last time: {last.map((s) => `${fmtKg(s.weight)} × ${s.reps}`).join(', ')}</p>
+      )}
+      <div className="set-grid set-head" aria-hidden="true">
+        <span>Set</span><span>kg</span><span>Reps</span><span>RIR</span><span />
+      </div>
+      {sets.map((s, i) => (
+        <SetRow key={s.id} set={s} index={i + 1}
+          pr={s.done && earlier.length > 0 && isRepPR(s, [...earlier, ...sets.filter((x) => x.order < s.order)])} />
+      ))}
+      <button className="btn ghost" onClick={() => addSet(session.id, exerciseId)}><Icon name="plus" size={18} /> Add set</button>
+      {ex && ex.primary.length > 0 && <p className="muted tiny">{ex.primary.map((m) => MUSCLE_LABEL[m]).join(', ')}</p>}
+    </section>
+  );
+}
+
+function NumField({ value, onChange, label, step = 1, allowEmpty = false }: {
+  value: number | null; onChange: (v: number | null) => void; label: string; step?: number; allowEmpty?: boolean;
+}) {
+  const [text, setText] = useState(value == null ? '' : String(value));
+  useEffect(() => {
+    setText(value == null ? '' : String(value));
+  }, [value]);
+  return (
+    <input className="num-input" inputMode="decimal" aria-label={label} value={text} placeholder={allowEmpty ? '–' : '0'}
+      onFocus={(e) => e.target.select()}
+      onChange={(e) => {
+        const t = e.target.value.replace(',', '.');
+        setText(t);
+        if (t === '') return onChange(allowEmpty ? null : 0);
+        const n = Number(t);
+        if (Number.isFinite(n) && n >= 0) onChange(step === 1 ? Math.round(n) : n);
+      }} />
+  );
+}
+
+function SetRow({ set, index, pr }: { set: SetEntry; index: number; pr: boolean }) {
+  const rest = useRest();
+  const data = useData();
+  return (
+    <div className={set.done ? 'set-grid set-row done' : 'set-grid set-row'}>
+      <button className={pr ? 'set-index pr' : 'set-index'} aria-label={`Delete set ${index}`} onClick={() => confirm(`Delete set ${index}?`) && deleteSet(set.id)}>
+        {index}
+        {pr && <span className="pr-tag">PR</span>}
+      </button>
+      <NumField label={`Set ${index} weight in kg`} value={set.weight} step={0.5} onChange={(v) => updateSet(set.id, { weight: v ?? 0 })} />
+      <NumField label={`Set ${index} reps`} value={set.reps} onChange={(v) => updateSet(set.id, { reps: v ?? 0 })} />
+      <NumField label={`Set ${index} reps in reserve`} value={set.rir} allowEmpty onChange={(v) => updateSet(set.id, { rir: v })} />
+      <button className={set.done ? 'check on' : 'check'} aria-pressed={set.done} aria-label={`Set ${index} done`}
+        onClick={() => {
+          const done = !set.done;
+          updateSet(set.id, { done, at: done ? Date.now() : null });
+          if (done) rest.start(data.settings.restSec);
+        }}>
+        <Icon name="check" size={20} />
+      </button>
+    </div>
+  );
+}
+
+export function TemplateEditor({ id }: { id?: string }) {
+  const data = useData();
+  const nav = useNav();
+  const exercises = exerciseMap(data);
+  const existing = data.templates.find((t) => t.id === id);
+  const [t, setT] = useState<Template>(existing ?? { id: uid(), name: '', items: [] });
+  const [picking, setPicking] = useState(false);
+  const setItem = (i: number, patch: Partial<Template['items'][number]>) =>
+    setT({ ...t, items: t.items.map((it, j) => (j === i ? { ...it, ...patch } : it)) });
+  return (
+    <Page title={existing ? 'Edit template' : 'New template'} back
+      action={<button className="btn primary small" disabled={!t.name.trim() || !t.items.length}
+        onClick={() => { saveTemplate({ ...t, name: t.name.trim() }); nav.pop(); }}>Save</button>}>
+      <label className="field">
+        <span>Name</span>
+        <input value={t.name} onChange={(e) => setT({ ...t, name: e.target.value })} placeholder="Upper A" />
+      </label>
+      <ul className="list">
+        {t.items.map((it, i) => (
+          <li key={i} className="card template-item">
+            <div className="row-main"><span>{exercises.get(it.exerciseId)?.name ?? 'Unknown exercise'}</span></div>
+            <div className="template-fields">
+              <label className="field compact"><span>Sets</span>
+                <input inputMode="numeric" value={it.sets} onChange={(e) => setItem(i, { sets: Math.max(1, Number(e.target.value) || 1) })} /></label>
+              <label className="field compact"><span>Reps</span>
+                <input value={it.reps ?? ''} placeholder="6-10" onChange={(e) => setItem(i, { reps: e.target.value || null })} /></label>
+              <label className="field compact"><span>RIR</span>
+                <input inputMode="numeric" value={it.rir ?? ''} onChange={(e) => setItem(i, { rir: e.target.value === '' ? null : Number(e.target.value) || 0 })} /></label>
+              <button className="icon-btn" aria-label="Remove exercise" onClick={() => setT({ ...t, items: t.items.filter((_, j) => j !== i) })}>
+                <Icon name="trash" size={18} />
+              </button>
+            </div>
+          </li>
+        ))}
+      </ul>
+      <button className="btn" onClick={() => setPicking(true)}><Icon name="plus" size={18} /> Add exercise</button>
+      {existing && (
+        <button className="link danger" onClick={() => { if (confirm(`Delete template “${existing.name}”?`)) { deleteTemplate(existing.id); nav.pop(); } }}>
+          Delete template
+        </button>
+      )}
+      <Sheet open={picking} onClose={() => setPicking(false)} title="Add exercise">
+        <ExercisePicker onPick={(e) => { setT({ ...t, items: [...t.items, { exerciseId: e.id, sets: 3, reps: null, rir: null, restSec: null }] }); setPicking(false); }} />
+      </Sheet>
+    </Page>
+  );
+}

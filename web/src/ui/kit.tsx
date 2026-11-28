@@ -1,0 +1,171 @@
+import { createContext, useContext, useEffect, useRef, type ReactNode } from 'react';
+
+// --- Formatting ---
+
+export const fmtKg = (n: number) => (Math.round(n * 10) / 10).toLocaleString(undefined, { maximumFractionDigits: 1 });
+export const fmt1 = (n: number) => (Math.round(n * 10) / 10).toLocaleString(undefined, { maximumFractionDigits: 1 });
+
+export function fmtDate(date: string, opts: Intl.DateTimeFormatOptions = { weekday: 'short', day: 'numeric', month: 'short' }) {
+  const [y, m, d] = date.split('-').map(Number);
+  return new Date(y, m - 1, d).toLocaleDateString(undefined, opts);
+}
+
+export function fmtDuration(ms: number) {
+  const min = Math.max(0, Math.round(ms / 60000));
+  return min >= 60 ? `${Math.floor(min / 60)} h ${min % 60} min` : `${min} min`;
+}
+
+// --- Navigation: a stack of full-screen pages above the tabs ---
+
+export type Screen =
+  | { kind: 'exercise'; id: string }
+  | { kind: 'session'; id: string }
+  | { kind: 'template'; id?: string }
+  | { kind: 'library' }
+  | { kind: 'settings' };
+
+export const NavContext = createContext<{ push: (s: Screen) => void; pop: () => void }>({ push: () => {}, pop: () => {} });
+export const useNav = () => useContext(NavContext);
+
+// --- Icons (inline strokes, 24 grid) ---
+
+const PATHS: Record<string, string> = {
+  train: 'M6.5 6.5v11M17.5 6.5v11M3.5 9v6M20.5 9v6M6.5 12h11',
+  history: 'M12 7v5l3 2M3.5 12a8.5 8.5 0 1 0 2.5-6M3.5 4v4h4',
+  progress: 'M4 19h16M7 16V11M12 16V6M17 16v-3',
+  body: 'M5 19h14l-1.5-9h-11zM9.5 10a2.5 2.5 0 0 1 5 0',
+  food: 'M7 3v8M5 3v5a2 2 0 0 0 4 0V3M7 11v10M16 21V3c-2 0-3.5 2.5-3.5 6S14 13 16 13',
+  back: 'M15 5l-7 7 7 7',
+  plus: 'M12 5v14M5 12h14',
+  check: 'M5 12.5l4.5 4.5L19 7.5',
+  close: 'M6 6l12 12M18 6L6 18',
+  settings: 'M12 9.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5zM19 12l2-1.2-2-3.5-2.2.7a7 7 0 0 0-1.6-.9L14.7 4.8h-4l-.5 2.3a7 7 0 0 0-1.6.9l-2.2-.7-2 3.5L6.4 12 4.4 13.2l2 3.5 2.2-.7a7 7 0 0 0 1.6.9l.5 2.3h4l.5-2.3a7 7 0 0 0 1.6-.9l2.2.7 2-3.5z',
+  chevron: 'M9 5l7 7-7 7',
+  trash: 'M5 7h14M10 7V5h4v2M7 7l1 12h8l1-12',
+  search: 'M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM20 20l-4-4',
+  more: 'M6 12h.01M12 12h.01M18 12h.01',
+};
+
+export function Icon({ name, size = 22 }: { name: keyof typeof PATHS | string; size?: number }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8}
+      strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d={PATHS[name]} />
+    </svg>
+  );
+}
+
+// --- Layout pieces ---
+
+export function Page({ title, back, action, children }: { title: ReactNode; back?: boolean; action?: ReactNode; children: ReactNode }) {
+  const nav = useNav();
+  return (
+    <div className="page">
+      <header className="page-head">
+        {back && (
+          <button className="icon-btn" onClick={nav.pop} aria-label="Back">
+            <Icon name="back" />
+          </button>
+        )}
+        <h1>{title}</h1>
+        <div className="page-action">{action}</div>
+      </header>
+      <div className="page-body">{children}</div>
+    </div>
+  );
+}
+
+export function Num({ value, unit, size = 'xl' }: { value: string; unit?: string; size?: 'xl' | 'lg' | 'md' }) {
+  return (
+    <span className={`num num-${size}`}>
+      {value}
+      {unit && <span className="num-unit">{unit}</span>}
+    </span>
+  );
+}
+
+export function Empty({ title, children }: { title: string; children?: ReactNode }) {
+  return (
+    <div className="empty">
+      <p className="empty-title">{title}</p>
+      {children && <p className="muted">{children}</p>}
+    </div>
+  );
+}
+
+export function Segmented<T extends string>({ value, options, onChange, label }: {
+  value: T; options: [T, string][]; onChange: (v: T) => void; label: string;
+}) {
+  return (
+    <div className="seg" role="radiogroup" aria-label={label}>
+      {options.map(([v, text]) => (
+        <button key={v} role="radio" aria-checked={value === v} className={value === v ? 'on' : ''} onClick={() => onChange(v)}>
+          {text}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+export function Sheet({ open, onClose, title, children }: { open: boolean; onClose: () => void; title: string; children: ReactNode }) {
+  const ref = useRef<HTMLDialogElement>(null);
+  useEffect(() => {
+    const d = ref.current;
+    if (!d) return;
+    if (open && !d.open) d.showModal();
+    if (!open && d.open) d.close();
+  }, [open]);
+  return (
+    <dialog ref={ref} className="sheet" onClose={onClose} onClick={(e) => e.target === ref.current && onClose()} aria-label={title}>
+      <div className="sheet-inner">
+        <header className="sheet-head">
+          <h2>{title}</h2>
+          <button className="icon-btn" onClick={onClose} aria-label="Close">
+            <Icon name="close" />
+          </button>
+        </header>
+        {open && children}
+      </div>
+    </dialog>
+  );
+}
+
+// --- Charts ---
+
+export interface ChartPoint {
+  x: number; // day number or timestamp, increasing
+  y: number;
+}
+
+/** Line with optional raw dots. Axes show only the y range and the first and last x label. */
+export function LineChart({ line, dots = [], xLabel, yFmt = fmt1, height = 180 }: {
+  line: ChartPoint[]; dots?: ChartPoint[]; xLabel: (x: number) => string; yFmt?: (y: number) => string; height?: number;
+}) {
+  const all = [...line, ...dots];
+  if (all.length < 2) return <p className="muted small">Not enough data for a chart yet.</p>;
+  const W = 340, H = height, pl = 4, pr = 44, pt = 10, pb = 22;
+  const xs = all.map((p) => p.x), ys = all.map((p) => p.y);
+  const x0 = Math.min(...xs), x1 = Math.max(...xs);
+  let y0 = Math.min(...ys), y1 = Math.max(...ys);
+  const pad = Math.max((y1 - y0) * 0.12, 0.5);
+  y0 -= pad; y1 += pad;
+  const sx = (x: number) => pl + ((x - x0) / Math.max(1, x1 - x0)) * (W - pl - pr);
+  const sy = (y: number) => pt + (1 - (y - y0) / (y1 - y0)) * (H - pt - pb);
+  const d = line.map((p, i) => `${i ? 'L' : 'M'}${sx(p.x).toFixed(1)},${sy(p.y).toFixed(1)}`).join('');
+  const ticks = [y1 - pad, (y0 + y1) / 2, y0 + pad];
+  return (
+    <svg className="chart" viewBox={`0 0 ${W} ${H}`} role="img" aria-label="Chart">
+      {ticks.map((t) => (
+        <g key={t}>
+          <line x1={pl} x2={W - pr} y1={sy(t)} y2={sy(t)} className="chart-grid" />
+          <text x={W - pr + 6} y={sy(t) + 4} className="chart-label">{yFmt(t)}</text>
+        </g>
+      ))}
+      {dots.map((p, i) => <circle key={i} cx={sx(p.x)} cy={sy(p.y)} r={2.6} className="chart-dot" />)}
+      {line.length > 1 && <path d={d} className="chart-line" />}
+      {line.length > 0 && <circle cx={sx(line[line.length - 1].x)} cy={sy(line[line.length - 1].y)} r={4} className="chart-end" />}
+      <text x={pl} y={H - 4} className="chart-label">{xLabel(x0)}</text>
+      <text x={W - pr} y={H - 4} className="chart-label" textAnchor="end">{xLabel(x1)}</text>
+    </svg>
+  );
+}

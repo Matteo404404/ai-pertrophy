@@ -1,0 +1,72 @@
+import { DEFAULT_SETTINGS, type AppData, type Settings } from './core/types';
+
+// One IndexedDB database; every list in AppData is an object store keyed by id.
+const NAME = 'ai-pertrophy';
+const VERSION = 1;
+export const STORES = ['exercises', 'sessions', 'sets', 'templates', 'weighins', 'food'] as const;
+export type StoreName = (typeof STORES)[number];
+
+let dbPromise: Promise<IDBDatabase> | null = null;
+
+function open(): Promise<IDBDatabase> {
+  dbPromise ??= new Promise((resolve, reject) => {
+    const req = indexedDB.open(NAME, VERSION);
+    req.onupgradeneeded = () => {
+      const db = req.result;
+      for (const s of STORES) if (!db.objectStoreNames.contains(s)) db.createObjectStore(s, { keyPath: 'id' });
+      if (!db.objectStoreNames.contains('meta')) db.createObjectStore('meta');
+    };
+    req.onsuccess = () => resolve(req.result);
+    req.onerror = () => reject(req.error);
+  });
+  return dbPromise;
+}
+
+function done(tx: IDBTransaction): Promise<void> {
+  return new Promise((resolve, reject) => {
+    tx.oncomplete = () => resolve();
+    tx.onerror = () => reject(tx.error);
+    tx.onabort = () => reject(tx.error);
+  });
+}
+
+function all<T>(store: IDBObjectStore): Promise<T[]> {
+  return new Promise((resolve, reject) => {
+    const req = store.getAll();
+    req.onsuccess = () => resolve(req.result as T[]);
+    req.onerror = () => reject(req.error);
+  });
+}
+
+export async function loadAll(): Promise<AppData> {
+  const db = await open();
+  const tx = db.transaction([...STORES, 'meta'], 'readonly');
+  const lists = await Promise.all(STORES.map((s) => all(tx.objectStore(s))));
+  const settings = await new Promise<Settings | undefined>((resolve, reject) => {
+    const req = tx.objectStore('meta').get('settings');
+    req.onsuccess = () => resolve(req.result as Settings | undefined);
+    req.onerror = () => reject(req.error);
+  });
+  const data = Object.fromEntries(STORES.map((s, i) => [s, lists[i]])) as unknown as AppData;
+  data.settings = { ...DEFAULT_SETTINGS, ...settings };
+  return data;
+}
+
+export interface Change {
+  put?: Partial<Record<StoreName, { id: string }[]>>;
+  settings?: Settings;
+}
+
+/** Write records across stores in one transaction. Deletes are soft: the record is put with deleted: true. */
+export async function commit(change: Change): Promise<void> {
+  const db = await open();
+  const tx = db.transaction([...STORES, 'meta'], 'readwrite');
+  for (const [s, rows] of Object.entries(change.put ?? {})) for (const r of rows!) tx.objectStore(s).put(r);
+  if (change.settings) tx.objectStore('meta').put(change.settings, 'settings');
+  await done(tx);
+}
+
+/** Ask the browser not to evict our data under storage pressure. */
+export function persist(): void {
+  navigator.storage?.persist?.().catch(() => {});
+}
