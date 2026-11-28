@@ -104,6 +104,9 @@ export interface Session extends Synced {
   gymId?: string | null;
   /** the program day this session carries out, YYYY-MM-DD of the planned day */
   programDay?: string | null;
+  deload?: boolean;
+  /** where an imported session sat in a Tracked program */
+  programRef?: { enrollmentId?: string; meso?: number; micro?: number; day?: number } | null;
 }
 
 export interface SetEntry extends Synced {
@@ -119,6 +122,16 @@ export interface SetEntry extends Synced {
   at?: number | null;
   /** seconds held, for hold exercises (reps is then 0) */
   holdSec?: number | null;
+  note?: string | null;
+  /** taken to failure; method such as drop set or rest-pause, kept as given */
+  failure?: boolean;
+  method?: string | null;
+  warmup?: boolean;
+  /** the other side of a unilateral set, when it was logged on its own */
+  side2?: { weight: number; reps: number; rir?: number | null; note?: string | null; failure?: boolean } | null;
+  /** a set video: the id of a file kept on this device, or a reference to one recorded elsewhere */
+  videoId?: string | null;
+  videoRef?: string | null;
 }
 
 export interface TemplateItem {
@@ -132,6 +145,8 @@ export interface TemplateItem {
   /** hold exercises: target seconds per hold and holds per set */
   holdSec?: number | null;
   holds?: number | null;
+  /** e.g. 3-1-1-0 */
+  tempo?: string | null;
 }
 
 export interface Template extends Synced {
@@ -140,6 +155,7 @@ export interface Template extends Synced {
   items: TemplateItem[];
   folder?: string | null;
   tag?: string | null;
+  description?: string | null;
 }
 
 export const PHASE_TYPES = ['hypertrophy', 'strength', 'cut', 'bulk', 'maintain'] as const;

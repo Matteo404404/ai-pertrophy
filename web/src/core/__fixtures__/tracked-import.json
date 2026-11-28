@@ -1,7 +1,7 @@
 {
  "format": "ai-pertrophy-backup",
  "version": 1,
- "exportedAt": "2026-11-28T16:40:48.000Z",
+ "exportedAt": "2026-11-28T17:01:31.000Z",
  "data": {
   "exercises": [
    {
@@ -66,7 +66,14 @@
       "enjoyment": 5
      }
     },
-    "gymId": "trk-gym1"
+    "gymId": "trk-gym1",
+    "deload": true,
+    "programRef": {
+     "enrollmentId": "en1",
+     "meso": 0,
+     "micro": 2,
+     "day": 1
+    }
    },
    {
     "id": "trk-s2",
@@ -95,7 +102,9 @@
     "reps": 10,
     "rir": 2,
     "done": true,
-    "at": 1767607800000
+    "at": 1767607800000,
+    "method": "warmup",
+    "warmup": true
    },
    {
     "id": "trk-a2",
@@ -106,7 +115,17 @@
     "reps": 8,
     "rir": 1,
     "done": true,
-    "at": 1767608400000
+    "at": 1767608400000,
+    "note": "seat 4",
+    "failure": true,
+    "method": "rest_pause",
+    "side2": {
+     "weight": 140.0,
+     "reps": 7,
+     "rir": 2,
+     "note": "left knee"
+    },
+    "videoRef": "file:///v.mp4"
    },
    {
     "id": "trk-a3",
@@ -165,7 +184,8 @@
       "sets": 3,
       "reps": "6-10",
       "rir": 1,
-      "restSec": 180
+      "restSec": 180,
+      "tempo": "3-1-1-0"
      },
      {
       "exerciseId": "trk-e-sb",
@@ -183,7 +203,10 @@
       "restSec": null,
       "superset": "trk-t2"
      }
-    ]
+    ],
+    "folder": "Block 1",
+    "description": "Twice a week",
+    "tag": "full_body"
    },
    {
     "id": "trk-wg3",
@@ -194,7 +217,8 @@
       "sets": 3,
       "reps": "6-10",
       "rir": 1,
-      "restSec": 180
+      "restSec": 180,
+      "tempo": "3-1-1-0"
      }
     ]
    }
@@ -478,6 +502,24 @@
     "value": 36.5,
     "unit": "cm"
    }
-  ]
+  ],
+  "phases": [
+   {
+    "id": "trk-phase-ph1",
+    "type": "cut",
+    "name": "Spring cut",
+    "start": "2026-01-04",
+    "end": "2026-03-31",
+    "goals": {
+     "stepsPerDay": 9000,
+     "cardioMinPerWeek": 120,
+     "weightRatePerWeek": -0.4
+    }
+   }
+  ],
+  "settingsPatch": {
+   "restSec": 150,
+   "waterGoalMl": 2500
+  }
  }
 }

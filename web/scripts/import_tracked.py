@@ -114,6 +114,16 @@ APP_EQUIPMENT = ["Barbell", "Dumbbell", "Cable", "Machine", "Smith Machine", "Bo
 # Columns every Tracked table carries for its own sync; never reported.
 META_COLUMNS = {"_status", "_updated", "_created", "_changes", "accountId", "createdAt", "updatedAt", "deleted",
                 "createdBy", "id"}
+# Settings about the Tracked app itself (social, notifications, display); never reported.
+APP_SETTINGS = {"appearance", "readinessSurvey", "intensityMeasures", "showIntensityMeasures", "lastSyncedAt", "showSessionEndSurvey",
+                "showSetNotes", "trackSetVideos", "previousPlaceholderSetScope", "showUnitConversionTool", "activityEnabled",
+                "streaksEnabled", "newFollowersEnabled", "updatesEnabled", "announcementsEnabled", "hideInSessionTimer",
+                "clientOnboardingScreens", "currentStepsStreak", "longestStepsStreak", "lastStepsStreakDate", "stepsStreakTimezone",
+                "bodyweightMovingAverageWindow", "monthlyReport", "musicStreamingEnabled", "musicStreamingService", "showAIPredictions",
+                "nutritionDisplayMode", "workoutSharingEnabled", "progressionAlgorithm", "voiceLoggingEnabled", "aerobicWarmup",
+                "aerobicWarmupDuration", "hideExerciseScrollBar", "languagePreference", "dashboardLayout", "cardioDistanceUnit",
+                "cardioPaceDisplay", "bodyweightUnitPreference", "measurementUnitPreference", "restTimerSoundEnabled",
+                "dashboardHiddenNav", "useHeartDataInReadiness"}
 # App internals with no training, body or food data; never reported.
 SILENT_TABLES = re.compile(
     r"^(sqlite_|__drizzle|migration_sync|sync_operations|.*_fts.*|.*search.*|.*sync_status|.*_sync_metadata|"
@@ -248,6 +258,8 @@ class Reader:
         sel = ", ".join(f'"{c}"' if c in have else f'NULL AS "{c}"' for c in columns)
         if "deleted" not in have and where.startswith("COALESCE(deleted"):
             where = "1"
+        if order and not all(part.split()[0].strip('"') in have for part in order.split(",")):
+            order = None  # an older Tracked version without that column: keep the table's own order
         sql = f'SELECT {sel} FROM "{table}" WHERE {where}' + (f" ORDER BY {order}" if order else "")
         return self.con.execute(sql).fetchall()
 
@@ -266,7 +278,7 @@ class Reader:
             if t not in self.used:
                 notes.append(f"table {t} ({n} rows) not imported")
                 continue
-            extra = sorted(self.cols(t) - self.used[t] - META_COLUMNS)
+            extra = sorted(self.cols(t) - self.used[t] - META_COLUMNS - (APP_SETTINGS if t == "settings" else set()))
             if extra:
                 notes.append(f"{t}: columns not imported: {', '.join(extra)}")
         return notes
@@ -350,7 +362,9 @@ def convert(con, library, tz=None):
 
     # Sessions, sets and holds.
     sets_by_session = {}
-    for r in db.rows("sets", ["id", "sessionId", "exerciseId", "repetitions", "weight", "rir", "createdAt"],
+    for r in db.rows("sets", ["id", "sessionId", "exerciseId", "repetitions", "weight", "rir", "createdAt", "notes", "reachedFailure",
+                              "method", "secondaryRepetitions", "secondaryWeight", "secondaryRir", "secondaryNotes",
+                              "secondaryReachedFailure", "video", "videoMetadata", "secondaryVideo"],
                      where="COALESCE(deleted, 0) = 0 AND repetitions IS NOT NULL", order="sessionId, createdAt, id"):
         sets_by_session.setdefault(r["sessionId"], []).append(("set", r))
     holds = 0
@@ -364,7 +378,8 @@ def convert(con, library, tz=None):
     for s in db.rows("sessions", [
         "id", "sessionDt", "startedAt", "endedAt", "name", "workoutId", "gymId", "readinessEnergy", "readinessMood",
         "readinessSleep", "readinessSoreness", "readinessStress", "satisfaction", "intensity", "progress",
-        "motivation", "enjoyment", "sessionRpe", "reflection", "duration",
+        "motivation", "enjoyment", "sessionRpe", "reflection", "duration", "deload", "completed", "enrollmentId",
+        "programMesocycleIndex", "programMicrocycleIndex", "programDayIndex",
     ], order="sessionDt"):
         rows = sets_by_session.get(s["id"])
         if not rows or not s["sessionDt"]:
@@ -390,17 +405,18 @@ def convert(con, library, tz=None):
             session["notes"] = str(s["reflection"])
         if s["gymId"] in gym_ids:
             session["gymId"] = "trk-" + s["gymId"]
+        if s["deload"]:
+            session["deload"] = True
+        ref = {k: v for k, v in {"enrollmentId": s["enrollmentId"], "meso": s["programMesocycleIndex"],
+                                 "micro": s["programMicrocycleIndex"], "day": s["programDayIndex"]}.items() if v is not None}
+        if ref:
+            session["programRef"] = ref
         sessions.append(session)
         rows.sort(key=lambda t: (str(t[1]["createdAt"] or ""), t[1]["id"], t[2] if t[0] == "hold" else 0))
         for i, t in enumerate(rows):
             r = t[1]
             if t[0] == "set":
-                sets.append({
-                    "id": "trk-" + r["id"], "sessionId": sid, "exerciseId": ex_id(r["exerciseId"]),
-                    "order": i, "weight": float(r["weight"] or 0), "reps": int(r["repetitions"]),
-                    "rir": None if r["rir"] is None else int(r["rir"]), "done": True,
-                    "at": parse_ts(r["createdAt"]),
-                })
+                sets.append(set_entry(r, sid, i, ex_id(r["exerciseId"])))
             else:
                 n, x = t[2], t[3]
                 eid = ex_id(r["exerciseId"])
@@ -423,17 +439,19 @@ def convert(con, library, tz=None):
     used = {r["workoutId"] for r in db.rows("sessions", ["workoutId"], where="workoutId IS NOT NULL")}
     # workout_tasks.exerciseOrder lists exercise ids; the prescriptions are the
     # workout_task_exercises rows of that task (several when it is a superset).
-    tasks = {r["id"]: json_list(r["exerciseOrder"]) for r in db.rows("workout_tasks", ["id", "exerciseOrder"], where="1")}
+    tasks = {r["id"]: json_list(r["exerciseOrder"]) for r in db.rows("workout_tasks", ["id", "exerciseOrder", "workoutId"], where="1")}
+    folder_names = {r["id"]: r["name"] for r in db.rows("workout_folders", ["id", "name", "position"])}
+    group_folder = {r["workoutGroupId"]: folder_names.get(r["folderId"]) for r in db.rows("workout_folder_items", ["folderId", "workoutGroupId", "position"])}
     wte = {}
     for r in db.rows("workout_task_exercises",
-                     ["id", "workoutTaskId", "exerciseId", "sets", "repetitions", "repsInReserve", "restPeriod"], order="id"):
+                     ["id", "workoutTaskId", "exerciseId", "sets", "repetitions", "repsInReserve", "restPeriod", "tempo"], order="id"):
         wte.setdefault(r["workoutTaskId"], []).append(r)
     workouts_by_group = {}
-    for w in db.rows("workouts", ["id", "workoutGroupId", "taskOrder", "_updated"], order="_updated DESC"):
+    for w in db.rows("workouts", ["id", "workoutGroupId", "taskOrder", "_updated", "name", "description", "category"], order="_updated DESC"):
         workouts_by_group.setdefault(w["workoutGroupId"], []).append(w)
     templates = []
     seen_templates = set()
-    for g in db.rows("workout_groups", ["id", "name"], order="name"):
+    for g in db.rows("workout_groups", ["id", "name", "description", "category"], order="name"):
         ws = workouts_by_group.get(g["id"])
         if not ws:
             continue
@@ -454,6 +472,8 @@ def convert(con, library, tz=None):
                 }
                 if group:
                     item["superset"] = group
+                if t["tempo"]:
+                    item["tempo"] = str(t["tempo"])
                 items.append(item)
         if not items:
             continue
@@ -462,7 +482,16 @@ def convert(con, library, tz=None):
         if key in seen_templates:
             continue
         seen_templates.add(key)
-        templates.append({"id": "trk-" + g["id"], "name": g["name"] or "Workout", "items": items})
+        tpl = {"id": "trk-" + g["id"], "name": g["name"] or w["name"] or "Workout", "items": items}
+        if g["id"] in group_folder and group_folder[g["id"]]:
+            tpl["folder"] = group_folder[g["id"]]
+        description = g["description"] or w["description"]
+        if description:
+            tpl["description"] = str(description)
+        category = g["category"] or w["category"]
+        if category:
+            tpl["tag"] = str(category)
+        templates.append(tpl)
 
     weighins = [
         {"id": "trk-" + r["id"], "date": str(r["logDt"])[:10], "kg": float(r["weight"]), "source": "tracked"}
@@ -478,8 +507,7 @@ def convert(con, library, tz=None):
         if parse_ts(r["consumedAt"]) and num(r["amountMl"]) and 0 < num(r["amountMl"]) <= 5000
     ]
     goal = db.rows("nutrition_water_goals", ["dailyGoalMl", "effectiveFrom", "isActive"], order="effectiveFrom DESC")
-    if goal:
-        warnings.append(f"Water goal in Tracked: {goal[0]['dailyGoalMl']} ml. Set it in Food, Water.")
+    settings_patch, phases = convert_settings_and_phases(db, warnings, num(goal[0]["dailyGoalMl"]) if goal else None)
 
     health, measurements = convert_health(db, tz, length_unit, warnings)
     cardio = convert_cardio(db, exercise_rows, tz)
@@ -488,12 +516,106 @@ def convert(con, library, tz=None):
         "exercises": sorted(custom.values(), key=lambda e: e["name"]),
         "sessions": sessions, "sets": sets, "templates": templates,
         "weighins": weighins, "food": food + supplements_from_checklist, "foods": foods, "meals": meals,
-        "water": water, "health": health, "cardio": cardio, "gyms": gyms, "measurements": measurements,
+        "water": water, "health": health, "cardio": cardio, "gyms": gyms, "measurements": measurements, "phases": phases,
     }
     if holds:
         warnings.append(f"{holds} holds imported as sets in seconds.")
     warnings.extend("Not imported: " + n for n in db.unknown())
-    return data, warnings
+    return data, warnings, settings_patch
+
+
+def set_entry(r, sid, order, exercise_id):
+    """One set with what Tracked kept beside the numbers: note, failure, method, the second limb, a video reference."""
+    out = {
+        "id": "trk-" + r["id"], "sessionId": sid, "exerciseId": exercise_id, "order": order,
+        "weight": float(r["weight"] or 0), "reps": int(r["repetitions"]),
+        "rir": None if r["rir"] is None else int(r["rir"]), "done": True, "at": parse_ts(r["createdAt"]),
+    }
+    if r["notes"]:
+        out["note"] = str(r["notes"])
+    if r["reachedFailure"]:
+        out["failure"] = True
+    if r["method"]:
+        out["method"] = str(r["method"])
+        if "warm" in str(r["method"]).lower():
+            out["warmup"] = True
+    if r["secondaryRepetitions"] is not None:
+        side = {"weight": float(r["secondaryWeight"] if r["secondaryWeight"] is not None else (r["weight"] or 0)),
+                "reps": int(r["secondaryRepetitions"]),
+                "rir": None if r["secondaryRir"] is None else int(r["secondaryRir"])}
+        if r["secondaryNotes"]:
+            side["note"] = str(r["secondaryNotes"])
+        if r["secondaryReachedFailure"]:
+            side["failure"] = True
+        out["side2"] = side
+    video = r["video"] or r["secondaryVideo"]
+    if video:
+        # Only a reference: the file stays on the phone that recorded it.
+        out["videoRef"] = str(video)[:300]
+    return out
+
+
+def tracked_phase_type(text):
+    t = (text or "").lower()
+    for keys, kind in ((("cut", "fat", "lose", "deficit"), "cut"), (("bulk", "gain", "surplus"), "bulk"),
+                       (("strength", "peak", "power"), "strength"), (("maint",), "maintain")):
+        if any(k in t for k in keys):
+            return kind
+    return "hypertrophy"
+
+
+def convert_settings_and_phases(db, warnings, water_goal):
+    """Settings that fit the app go into a settings patch; goals go to the phase that covers today, else the latest."""
+    s = (db.rows("settings", ["dailyStepsGoal", "weeklyCardioMinutesGoal", "bodyweightGoal", "bodyweightTarget",
+                              "bodyweightRate", "weekStartsOn", "defaulRestPeriod", "defaultUnilateralRestPeriod",
+                              "warmupRestPeriod", "preferredSleepSource", "trackWarmupSets", "bodyweightGoalStart"],
+                 where="1") or [None])[0]
+    patch, mapped = {}, []
+    if s and num(s["defaulRestPeriod"]) and num(s["defaulRestPeriod"]) > 0:
+        patch["restSec"] = int(num(s["defaulRestPeriod"]))
+        mapped.append(f"rest {patch['restSec']} s")
+    if water_goal:
+        patch["waterGoalMl"] = int(water_goal)
+        mapped.append(f"water goal {int(water_goal)} ml")
+    goals = {}
+    if s:
+        if num(s["dailyStepsGoal"]):
+            goals["stepsPerDay"] = int(num(s["dailyStepsGoal"]))
+        if num(s["weeklyCardioMinutesGoal"]):
+            goals["cardioMinPerWeek"] = int(num(s["weeklyCardioMinutesGoal"]))
+        rate = num(s["bodyweightRate"])
+        if rate is not None:
+            # Tracked stores the rate as a size; the goal says the direction.
+            goals["weightRatePerWeek"] = -abs(rate) if (s["bodyweightGoal"] or "") == "lose" else abs(rate) if (s["bodyweightGoal"] or "") == "gain" else 0
+        for col, why in (("weekStartsOn", "weeks start on Monday in the app"), ("defaultUnilateralRestPeriod", "the app has one rest default"),
+                         ("warmupRestPeriod", "warm-up sets have no own rest in the app"), ("preferredSleepSource", "choose the sleep source in Recovery"),
+                         ("trackWarmupSets", "warm-up sets are kept when a set's method says so"), ("bodyweightTarget", "the app has no target weight")):
+            if s[col] not in (None, "", 0, -1):
+                warnings.append(f"Setting not mapped: {col} = {s[col]} ({why}).")
+    phases = []
+    for p in db.rows("phases", ["id", "title", "phaseType", "plannedStart", "plannedEnd", "actualStart", "actualEnd", "status"], order="sortOrder"):
+        start = str(p["actualStart"] or p["plannedStart"] or "")[:10]
+        end = str(p["actualEnd"] or p["plannedEnd"] or "")[:10]
+        if len(start) == 10 and len(end) == 10 and end >= start:
+            phases.append({"id": "trk-phase-" + p["id"], "type": tracked_phase_type(f"{p['phaseType']} {p['title']}"),
+                           "name": p["title"] or None, "start": start, "end": end, "goals": {}})
+    if not phases:
+        for r in db.rows("roadmaps", ["id", "title", "startedAt", "targetEndDate", "status", "description"]):
+            start = str(r["startedAt"] or (s["bodyweightGoalStart"] if s else "") or "")[:10]
+            end = str(r["targetEndDate"] or "")[:10]
+            if len(start) == 10 and len(end) == 10 and end >= start:
+                kind = {"lose": "cut", "gain": "bulk"}.get((s["bodyweightGoal"] if s else "") or "", "hypertrophy")
+                phases.append({"id": "trk-roadmap-" + r["id"], "type": kind, "name": r["title"] or None, "start": start, "end": end, "goals": {}})
+    if goals and phases:
+        today = datetime.now().strftime("%Y-%m-%d")
+        target = next((p for p in phases if p["start"] <= today <= p["end"]), phases[-1])
+        target["goals"] = goals
+        mapped.append(f"goals {', '.join(goals)} on phase {target['name'] or target['start']}")
+    elif goals:
+        warnings.append("Goals not mapped (no phase or roadmap with dates): " + ", ".join(f"{k} {v}" for k, v in goals.items()))
+    if mapped:
+        warnings.append("Settings mapped: " + "; ".join(mapped) + ".")
+    return patch, phases
 
 
 def nutrient_table(db):
@@ -731,12 +853,15 @@ def main(argv=None):
     library = json.loads(LIBRARY.read_text())
     con, tmp = open_copy(args.db)
     try:
-        data, warnings = convert(con, library, tz)
+        data, warnings, patch = convert(con, library, tz)
     finally:
         con.close()
         shutil.rmtree(tmp, ignore_errors=True)
-    Path(args.out).write_text(json.dumps(to_backup(data), indent=1, ensure_ascii=False) + "\n")
-    print(f"Wrote {args.out}: " + ", ".join(f"{len(v)} {k}" for k, v in data.items()), file=sys.stderr)
+    backup = to_backup(data)
+    if patch:
+        backup["data"]["settingsPatch"] = patch
+    Path(args.out).write_text(json.dumps(backup, indent=1, ensure_ascii=False) + "\n")
+    print(f"Wrote {args.out}: " + ", ".join(f"{len(v)} {k}" for k, v in data.items() if isinstance(v, list)), file=sys.stderr)
     for w in warnings:
         print("Note: " + w, file=sys.stderr)
 

@@ -34,7 +34,8 @@ export function SettingsPage() {
     if (!confirm(`Import ${summary || 'nothing'}? A record that already exists is replaced only by a newer copy.`)) return;
     try {
       await importData(r.data);
-      setMsg(`Imported ${summary}.`);
+      if (r.patch) saveSettings(r.patch);
+      setMsg(`Imported ${summary}${r.patch ? `; settings: ${Object.entries(r.patch).map(([k, v]) => `${k} ${v}`).join(', ')}` : ''}.`);
     } catch {
       setMsg('Import failed while saving. Nothing was lost; try again.');
     }

@@ -89,6 +89,8 @@ describe('backup', () => {
       // every section the importer writes is accepted
       for (const k of ['food', 'foods', 'meals', 'water', 'health', 'cardio', 'gyms', 'measurements'] as const) expect(r.counts[k], k).toBeGreaterThan(0);
       expect(r.data.sets.some((s) => s.holdSec)).toBe(true);
+      expect(r.patch).toEqual({ restSec: 150, waterGoalMl: 2500 });
+      expect(r.data.sets.find((s) => s.id === 'trk-a2')?.side2?.reps).toBe(7);
     }
   });
 });

@@ -37,6 +37,7 @@ function checkIn(c: unknown): boolean {
 const oneOf = (v: unknown, o: object) => v == null || (typeof v === 'string' && Object.hasOwn(o, v));
 /** Only http(s) links are kept, so an imported file cannot add a javascript: link. */
 export const isVideoUrl = (v: unknown) => typeof v === 'string' && /^https?:\/\/[^\s]+$/i.test(v) && v.length <= 500;
+const optBool = (v: unknown) => v == null || typeof v === 'boolean';
 const strList = (v: unknown) => Array.isArray(v) && v.every((x) => typeof x === 'string');
 const pos = (v: unknown) => num(v) && (v as number) >= 0;
 function rule(v: unknown): boolean {
@@ -62,15 +63,18 @@ const checks = {
     (r.defaults == null || (isObj(r.defaults) && optStr(r.defaults.reps) && optNum(r.defaults.rir) && optNum(r.defaults.restSec))),
   sessions: (r: Obj) => str(r.id) && isDate(r.date) && num(r.startedAt) && optNum(r.endedAt) && optStr(r.name) &&
     optStr(r.notes) && (r.exerciseNotes == null || (isObj(r.exerciseNotes) && Object.values(r.exerciseNotes).every((v) => typeof v === 'string'))) &&
-    (r.checkIn == null || checkIn(r.checkIn)) && optStr(r.gymId) && optStr(r.programDay),
+    (r.checkIn == null || checkIn(r.checkIn)) && optStr(r.gymId) && optStr(r.programDay) && optBool(r.deload) &&
+    (r.programRef == null || isObj(r.programRef)),
   sets: (r: Obj) =>
     str(r.id) && str(r.sessionId) && str(r.exerciseId) && num(r.order) && num(r.weight) && (r.weight as number) >= 0 &&
-    num(r.reps) && (r.reps as number) >= 0 && optNum(r.rir) && typeof r.done === 'boolean' && scale(r.holdSec, 0, 36000),
+    num(r.reps) && (r.reps as number) >= 0 && optNum(r.rir) && typeof r.done === 'boolean' && scale(r.holdSec, 0, 36000) &&
+    optStr(r.note) && optStr(r.method) && optStr(r.videoId) && optStr(r.videoRef) && optBool(r.failure) && optBool(r.warmup) &&
+    (r.side2 == null || (isObj(r.side2) && num(r.side2.weight) && num(r.side2.reps) && optNum(r.side2.rir) && optStr(r.side2.note))),
   templates: (r: Obj) =>
     str(r.id) && str(r.name) && Array.isArray(r.items) &&
     r.items.every((i) => isObj(i) && str(i.exerciseId) && num(i.sets) && optNum(i.restSec) && optNum(i.rir) && optStr(i.superset) &&
-      optNum(i.holdSec) && optNum(i.holds)) &&
-    optStr(r.folder) && optStr(r.tag),
+      optNum(i.holdSec) && optNum(i.holds) && optStr(i.tempo)) &&
+    optStr(r.folder) && optStr(r.tag) && optStr(r.description),
   weighins: (r: Obj) =>
     str(r.id) && isDate(r.date) && num(r.kg) && (r.kg as number) > 0 &&
     (r.source == null || r.source === 'manual' || r.source === 'tracked' || r.source === 'health-connect'),
@@ -114,7 +118,16 @@ const checks = {
   measurements: (r: Obj) => str(r.id) && isDate(r.date) && str(r.site) && num(r.value) && str(r.unit),
 } satisfies Record<ListKey, (r: Obj) => boolean>;
 
-export type ParseResult = { ok: true; data: AppData; counts: Record<string, number> } | { ok: false; error: string };
+/** Settings an import may set (from the Tracked importer), each checked; everything else in settings stays as it is. */
+export type SettingsPatch = Partial<Pick<Settings, 'restSec' | 'waterGoalMl' | 'sessionsPerWeek'>>;
+export function parsePatch(v: unknown): SettingsPatch | null {
+  if (!isObj(v)) return null;
+  const out: SettingsPatch = {};
+  for (const k of ['restSec', 'waterGoalMl', 'sessionsPerWeek'] as const) if (num(v[k]) && (v[k] as number) > 0 && (v[k] as number) < 100_000) out[k] = v[k] as number;
+  return Object.keys(out).length ? out : null;
+}
+
+export type ParseResult = { ok: true; data: AppData; counts: Record<string, number>; patch?: SettingsPatch | null } | { ok: false; error: string };
 
 /** Validate an untrusted backup file. Any invalid record rejects the whole file. */
 export function parseBackup(input: unknown): ParseResult {
@@ -136,7 +149,7 @@ export function parseBackup(input: unknown): ParseResult {
   if (isObj(d.settings)) out.settings = parseSettings(d.settings);
   out.sets = out.sets.map((s) => ({ ...s, rir: s.rir ?? null }));
   out.exercises = out.exercises.map((e) => ({ ...e, secondary: e.secondary ?? [] }));
-  return { ok: true, data: out, counts };
+  return { ok: true, data: out, counts, patch: parsePatch(d.settingsPatch) };
 }
 
 function parseSettings(s: Obj): Settings {

@@ -140,6 +140,8 @@ def test_reimport_is_stable(tmp_path):
     b = run(tmp_path / "b")["data"]
     assert a == b
     for k, rows in a.items():
+        if not isinstance(rows, list):
+            continue
         ids = [r["id"] for r in rows]
         assert len(ids) == len(set(ids)), k
 
@@ -148,7 +150,7 @@ def test_unknown_tables_and_columns_are_reported(tmp_path, capsys):
     run(tmp_path)
     err = capsys.readouterr().err
     assert "table progress_photos (1 rows) not imported" in err
-    assert "sessions: columns not imported: completed, sharedWithFriends" in err
+    assert "sessions: columns not imported: sharedWithFriends" in err
     assert "hrv_sdnn_ms (1 rows)" in err
     assert "chats" not in err  # app internals stay silent
 
@@ -163,3 +165,24 @@ def test_nutrient_and_cardio_rules():
     assert import_tracked.cardio_type("Rowing Machine") == "rower"
     assert import_tracked.cardio_type("Battle ropes") == "rope"
     assert import_tracked.cardio_type("Yoga") == "custom"
+
+
+def test_set_details_templates_sessions_settings(tmp_path, capsys):
+    backup = run(tmp_path)
+    data = backup["data"]
+    sets = {s["id"]: s for s in data["sets"]}
+    a2 = sets["trk-a2"]
+    assert (a2["note"], a2["failure"], a2["method"], a2["videoRef"]) == ("seat 4", True, "rest_pause", "file:///v.mp4")
+    assert a2["side2"] == {"weight": 140.0, "reps": 7, "rir": 2, "note": "left knee"}  # second limb kept as the other side
+    assert sets["trk-a1"]["warmup"] is True
+    t = data["templates"][0]
+    assert (t["folder"], t["description"], t["tag"]) == ("Block 1", "Twice a week", "full_body")
+    assert t["items"][0]["tempo"] == "3-1-1-0"
+    s1 = data["sessions"][0]
+    assert s1["deload"] is True and s1["programRef"] == {"enrollmentId": "en1", "meso": 0, "micro": 2, "day": 1}
+    assert backup["data"]["settingsPatch"] == {"restSec": 150, "waterGoalMl": 2500}
+    assert data["phases"] == [{"id": "trk-phase-ph1", "type": "cut", "name": "Spring cut", "start": "2026-01-04", "end": "2026-03-31",
+                               "goals": {"stepsPerDay": 9000, "cardioMinPerWeek": 120, "weightRatePerWeek": -0.4}}]
+    err = capsys.readouterr().err
+    assert "weekStartsOn = 1" in err and "bodyweightTarget = 72" in err
+    assert "musicStreamingService" not in err  # app settings stay silent

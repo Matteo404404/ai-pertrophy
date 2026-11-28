@@ -12,21 +12,30 @@ import sqlite3
 import sys
 
 SCHEMA = """
-CREATE TABLE settings (id TEXT, unitPreference TEXT);
+CREATE TABLE settings (id TEXT, unitPreference TEXT, dailyStepsGoal INTEGER, weeklyCardioMinutesGoal INTEGER,
+  bodyweightGoal TEXT, bodyweightRate NUMERIC, bodyweightTarget INTEGER, defaulRestPeriod INTEGER, weekStartsOn INTEGER,
+  musicStreamingService TEXT);
+CREATE TABLE phases (id TEXT, roadmapId TEXT, title TEXT, phaseType TEXT, sortOrder INTEGER, plannedStart TEXT,
+  plannedEnd TEXT, actualStart TEXT, actualEnd TEXT, status TEXT, deleted INTEGER);
+CREATE TABLE workout_folders (id TEXT, name TEXT, position INTEGER, deleted INTEGER);
+CREATE TABLE workout_folder_items (id TEXT, folderId TEXT, workoutGroupId TEXT, position INTEGER, deleted INTEGER);
 CREATE TABLE muscle_groups (id TEXT, name TEXT, category TEXT, deleted INTEGER);
 CREATE TABLE exercises (id TEXT, name TEXT, equipment TEXT, unilateral INTEGER, isBodyweight INTEGER, deleted INTEGER);
 CREATE TABLE exercise_muscle_groups (id TEXT, muscleGroupId TEXT, exerciseId TEXT, "group" TEXT, deleted INTEGER);
-CREATE TABLE workout_groups (id TEXT, name TEXT, deleted INTEGER);
-CREATE TABLE workouts (id TEXT, workoutGroupId TEXT, taskOrder TEXT, deleted INTEGER, _updated INTEGER);
+CREATE TABLE workout_groups (id TEXT, name TEXT, deleted INTEGER, description TEXT, category TEXT);
+CREATE TABLE workouts (id TEXT, workoutGroupId TEXT, taskOrder TEXT, deleted INTEGER, _updated INTEGER, name TEXT,
+  description TEXT, category TEXT);
 CREATE TABLE workout_tasks (id TEXT, exerciseOrder TEXT, workoutId TEXT, deleted INTEGER);
 CREATE TABLE workout_task_exercises (id TEXT, workoutTaskId TEXT, exerciseId TEXT, sets TEXT,
-  repetitions TEXT, repsInReserve TEXT, restPeriod TEXT, deleted INTEGER);
+  repetitions TEXT, repsInReserve TEXT, restPeriod TEXT, deleted INTEGER, tempo TEXT);
 CREATE TABLE sessions (id TEXT, startedAt TEXT, endedAt TEXT, sessionDt TEXT, name TEXT,
   workoutId TEXT, deleted INTEGER, completed INTEGER, gymId TEXT, readinessEnergy INTEGER, readinessMood INTEGER,
   readinessSleep INTEGER, readinessSoreness INTEGER, readinessStress INTEGER, satisfaction INTEGER, intensity TEXT,
-  progress INTEGER, motivation INTEGER, enjoyment INTEGER, sharedWithFriends INTEGER);
+  progress INTEGER, motivation INTEGER, enjoyment INTEGER, sharedWithFriends INTEGER, deload INTEGER, enrollmentId TEXT,
+  programMesocycleIndex INTEGER, programMicrocycleIndex INTEGER, programDayIndex INTEGER);
 CREATE TABLE sets (id TEXT, repetitions INTEGER, weight NUMERIC, rir INTEGER, sessionId TEXT,
-  exerciseId TEXT, createdAt TEXT, deleted INTEGER);
+  exerciseId TEXT, createdAt TEXT, deleted INTEGER, notes TEXT, reachedFailure INTEGER, method TEXT,
+  secondaryRepetitions INTEGER, secondaryWeight NUMERIC, secondaryRir INTEGER, secondaryNotes TEXT, video TEXT);
 CREATE TABLE isometric_sets (id TEXT, primaryLimbData TEXT, secondaryLimbData TEXT, notes TEXT, sessionId TEXT,
   exerciseId TEXT, workoutTaskExerciseId TEXT, createdAt TEXT, deleted INTEGER);
 CREATE TABLE gyms (id TEXT, name TEXT, deleted INTEGER);
@@ -69,7 +78,12 @@ def build(path):
     con = sqlite3.connect(path)
     con.executescript(SCHEMA)
     x = con.executemany
-    x("INSERT INTO settings VALUES (?,?)", [("s", "metric")])
+    x("INSERT INTO settings VALUES (?,?,?,?,?,?,?,?,?,?)", [("s", "metric", 9000, 120, "lose", 0.4, 72, 150, 1, "spotify")])
+    x("INSERT INTO phases VALUES (?,?,?,?,?,?,?,?,?,?,0)", [
+        ("ph1", "rm1", "Spring cut", "fat_loss", 1, "2026-01-01", "2026-03-31", "2026-01-04", None, "active"),
+        ("ph2", "rm1", "No dates", "strength", 2, None, None, None, None, "planned")])
+    x("INSERT INTO workout_folders VALUES (?,?,?,0)", [("fo1", "Block 1", 0)])
+    x("INSERT INTO workout_folder_items VALUES (?,?,?,?,0)", [("fi1", "fo1", "wg1", 0)])
     x("INSERT INTO muscle_groups VALUES (?,?,?,0)", [
         ("m-quad", "Quadriceps", "legs"), ("m-glute", "Gluteus Maximus (Glutes)", "legs"),
         ("m-bf", "Biceps Femoris Long Head (Hamstrings)", "legs"), ("m-pec", "Sternal Pec (Chest (Pectoral))", "chest"),
@@ -88,34 +102,35 @@ def build(path):
         ("g5", "m-ant", "e-sb", "secondary", 0), ("g6", "m-hip", "e-sb", "secondary", 0),
         ("g7", "m-bf", "e-curl", "primary", 0), ("g8", "m-tri", "e-curl", "primary", 1),
     ])
-    x("INSERT INTO workout_groups VALUES (?,?,?)", [("wg1", "Full body A", 0), ("wg2", "Old plan", 1), ("wg3", "Legs B", 0), ("wg4", "Legs B", 0)])
-    x("INSERT INTO workouts VALUES (?,?,?,0,?)", [
-        ("w-master", "wg1", '["t1","t2"]', 200), ("w-s1", "wg1", '["t1"]', 100), ("w-old", "wg2", '["t1"]', 50),
-        ("w-legs", "wg3", '["t1"]', 10),
-        ("w-legs2", "wg4", '["t1"]', 9),  # an exact copy of Legs B
+    x("INSERT INTO workout_groups VALUES (?,?,?,?,?)", [("wg1", "Full body A", 0, "Twice a week", "full_body"), ("wg2", "Old plan", 1, None, None),
+                                                   ("wg3", "Legs B", 0, None, None), ("wg4", "Legs B", 0, None, None)])
+    x("INSERT INTO workouts VALUES (?,?,?,0,?,?,?,?)", [
+        ("w-master", "wg1", '["t1","t2"]', 200, None, None, None), ("w-s1", "wg1", '["t1"]', 100, None, None, None),
+        ("w-old", "wg2", '["t1"]', 50, None, None, None), ("w-legs", "wg3", '["t1"]', 10, None, None, None),
+        ("w-legs2", "wg4", '["t1"]', 9, None, None, None),  # an exact copy of Legs B
     ])
     # exerciseOrder lists exercise ids; t2 is a superset listed curl-last.
     x("INSERT INTO workout_tasks VALUES (?,?,?,0)", [("t1", '["e-lp"]', "w-master"), ("t2", '["e-sb","e-curl"]', "w-master")])
-    x("INSERT INTO workout_task_exercises VALUES (?,?,?,?,?,?,?,0)", [
-        ("x1", "t1", "e-lp", "3", "6-10", "1-2", "180 seconds"),
-        ("x3", "t2", "e-curl", None, None, None, None),
-        ("x2", "t2", "e-sb", "2", "4-6", "1", "150 seconds"),
+    x("INSERT INTO workout_task_exercises VALUES (?,?,?,?,?,?,?,0,?)", [
+        ("x1", "t1", "e-lp", "3", "6-10", "1-2", "180 seconds", "3-1-1-0"),
+        ("x3", "t2", "e-curl", None, None, None, None, None),
+        ("x2", "t2", "e-sb", "2", "4-6", "1", "150 seconds", None),
     ])
-    x("INSERT INTO sessions VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)", [
+    x("INSERT INTO sessions VALUES (" + ",".join("?" * 25) + ")", [
         ("s1", "2026-01-05 10:00:00.000+00", "2026-01-05 11:00:00.000+00", "2026-01-05", None, "w-s1", 0, 1,
-         "gym1", 4, 3, 5, 2, 1, 4, "4", 3, 9, 5, 0),  # motivation 9 is out of range: dropped
-        ("s2", None, None, "2026-01-08", "Extra day", None, 0, 0) + (None,) * 12,
-        ("s3", None, None, "2026-01-09", None, None, 0, 0) + (None,) * 12,  # no sets: skipped
-        ("s4", None, None, "2026-01-10", None, None, 1, 1) + (None,) * 12,  # deleted
-        ("s5", "1767960000000", None, "2026-01-09", "Plank day", None, 0, 1) + (None,) * 12,  # holds only, epoch start
+         "gym1", 4, 3, 5, 2, 1, 4, "4", 3, 9, 5, 0, 1, "en1", 0, 2, 1),  # motivation 9 is out of range: dropped
+        ("s2", None, None, "2026-01-08", "Extra day", None, 0, 0) + (None,) * 17,
+        ("s3", None, None, "2026-01-09", None, None, 0, 0) + (None,) * 17,  # no sets: skipped
+        ("s4", None, None, "2026-01-10", None, None, 1, 1) + (None,) * 17,  # deleted
+        ("s5", "1767960000000", None, "2026-01-09", "Plank day", None, 0, 1) + (None,) * 17,  # holds only, epoch start
     ])
-    x("INSERT INTO sets VALUES (?,?,?,?,?,?,?,?)", [
-        ("a2", 8, 140, 1, "s1", "e-lp", "2026-01-05T10:20:00.000Z", 0),
-        ("a1", 10, 130, 2, "s1", "e-lp", "2026-01-05T10:10:00.000Z", 0),
-        ("a3", 6, 60, None, "s1", "e-sb", "2026-01-05T10:40:00.000Z", 0),
-        ("a4", 5, None, 0, "s2", "e-curl", "2026-01-08T09:00:00.000Z", 0),
-        ("a5", 5, 999, 0, "s2", "e-curl", "2026-01-08T09:05:00.000Z", 1),  # deleted
-        ("a6", 5, 80, 0, "s4", "e-sb", "2026-01-10T09:05:00.000Z", 0),
+    x("INSERT INTO sets VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)", [
+        ("a2", 8, 140, 1, "s1", "e-lp", "2026-01-05T10:20:00.000Z", 0, "seat 4", 1, "rest_pause", 7, None, 2, "left knee", "file:///v.mp4"),
+        ("a1", 10, 130, 2, "s1", "e-lp", "2026-01-05T10:10:00.000Z", 0, None, 0, "warmup", None, None, None, None, None),
+        ("a3", 6, 60, None, "s1", "e-sb", "2026-01-05T10:40:00.000Z", 0) + (None,) * 8,
+        ("a4", 5, None, 0, "s2", "e-curl", "2026-01-08T09:00:00.000Z", 0) + (None,) * 8,
+        ("a5", 5, 999, 0, "s2", "e-curl", "2026-01-08T09:05:00.000Z", 1) + (None,) * 8,  # deleted
+        ("a6", 5, 80, 0, "s4", "e-sb", "2026-01-10T09:05:00.000Z", 0) + (None,) * 8,
     ])
     x("INSERT INTO isometric_sets VALUES (?,?,?,?,?,?,?,?,?)", [
         ("i1", '[{"weight": 0, "timeInMilliseconds": 45000}, {"weight": 10, "timeInMilliseconds": 30500, "rir": 1}]',
