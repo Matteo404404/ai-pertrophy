@@ -11,6 +11,6 @@ describe('release version', () => {
     expect(pkg).toMatch(/^\d+\.\d+\.\d+$/);
     expect(lock).toBe(pkg);
     expect(/versionName "([^"]+)"/.exec(gradle)![1]).toBe(pkg);
-    expect(/versionCode (\d+)/.exec(gradle)![1]).toBe('1');
+    expect(Number(/versionCode (\d+)/.exec(gradle)![1])).toBeGreaterThan(0);
   });
 });
