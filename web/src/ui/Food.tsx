@@ -2,6 +2,8 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { addDays, today } from '../core/dates';
 import { bodyweightTrend } from '../core/metrics';
 import type { FoodEntry, Meal, Profile, UserFood } from '../core/types';
+import { breakdown, dayMeals, energySplit, extraTotals, mealEntries, mealForHour, mealRecord, remaining, type MealSlot } from '../food/meals';
+import { DEFAULT_CONTAINERS, waterStats } from '../food/water';
 import { lookupBarcode, scanNative, scannerKind } from '../food/barcode';
 import { SOURCE_LABEL, useCatalog } from '../food/catalog';
 import {
@@ -13,19 +15,21 @@ import { activePhase } from '../core/phase';
 import { targetsFor } from '../food/targets';
 import { waterOn } from '../food/water';
 import { asTemplate, copyTo, frequentFoods } from '../food/days';
-import { addFood, addFoods, addWater, deleteFood, deletePlan, deleteWater, savePlan, saveSettings, saveUserFood, uid, useData } from '../store';
-import { fmt1, fmtDate, Icon, Num, Page, Segmented, Sheet } from './kit';
+import { addFood, addFoods, addWater, deleteFood, deletePlan, deleteWater, saveMeal, savePlan, saveSettings, saveUserFood, uid, useData } from '../store';
+import { fmt1, fmtDate, Icon, Num, Page, plural, Segmented, Sheet } from './kit';
 
-const MEALS: [Meal, string][] = [['breakfast', 'Breakfast'], ['lunch', 'Lunch'], ['dinner', 'Dinner'], ['snack', 'Snacks']];
-const mealNow = (): Meal => { const h = new Date().getHours(); return h < 11 ? 'breakfast' : h < 15 ? 'lunch' : h < 21 ? 'dinner' : 'snack'; };
 const r0 = (n: number) => Math.round(n).toLocaleString();
 
 export function FoodTab() {
   const data = useData();
   const [date, setDate] = useState(today());
   const [adding, setAdding] = useState<Meal | null>(null);
+  const [supp, setSupp] = useState(false);
+  const [detail, setDetail] = useState<{ title: string; entries: FoodEntry[] } | null>(null);
   const [profileOpen, setProfileOpen] = useState(false);
   const entries = data.food.filter((e) => e.date === date);
+  const slots = dayMeals(data.meals, date, entries);
+  const supplements = entries.filter((e) => e.kind === 'supplement');
   const totals = dayTotals(entries);
   const weight = bodyweightTrend(mergeWeighins(data.weighins)).at(-1)?.trend ?? null;
   const profile = data.settings.profile;
@@ -34,6 +38,14 @@ export function FoodTab() {
   const phase = activePhase(data.phases, today());
   const goal = profile && weight && expenditure ? targetsFor(expenditure, profile, weight, phase, data.settings.fatShare ?? 0.25) : null;
   const hasNevo = data.foods.some((f) => f.kind === 'nevo');
+  const split = energySplit({ ...totals.values });
+  const kcalLeft = goal ? remaining(totals.values.kcal, goal.kcal) : null;
+  const addMeal = () => {
+    const name = prompt('Meal name', 'Meal');
+    if (!name?.trim()) return;
+    const order = Math.max(-1, ...slots.map((s) => s.order)) + 1;
+    saveMeal({ id: uid(), date, key: uid(), name: name.trim(), order });
+  };
   return (
     <Page title="Food">
       <div className="week-nav">
@@ -44,51 +56,182 @@ export function FoodTab() {
       <section className="card hero">
         <span className="muted small">Energy eaten</span>
         <Num value={r0(totals.values.kcal)} unit={goal ? `of ${r0(goal.kcal)} kcal` : 'kcal'} />
-        {goal && <div className="bar-track"><span className="bar-fill" style={{ width: `${Math.min(100, (totals.values.kcal / goal.kcal) * 100)}%` }} /></div>}
-        <div className="macro-row">
-          {(['protein', 'carbs', 'fat', 'fibre'] as const).map((k) => (
-            <div key={k}>
-              <span className="num-inline">{fmt1(totals.values[k])}{goal && k !== 'fibre' ? ` / ${goal[k]}` : ''} g</span>
-              <span className="muted tiny">{NUTRIENTS.find((n) => n[0] === k)![1]}{totals.missing[k] ? ' (partial)' : ''}</span>
+        {goal && kcalLeft && <>
+          <div className="bar-track"><span className={kcalLeft.over ? 'bar-fill over' : 'bar-fill'} style={{ width: `${Math.min(100, (totals.values.kcal / goal.kcal) * 100)}%` }} /></div>
+          <span className={kcalLeft.over ? 'small over-text' : 'small'}>{r0(kcalLeft.left)} kcal {kcalLeft.over ? 'over' : 'left'}</span>
+        </>}
+        <div className="macro-list">
+          {(['protein', 'carbs', 'fat'] as const).map((k) => {
+            const t = goal?.[k];
+            const rem = t ? remaining(totals.values[k], t) : null;
+            return (
+              <div key={k} className="macro-line">
+                <span className="macro-name">{NUTRIENTS.find((n) => n[0] === k)![1]}{totals.missing[k] ? ' (partial)' : ''}</span>
+                <span className="bar-track"><span className={rem?.over ? 'bar-fill over' : 'bar-fill'} style={{ width: `${t ? Math.min(100, (totals.values[k] / t) * 100) : 0}%` }} /></span>
+                <span className="num-inline">{fmt1(totals.values[k])}{t ? ` / ${t}` : ''} g</span>
+                {rem && <span className={rem.over ? 'tiny over-text' : 'tiny muted'}>{rem.left} g {rem.over ? 'over' : 'left'}</span>}
+              </div>
+            );
+          })}
+        </div>
+        {split && (
+          <div className="split" aria-label={`Energy from protein ${split.protein}%, carbohydrate ${split.carbs}%, fat ${split.fat}%`}>
+            <div className="split-bar">
+              <span className="split-p" style={{ width: `${split.protein}%` }} /><span className="split-c" style={{ width: `${split.carbs}%` }} />
+              <span className="split-f" style={{ width: `${split.fat}%` }} />{split.alcohol > 0 && <span className="split-a" style={{ width: `${split.alcohol}%` }} />}
             </div>
-          ))}
+            <span className="tiny muted"><i className="dot split-p" /> Protein {split.protein}% · <i className="dot split-c" /> Carbohydrate {split.carbs}% · <i className="dot split-f" /> Fat {split.fat}%{split.alcohol ? ` · Alcohol ${split.alcohol}%` : ''} of energy</span>
+          </div>
+        )}
+        <div className="button-row">
+          <button className="btn small" onClick={() => setDetail({ title: date === today() ? 'Today' : fmtDate(date), entries })} disabled={!entries.length}>All nutrients</button>
         </div>
         <TargetNote adaptive={adaptive} hasProfile={!!profile} weight={weight} onSetup={() => setProfileOpen(true)} />
       </section>
-      {MEALS.map(([meal, label]) => {
-        const list = entries.filter((e) => (e.meal ?? 'snack') === meal);
-        return (
-          <section key={meal} className="card">
-            <div className="section-head tight">
-              <h2>{label}</h2>
-              <span className="muted small">{r0(list.reduce((a, e) => a + e.kcal, 0))} kcal</span>
-            </div>
-            <ul className="list">
-              {list.map((e) => (
-                <li key={e.id} className="row">
-                  <span className="row-main"><span>{e.name}</span><span className="muted small">{e.portion ?? `${fmt1(e.grams)} g`} · {fmt1(e.protein)} g protein</span></span>
-                  <span className="num-inline">{r0(e.kcal)}</span>
-                  <button className="icon-btn" aria-label={`Delete ${e.name}`} onClick={() => confirm(`Delete ${e.name}?`) && deleteFood(e.id)}><Icon name="trash" size={18} /></button>
-                </li>
-              ))}
-            </ul>
-            <button className="btn ghost" onClick={() => setAdding(meal)}><Icon name="plus" size={18} /> Add to {label.toLowerCase()}</button>
-            {date !== today() && list.length > 0 && <button className="btn ghost small" onClick={() => { addFoods(copyTo(list.map(asTemplate), today())); }}>Copy {label.toLowerCase()} to today</button>}
-          </section>
-        );
-      })}
+      {slots.map((slot, i) => (
+        <MealCard key={slot.key} slot={slot} date={date} list={mealEntries(entries, slot.key)} slots={slots} index={i}
+          onAdd={() => setAdding(slot.key)} onDetail={(title, list) => setDetail({ title, entries: list })} />
+      ))}
+      <button className="btn ghost" onClick={addMeal}><Icon name="plus" size={18} /> Add a meal</button>
+      <section className="card">
+        <div className="section-head tight"><h2>Supplements</h2><span className="muted small">{plural(supplements.length, 'entry', 'entries')}</span></div>
+        <ul className="list">
+          {supplements.map((e) => (
+            <li key={e.id} className="row">
+              <span className="row-main"><span>{e.name}</span><span className="muted small">{e.amount != null ? `${fmt1(e.amount)} ${e.unit ?? ''}` : e.portion ?? ''}{e.at ? ` · ${fmtTime(e.at)}` : ''}{e.kcal ? ` · ${r0(e.kcal)} kcal` : ''}</span></span>
+              <button className="icon-btn" aria-label={`Delete ${e.name}`} onClick={() => confirm(`Delete ${e.name}?`) && deleteFood(e.id)}><Icon name="trash" size={18} /></button>
+            </li>
+          ))}
+        </ul>
+        <button className="btn ghost" onClick={() => setSupp(true)}><Icon name="plus" size={18} /> Add a supplement</button>
+      </section>
       <Water date={date} />
       <DayTools date={date} entries={entries} />
       {entries.length > 0 && <Micros totals={totals} />}
       <p className="muted tiny">Food data: USDA FoodData Central (public domain); packaged products from Open Food Facts (ODbL).
         {hasNevo ? ' Based on data from NEVO online version 2025/9.0, RIVM, Bilthoven and other data sources.' : ''}</p>
       <Sheet open={adding != null} onClose={() => setAdding(null)} title="Add food">
-        <AddFood date={date} meal={adding ?? mealNow()} onDone={() => setAdding(null)} />
+        <AddFood date={date} meal={adding ?? mealForHour(slots, new Date().getHours())} slots={slots} onDone={() => setAdding(null)} />
+      </Sheet>
+      <Sheet open={supp} onClose={() => setSupp(false)} title="Add a supplement">
+        <SupplementForm date={date} onDone={() => setSupp(false)} />
+      </Sheet>
+      <Sheet open={detail != null} onClose={() => setDetail(null)} title={detail ? `Nutrients: ${detail.title}` : 'Nutrients'}>
+        {detail && <NutrientBreakdown entries={detail.entries} />}
       </Sheet>
       <Sheet open={profileOpen} onClose={() => setProfileOpen(false)} title="Targets">
         <ProfileForm initial={profile} onDone={() => setProfileOpen(false)} />
       </Sheet>
     </Page>
+  );
+}
+
+const fmtTime = (ms: number) => new Date(ms).toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' });
+
+function MealCard({ slot, date, list, slots, index, onAdd, onDetail }: {
+  slot: MealSlot; date: string; list: FoodEntry[]; slots: MealSlot[]; index: number; onAdd: () => void; onDetail: (title: string, list: FoodEntry[]) => void;
+}) {
+  const t = dayTotals(list).values;
+  const rename = () => {
+    const name = prompt('Meal name', slot.name);
+    if (name?.trim()) saveMeal(mealRecord(slot, date, { name: name.trim() }));
+  };
+  const remove = () => {
+    if (!confirm(list.length ? `Delete ${slot.name} and its ${plural(list.length, 'food')}?` : `Delete ${slot.name}?`)) return;
+    saveMeal(mealRecord(slot, date, { hidden: true }), list.map((e) => e.id));
+  };
+  const move = (dir: -1 | 1) => {
+    const other = slots[index + dir];
+    if (!other) return;
+    saveMeal(mealRecord(slot, date, { order: other.order }));
+    saveMeal(mealRecord(other, date, { order: slot.order }));
+  };
+  return (
+    <section className="card">
+      <div className="section-head tight">
+        <h2>{slot.name}</h2>
+        <span className="muted small">{r0(t.kcal)} kcal</span>
+        <details className="menu">
+          <summary className="icon-btn" aria-label={`${slot.name} options`}><Icon name="more" /></summary>
+          <div className="menu-list">
+            <button onClick={rename}>Rename</button>
+            {index > 0 && <button onClick={() => move(-1)}>Move up</button>}
+            {index < slots.length - 1 && <button onClick={() => move(1)}>Move down</button>}
+            <button onClick={() => onDetail(slot.name, list)} disabled={!list.length}>All nutrients</button>
+            {date !== today() && list.length > 0 && <button onClick={() => addFoods(copyTo(list.map(asTemplate), today()))}>Copy to today</button>}
+            <button className="danger" onClick={remove}>Delete meal</button>
+          </div>
+        </details>
+      </div>
+      {list.length > 0 && <p className="tiny muted">P {fmt1(t.protein)} g · C {fmt1(t.carbs)} g · F {fmt1(t.fat)} g{t.fibre ? ` · fibre ${fmt1(t.fibre)} g` : ''}</p>}
+      <ul className="list">
+        {list.map((e) => (
+          <li key={e.id} className="row">
+            <span className="row-main"><span>{e.name}</span><span className="muted small">{e.portion ?? `${fmt1(e.grams)} g`} · {fmt1(e.protein)} g protein{e.source === 'Tracked' ? ' · Tracked' : ''}</span></span>
+            <span className="num-inline">{r0(e.kcal)}</span>
+            <button className="icon-btn" aria-label={`Delete ${e.name}`} onClick={() => confirm(`Delete ${e.name}?`) && deleteFood(e.id)}><Icon name="trash" size={18} /></button>
+          </li>
+        ))}
+      </ul>
+      <button className="btn ghost" onClick={onAdd}><Icon name="plus" size={18} /> Add to {slot.name.toLowerCase()}</button>
+    </section>
+  );
+}
+
+/** Every nutrient the logged foods carry, with gaps stated. */
+function NutrientBreakdown({ entries }: { entries: FoodEntry[] }) {
+  const { totals, rows } = breakdown(entries);
+  const extra = extraTotals(entries);
+  return (
+    <div className="stack">
+      <p className="muted tiny">{plural(totals.entries, 'food')}. A total marked as a minimum leaves out foods whose source has no value for it.</p>
+      <ul className="list">
+        {rows.map((r) => (
+          <li key={r.key} className="row">
+            <span className="row-main"><span>{r.label}</span>{r.missing > 0 && <span className="muted tiny">minimum: {r.missing} of {totals.entries} without a value</span>}</span>
+            <span className="num-inline">{fmt1(r.value)} {r.unit}</span>
+          </li>
+        ))}
+        {extra.map(([name, v]) => (
+          <li key={name} className="row"><span className="row-main"><span>{name}</span><span className="muted tiny">as the source stored it</span></span><span className="num-inline">{fmt1(v)}</span></li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+function SupplementForm({ date, onDone }: { date: string; onDone: () => void }) {
+  const data = useData();
+  const known = [...new Map(data.food.filter((e) => e.kind === 'supplement').map((e) => [e.name, e])).values()].slice(-8).reverse();
+  const [name, setName] = useState('');
+  const [amount, setAmount] = useState('');
+  const [unit, setUnit] = useState('g');
+  const [kcal, setKcal] = useState('');
+  const [protein, setProtein] = useState('');
+  const n = (s: string) => (s.trim() === '' ? null : Number(s.replace(',', '.')));
+  const save = (e: { name: string; amount: number | null; unit: string; kcal: number | null; protein: number | null }) => {
+    addFood({ date, name: e.name, grams: e.unit === 'g' && e.amount ? e.amount : 0, kcal: e.kcal ?? 0, protein: e.protein ?? 0, carbs: 0, fat: 0,
+      nutrients: {}, kind: 'supplement', amount: e.amount, unit: e.unit, at: date === today() ? Date.now() : null, meal: 'snack' });
+    onDone();
+  };
+  return (
+    <form className="stack" onSubmit={(e) => { e.preventDefault(); if (name.trim()) save({ name: name.trim(), amount: n(amount), unit, kcal: n(kcal), protein: n(protein) }); }}>
+      {known.length > 0 && (
+        <div className="chips">
+          {known.map((k) => <button type="button" key={k.id} className="chip" onClick={() => save({ name: k.name, amount: k.amount ?? null, unit: k.unit ?? 'g', kcal: k.kcal || null, protein: k.protein || null })}>{k.name}{k.amount != null ? ` ${fmt1(k.amount)} ${k.unit ?? ''}` : ''}</button>)}
+        </div>
+      )}
+      <label className="field"><span>Name</span><input value={name} onChange={(e) => setName(e.target.value)} placeholder="Creatine" /></label>
+      <div className="template-fields two">
+        <label className="field compact"><span>Dose</span><input inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} /></label>
+        <label className="field compact"><span>Unit</span>
+          <select value={unit} onChange={(e) => setUnit(e.target.value)}>{['g', 'mg', 'µg', 'IU', 'ml', 'capsules', 'tablets', 'scoops'].map((u) => <option key={u}>{u}</option>)}</select></label>
+        <label className="field compact"><span>Energy, kcal (optional)</span><input inputMode="decimal" value={kcal} onChange={(e) => setKcal(e.target.value)} /></label>
+        <label className="field compact"><span>Protein, g (optional)</span><input inputMode="decimal" value={protein} onChange={(e) => setProtein(e.target.value)} /></label>
+      </div>
+      <p className="muted tiny">Energy and protein count only when you enter them, for example for a protein powder.</p>
+      <button className="btn primary" disabled={!name.trim()}>Add</button>
+    </form>
   );
 }
 
@@ -147,10 +290,10 @@ function ProfileForm({ initial, onDone }: { initial?: Profile | null; onDone: ()
 
 // --- Adding food ---
 
-function AddFood({ date, meal, onDone }: { date: string; meal: Meal; onDone: () => void }) {
+function AddFood({ date, meal, slots, onDone }: { date: string; meal: Meal; slots: MealSlot[]; onDone: () => void }) {
   const [mode, setMode] = useState<'search' | 'barcode' | 'new' | 'recipe'>('search');
   const [picked, setPicked] = useState<Food | null>(null);
-  if (picked) return <AmountForm food={picked} date={date} meal={meal} onBack={() => setPicked(null)} onDone={onDone} />;
+  if (picked) return <AmountForm food={picked} date={date} meal={meal} slots={slots} onBack={() => setPicked(null)} onDone={onDone} />;
   return (
     <div className="stack">
       <Segmented label="Add by" value={mode} onChange={setMode} options={[['search', 'Search'], ['barcode', 'Barcode'], ['new', 'New'], ['recipe', 'Recipe']]} />
@@ -196,7 +339,7 @@ function FoodSearch({ onPick, autoFocus = true }: { onPick: (f: Food) => void; a
   );
 }
 
-function AmountForm({ food, date, meal: initialMeal, onBack, onDone }: { food: Food; date: string; meal: Meal; onBack: () => void; onDone: () => void }) {
+function AmountForm({ food, date, meal: initialMeal, slots, onBack, onDone }: { food: Food; date: string; meal: Meal; slots: MealSlot[]; onBack: () => void; onDone: () => void }) {
   const lang = useData().settings.foodLanguage ?? 'en';
   const [portion, setPortion] = useState(food.portions.length ? 0 : -1); // -1 = grams
   const [count, setCount] = useState('1');
@@ -214,6 +357,7 @@ function AmountForm({ food, date, meal: initialMeal, onBack, onDone }: { food: F
         date, name: food.brand ? `${displayName(food, lang)} (${food.brand})` : displayName(food, lang), grams: g, meal,
         kcal: n.kcal ?? 0, protein: n.protein ?? 0, carbs: n.carbs ?? 0, fat: n.fat ?? 0, fibre: n.fibre ?? null, nutrients,
         portion: portion >= 0 ? `${count} × ${food.portions[portion][0]} (${fmt1(g)} g)` : null, foodId: food.key, source: food.source,
+        amount: portion >= 0 ? Number(count.replace(',', '.')) || 0 : g, unit: portion >= 0 ? food.portions[portion][0] : 'g', at: date === today() ? Date.now() : null,
       };
       addFood(entry);
       onDone();
@@ -231,7 +375,8 @@ function AmountForm({ food, date, meal: initialMeal, onBack, onDone }: { food: F
       {portion >= 0
         ? <label className="field"><span>How many</span><input className="num-input big" inputMode="decimal" value={count} onChange={(e) => setCount(e.target.value)} /></label>
         : <label className="field"><span>Grams</span><input className="num-input big" inputMode="decimal" value={grams} onChange={(e) => setGrams(e.target.value)} autoFocus /></label>}
-      <Segmented label="Meal" value={meal} onChange={setMeal} options={MEALS.map(([m, l]) => [m, l])} />
+      <label className="field"><span>Meal</span>
+        <select value={meal} onChange={(e) => setMeal(e.target.value)}>{slots.map((s) => <option key={s.key} value={s.key}>{s.name}</option>)}</select></label>
       <p className="small"><span className="num-inline">{r0(n.kcal ?? 0)}</span> kcal · {fmt1(n.protein ?? 0)} g protein · {fmt1(n.carbs ?? 0)} g carbohydrate · {fmt1(n.fat ?? 0)} g fat</p>
       <button className="btn primary" disabled={g <= 0 || food.per100.kcal == null}>Add {fmt1(g)} g</button>
     </form>
@@ -403,16 +548,75 @@ function RecipeForm({ onSaved }: { onSaved: (f: Food) => void }) {
 
 function Water({ date }: { date: string }) {
   const data = useData();
+  const [custom, setCustom] = useState('');
+  const [editing, setEditing] = useState(false);
   const total = waterOn(data.water, date);
-  const last = data.water.filter((w) => w.date === date).at(-1);
+  const log = data.water.filter((w) => w.date === date).sort((a, b) => (a.at ?? 0) - (b.at ?? 0));
+  const last = [...data.water].filter((w) => w.date === date).sort((a, b) => (a.updatedAt ?? 0) - (b.updatedAt ?? 0)).at(-1);
+  const goal = data.settings.waterGoalMl ?? null;
+  const containers = data.settings.waterContainers ?? DEFAULT_CONTAINERS;
+  const s = waterStats(data.water, today(), goal);
+  const L = (ml: number) => `${(ml / 1000).toLocaleString(undefined, { maximumFractionDigits: 2 })} L`;
+  const at = date === today() ? Date.now() : null;
   return (
-    <section className="card">
-      <div className="section-head tight"><h2>Water</h2><span className="num-inline">{(total / 1000).toLocaleString(undefined, { maximumFractionDigits: 2 })} L</span></div>
+    <section className="card stack">
+      <div className="section-head tight"><h2>Water</h2><span className="num-inline">{L(total)}{goal ? ` of ${L(goal)}` : ''}</span></div>
+      {goal ? <div className="bar-track"><span className="bar-fill cool" style={{ width: `${Math.min(100, (total / goal) * 100)}%` }} /></div> : null}
       <div className="button-row">
-        {[250, 500].map((ml) => <button key={ml} className="btn small" onClick={() => addWater(ml, date)}>+{ml} ml</button>)}
+        {containers.map((c) => <button key={c.name + c.ml} className="btn small" onClick={() => addWater(c.ml, date, at ?? undefined)}>+ {c.name} {c.ml} ml</button>)}
         {last && <button className="btn small ghost" onClick={() => deleteWater(last.id)}>Undo</button>}
       </div>
+      <form className="inline-form" onSubmit={(e) => { e.preventDefault(); const ml = Math.round(Number(custom)); if (ml > 0 && ml <= 5000) { addWater(ml, date, at ?? undefined); setCustom(''); } }}>
+        <input className="num-input" inputMode="numeric" placeholder="Other amount, ml" aria-label="Other amount in ml" value={custom} onChange={(e) => setCustom(e.target.value)} />
+        <button className="btn small" disabled={!(Number(custom) > 0 && Number(custom) <= 5000)}>Add</button>
+      </form>
+      {log.length > 0 && (
+        <ul className="list">
+          {log.map((w) => (
+            <li key={w.id} className="row">
+              <span className="row-main"><span>{w.ml} ml</span><span className="muted tiny">{w.at ? fmtTime(w.at) : 'no time'}</span></span>
+              <button className="icon-btn" aria-label={`Delete ${w.ml} ml`} onClick={() => deleteWater(w.id)}><Icon name="trash" size={18} /></button>
+            </li>
+          ))}
+        </ul>
+      )}
+      <div className="stat-grid">
+        <div><span className="num-inline">{s.avg7 != null ? L(s.avg7) : '–'}</span><span className="tiny muted">7-day average{s.days7 ? ` (${s.days7} days)` : ''}</span></div>
+        <div><span className="num-inline">{s.avg30 != null ? L(s.avg30) : '–'}</span><span className="tiny muted">30-day average{s.days30 ? ` (${s.days30} days)` : ''}</span></div>
+        <div><span className="num-inline">{s.best ? L(s.best.ml) : '–'}</span><span className="tiny muted">best day{s.best ? `, ${fmtDate(s.best.date, { day: 'numeric', month: 'short' })}` : ''}</span></div>
+        <div><span className="num-inline">{goal ? `${s.streak} d` : '–'}</span><span className="tiny muted">{goal ? `streak, best ${s.bestStreak} d` : 'streak needs a goal'}</span></div>
+      </div>
+      <p className="muted tiny">Averages use only days with water logged; a day without entries is unknown, not zero.</p>
+      {editing ? <WaterSettings onDone={() => setEditing(false)} /> : <button className="link small" onClick={() => setEditing(true)}>Goal and containers</button>}
     </section>
+  );
+}
+
+function WaterSettings({ onDone }: { onDone: () => void }) {
+  const st = useData().settings;
+  const [goal, setGoal] = useState(String(st.waterGoalMl ?? ''));
+  const [list, setList] = useState((st.waterContainers ?? DEFAULT_CONTAINERS).map((c) => ({ name: c.name, ml: String(c.ml) })));
+  const ok = list.every((c) => c.name.trim() && Number(c.ml) > 0 && Number(c.ml) <= 5000);
+  return (
+    <form className="stack" onSubmit={(e) => {
+      e.preventDefault();
+      if (!ok) return;
+      saveSettings({ waterGoalMl: Number(goal) > 0 ? Math.round(Number(goal)) : null, waterContainers: list.map((c) => ({ name: c.name.trim(), ml: Math.round(Number(c.ml)) })) });
+      onDone();
+    }}>
+      <label className="field compact"><span>Daily goal, ml (empty for none)</span><input inputMode="numeric" value={goal} onChange={(e) => setGoal(e.target.value)} /></label>
+      {list.map((c, i) => (
+        <div key={i} className="inline-form">
+          <input aria-label="Container name" value={c.name} onChange={(e) => setList(list.map((x, j) => (j === i ? { ...x, name: e.target.value } : x)))} />
+          <input className="num-input small-input" inputMode="numeric" aria-label="Container ml" value={c.ml} onChange={(e) => setList(list.map((x, j) => (j === i ? { ...x, ml: e.target.value } : x)))} />
+          <button type="button" className="icon-btn" aria-label={`Remove ${c.name}`} onClick={() => setList(list.filter((_, j) => j !== i))}><Icon name="trash" size={18} /></button>
+        </div>
+      ))}
+      <div className="button-row">
+        <button type="button" className="btn small" onClick={() => setList([...list, { name: 'Cup', ml: '200' }])}>Add container</button>
+        <button className="btn small primary" disabled={!ok}>Save</button>
+      </div>
+    </form>
   );
 }
 

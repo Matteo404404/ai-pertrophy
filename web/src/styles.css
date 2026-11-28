@@ -417,3 +417,29 @@ textarea.note:focus { outline: none; border-color: var(--accent); }
 .similar { display: flex; flex-direction: column; gap: 6px; }
 .field textarea, .field input[type='url'] { background: var(--surface-2); border: 1px solid var(--line); border-radius: 10px; padding: 10px; color: var(--text); font: inherit; }
 .pre { white-space: pre-wrap; }
+
+/* Food: macros against targets, energy split, meal menus, water stats */
+.bar-fill.over { background: var(--danger); }
+.over-text { color: var(--danger); }
+.macro-list { display: grid; gap: 6px; margin-top: 12px; }
+.macro-line { display: grid; grid-template-columns: 92px 1fr auto; gap: 4px 10px; align-items: center; }
+.macro-line .bar-track { margin-top: 0; }
+.macro-line > .tiny { grid-column: 3; text-align: right; }
+.macro-name { font-size: 14px; }
+.split { display: grid; gap: 6px; margin-top: 12px; }
+.split-bar { display: flex; height: 8px; border-radius: 4px; overflow: hidden; background: var(--surface-2); }
+.split-p { background: var(--accent); }
+.split-c { background: var(--cool); }
+.split-f { background: var(--muted); }
+.split-a { background: var(--danger); }
+.dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; vertical-align: 0; }
+.menu { position: relative; margin-left: 8px; }
+.menu > summary { list-style: none; display: inline-grid; }
+.menu > summary::-webkit-details-marker { display: none; }
+.menu-list { position: absolute; right: 0; top: 100%; z-index: 5; min-width: 180px; padding: 6px; border-radius: 12px; background: var(--surface-2); border: 1px solid var(--line); display: grid; }
+.menu-list button { text-align: left; padding: 10px 12px; border-radius: 8px; min-height: 44px; }
+.menu-list button:hover { background: var(--surface); }
+.menu-list .danger { color: var(--danger); }
+.section-head.tight h2 { margin-right: auto; }
+.stat-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 16px; }
+.stat-grid > div { display: grid; }

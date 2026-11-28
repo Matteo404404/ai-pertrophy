@@ -5,7 +5,7 @@ import { nextStamp } from './core/devicesync';
 import { COVERAGE_VERSION } from './health/sync';
 import { today } from './core/dates';
 import library from './data/exercises.json';
-import { emptyData, LIST_KEYS, type CardioEntry, type Experiment, type MealPlan, type Phase, type Limitation, type Program, type Synced, type AppData, type Exercise, type FoodEntry, type Session, type SetEntry, type Settings, type Template, type WeighIn, type HealthRecord, type UserFood } from './core/types';
+import { emptyData, LIST_KEYS, type CardioEntry, type DayMeal, type Experiment, type MealPlan, type Phase, type Limitation, type Program, type Synced, type AppData, type Exercise, type FoodEntry, type Session, type SetEntry, type Settings, type Template, type WeighIn, type HealthRecord, type UserFood } from './core/types';
 import { commit, loadAll, type Change, type StoreName } from './db';
 
 const LIBRARY = library as Exercise[];
@@ -228,8 +228,8 @@ export function deleteCycleStart(id: string) {
 
 // --- Water ---
 
-export function addWater(ml: number, date: string) {
-  write({ water: [{ id: uid(), date, ml }] });
+export function addWater(ml: number, date: string, at = Date.now()) {
+  write({ water: [{ id: uid(), date, ml, at }] });
 }
 
 export function deleteWater(id: string) {
@@ -316,6 +316,11 @@ export function savePlan(p: MealPlan) {
 
 export function deletePlan(id: string) {
   write({ plans: tomb(data.plans.filter((x) => x.id === id)) });
+}
+
+/** Rename, reorder or hide a meal of a day; hiding also deletes the foods in it. */
+export function saveMeal(m: DayMeal, deleteFoodIds: string[] = []) {
+  write({ meals: [m], food: tomb(data.food.filter((x) => deleteFoodIds.includes(x.id))) });
 }
 
 export function deleteFood(id: string) {
