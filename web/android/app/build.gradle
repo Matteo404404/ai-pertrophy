@@ -51,6 +51,8 @@ dependencies {
     // Health Connect client: AOSP (androidx), Apache-2.0, no Google Play services.
     implementation "androidx.health.connect:connect-client:1.1.0"
     implementation "org.jetbrains.kotlinx:kotlinx-coroutines-android:1.10.2"
+    // Barcode scanning with ZXing, Apache-2.0, on-device, no Play services or ML Kit.
+    implementation "com.journeyapps:zxing-android-embedded:4.3.0"
 }
 
 apply from: 'capacitor.build.gradle'

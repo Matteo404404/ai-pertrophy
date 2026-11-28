@@ -265,3 +265,18 @@ h2 { font-size: 17px; font-weight: 600; }
 .perm input { width: 20px; height: 20px; margin-top: 2px; accent-color: var(--accent); flex: none; }
 .perm > span { display: flex; flex-direction: column; gap: 2px; }
 details summary { cursor: pointer; color: var(--accent); font-weight: 600; min-height: 32px; }
+
+/* Food */
+.macro-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+.macro-row > div { display: flex; flex-direction: column; gap: 2px; }
+.section-head.tight { margin-top: 0; }
+.link.inline { min-height: 0; padding: 0; font-size: inherit; }
+.template-fields.two { grid-template-columns: 1fr 1fr; }
+.field select {
+  min-height: 48px; padding: 0 12px; border-radius: 12px; border: 1px solid transparent;
+  background: var(--surface-2); color: var(--text); font: inherit;
+}
+.num-input.small-input { width: 76px; height: 44px; font-size: 18px; flex: none; }
+.scanner { display: flex; flex-direction: column; gap: 8px; }
+.scanner video { width: 100%; border-radius: 12px; background: #000; aspect-ratio: 4 / 3; object-fit: cover; }
+details.card > summary { margin: -4px 0; }

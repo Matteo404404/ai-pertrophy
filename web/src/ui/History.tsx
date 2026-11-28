@@ -17,7 +17,7 @@ export function HistoryTab() {
   }
   let month = '';
   return (
-    <Page title="History">
+    <Page title="History" back>
       {finished.length === 0 && <Empty title="No workouts yet">Finished workouts show up here.</Empty>}
       <ul className="list">
         {finished.slice(0, limit).map((s) => {

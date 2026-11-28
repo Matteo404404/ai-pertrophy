@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useData, useReady } from './store';
 import { BodyTab } from './ui/Body';
+import { FoodTab } from './ui/Food';
 import { HistoryTab, SessionDetail } from './ui/History';
 import { Icon, NavContext, type Screen } from './ui/kit';
 import { ExerciseDetail, LibraryPage, ProgressTab } from './ui/Progress';
@@ -10,7 +11,7 @@ import { SettingsPage } from './ui/Settings';
 import { TemplateEditor, TrainTab } from './ui/Train';
 
 const TABS = [
-  ['train', 'Train'], ['history', 'History'], ['progress', 'Progress'], ['recovery', 'Recovery'], ['body', 'Body'],
+  ['train', 'Train'], ['progress', 'Progress'], ['food', 'Food'], ['recovery', 'Recovery'], ['body', 'Body'],
 ] as const;
 type Tab = (typeof TABS)[number][0];
 
@@ -36,6 +37,7 @@ function ScreenView({ screen }: { screen: Screen }) {
     case 'template': return <TemplateEditor id={screen.id} />;
     case 'library': return <LibraryPage />;
     case 'settings': return <SettingsPage />;
+    case 'history': return <HistoryTab />;
   }
 }
 
@@ -57,7 +59,7 @@ export default function App() {
           {top ? <ScreenView key={stack.length} screen={top} /> : (
             <>
               {tab === 'train' && <TrainTab />}
-              {tab === 'history' && <HistoryTab />}
+              {tab === 'food' && <FoodTab />}
               {tab === 'progress' && <ProgressTab />}
               {tab === 'body' && <BodyTab />}
               {tab === 'recovery' && <RecoveryTab />}

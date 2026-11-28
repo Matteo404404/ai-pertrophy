@@ -1,5 +1,5 @@
 import { isDate } from './dates';
-import { DEFAULT_SETTINGS, HEALTH_KINDS, MUSCLES, type HealthRecord, type Synced, type AppData, type Exercise, type FoodEntry, type Session, type SetEntry, type Settings, type Template, type WeighIn } from './types';
+import { DEFAULT_SETTINGS, HEALTH_KINDS, MUSCLES, type HealthRecord, type UserFood, type Synced, type AppData, type Exercise, type FoodEntry, type Session, type SetEntry, type Settings, type Template, type WeighIn } from './types';
 
 export const BACKUP_FORMAT = 'ai-pertrophy-backup';
 export const BACKUP_VERSION = 1;
@@ -22,6 +22,7 @@ const num = (v: unknown) => typeof v === 'number' && Number.isFinite(v);
 const optNum = (v: unknown) => v == null || num(v);
 const optStr = (v: unknown) => v == null || typeof v === 'string';
 const meta = (r: Obj) => optNum(r.updatedAt) && (r.deleted == null || typeof r.deleted === 'boolean');
+const numMap = (v: unknown) => isObj(v) && Object.values(v).every((x) => x == null || num(x));
 const muscles = (v: unknown) => Array.isArray(v) && v.every((m) => (MUSCLES as readonly string[]).includes(m as string));
 
 const checks = {
@@ -42,7 +43,12 @@ const checks = {
     optNum(r.start) && optNum(r.end) && optNum(r.value) && optNum(r.min) && optNum(r.max) &&
     (r.stages == null || (Array.isArray(r.stages) && r.stages.every((s) => isObj(s) && num(s.start) && num(s.end) && num(s.stage)))),
   food: (r: Obj) =>
-    str(r.id) && isDate(r.date) && str(r.name) && num(r.grams) && num(r.kcal) && num(r.protein) && num(r.carbs) && num(r.fat),
+    str(r.id) && isDate(r.date) && str(r.name) && num(r.grams) && num(r.kcal) && num(r.protein) && num(r.carbs) && num(r.fat) &&
+    optNum(r.fibre) && (r.nutrients == null || numMap(r.nutrients)) && optStr(r.foodId) && optStr(r.portion),
+  foods: (r: Obj) =>
+    str(r.id) && str(r.name) && ['custom', 'recipe', 'off', 'nevo'].includes(r.kind as string) && numMap(r.per100) &&
+    Array.isArray(r.portions) && r.portions.every((p) => Array.isArray(p) && typeof p[0] === 'string' && num(p[1])) &&
+    optStr(r.barcode) && optStr(r.licence),
 } satisfies Record<Exclude<keyof AppData, 'settings'>, (r: Obj) => boolean>;
 
 export type ParseResult = { ok: true; data: AppData; counts: Record<string, number> } | { ok: false; error: string };
@@ -105,6 +111,7 @@ export function mergeData(base: AppData, incoming: AppData): AppData {
     templates: mergeById<Template>(base.templates, incoming.templates),
     weighins: mergeById<WeighIn>(base.weighins, incoming.weighins),
     food: mergeById<FoodEntry>(base.food, incoming.food),
+    foods: mergeById<UserFood>(base.foods, incoming.foods),
     health: mergeById<HealthRecord>(base.health, incoming.health),
     settings: (incoming.settings.updatedAt ?? 0) > (base.settings.updatedAt ?? 0) ? incoming.settings : base.settings,
   };

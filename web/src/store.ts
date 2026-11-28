@@ -2,13 +2,13 @@ import { useSyncExternalStore } from 'react';
 import { mergeData } from './core/backup';
 import { today } from './core/dates';
 import library from './data/exercises.json';
-import { DEFAULT_SETTINGS, type Synced, type AppData, type Exercise, type FoodEntry, type Session, type SetEntry, type Settings, type Template, type WeighIn, type HealthRecord } from './core/types';
+import { DEFAULT_SETTINGS, type Synced, type AppData, type Exercise, type FoodEntry, type Session, type SetEntry, type Settings, type Template, type WeighIn, type HealthRecord, type UserFood } from './core/types';
 import { commit, loadAll, type Change, type StoreName } from './db';
 
 const LIBRARY = library as Exercise[];
 
 const EMPTY: AppData = {
-  exercises: [], sessions: [], sets: [], templates: [], weighins: [], food: [], health: [], settings: DEFAULT_SETTINGS,
+  exercises: [], sessions: [], sets: [], templates: [], weighins: [], food: [], foods: [], health: [], settings: DEFAULT_SETTINGS,
 };
 // full holds every stored record including tombstones; data is the live view the UI reads.
 let full: AppData = EMPTY;
@@ -27,7 +27,7 @@ const alive = <T extends Synced>(rows: T[]) => rows.filter((r) => !r.deleted);
 function liveView(f: AppData): AppData {
   return {
     exercises: alive(f.exercises), sessions: alive(f.sessions), sets: alive(f.sets), templates: alive(f.templates),
-    weighins: alive(f.weighins), food: alive(f.food), health: alive(f.health), settings: f.settings,
+    weighins: alive(f.weighins), food: alive(f.food), foods: alive(f.foods), health: alive(f.health), settings: f.settings,
   };
 }
 
@@ -217,6 +217,14 @@ export function addFood(f: Omit<FoodEntry, 'id'>) {
   write({ food: [{ ...f, id: uid() }] });
 }
 
+export function saveUserFood(f: UserFood) {
+  write({ foods: [{ ...f, deleted: false }] });
+}
+
+export function deleteUserFood(id: string) {
+  write({ foods: tomb(data.foods.filter((x) => x.id === id)) });
+}
+
 export function deleteFood(id: string) {
   write({ food: tomb(data.food.filter((x) => x.id === id)) });
 }
@@ -239,7 +247,7 @@ export function saveHealth(health: HealthRecord[], weighins: WeighIn[], syncedAt
 export function importData(incoming: AppData) {
   const merged = mergeData(full, incoming);
   const put: Change['put'] = {};
-  for (const s of ['exercises', 'sessions', 'sets', 'templates', 'weighins', 'food', 'health'] as const) {
+  for (const s of ['exercises', 'sessions', 'sets', 'templates', 'weighins', 'food', 'foods', 'health'] as const) {
     const before = new Map((full[s] as Synced[]).map((r) => [r.id, r]));
     put[s] = (merged[s] as Synced[]).filter((r) => before.get(r.id) !== r);
   }

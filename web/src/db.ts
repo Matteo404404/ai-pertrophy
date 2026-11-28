@@ -2,8 +2,8 @@ import { DEFAULT_SETTINGS, type AppData, type Settings } from './core/types';
 
 // One IndexedDB database; every list in AppData is an object store keyed by id.
 const NAME = 'ai-pertrophy';
-const VERSION = 2; // 2 added the health store
-export const STORES = ['exercises', 'sessions', 'sets', 'templates', 'weighins', 'food', 'health'] as const;
+const VERSION = 3; // 2 added health, 3 added foods
+export const STORES = ['exercises', 'sessions', 'sets', 'templates', 'weighins', 'food', 'foods', 'health'] as const;
 export type StoreName = (typeof STORES)[number];
 
 let dbPromise: Promise<IDBDatabase> | null = null;

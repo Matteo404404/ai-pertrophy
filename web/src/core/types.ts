@@ -115,6 +115,9 @@ export interface HealthRecord extends Synced {
   origin?: string | null;
 }
 
+export type Meal = 'breakfast' | 'lunch' | 'dinner' | 'snack';
+
+/** A logged food, with nutrients as eaten (already scaled to the amount). */
 export interface FoodEntry extends Synced {
   id: string;
   date: string;
@@ -124,7 +127,33 @@ export interface FoodEntry extends Synced {
   protein: number;
   carbs: number;
   fat: number;
+  fibre?: number | null;
+  /** other nutrients as eaten; null where the source has no value */
+  nutrients?: Record<string, number | null>;
+  meal?: Meal;
+  /** e.g. "2 × 1 large (50 g)" when logged by portion */
+  portion?: string | null;
+  /** source:sourceId of the food, e.g. usda-sr:171287, off:8710400000000, custom:<uuid> */
   foodId?: string | null;
+  source?: string | null;
+}
+
+/** Foods the user owns: custom foods, recipes, cached Open Food Facts products, imported NEVO foods. */
+export interface UserFood extends Synced {
+  name: string;
+  alt?: string[];
+  kind: 'custom' | 'recipe' | 'off' | 'nevo';
+  /** per 100 g; null where the source has no value */
+  per100: Record<string, number | null>;
+  portions: [string, number][];
+  brand?: string | null;
+  barcode?: string | null;
+  sourceId?: string | null;
+  /** e.g. "ODbL, Open Food Facts" or "NEVO online version 2025/9.0, RIVM, Bilthoven" */
+  licence?: string | null;
+  ingredients?: { foodId: string; name: string; grams: number }[];
+  cookedGrams?: number | null;
+  fetchedAt?: number | null;
 }
 
 export interface Profile {
@@ -151,6 +180,7 @@ export interface AppData {
   templates: Template[];
   weighins: WeighIn[];
   food: FoodEntry[];
+  foods: UserFood[];
   health: HealthRecord[];
   settings: Settings;
 }
