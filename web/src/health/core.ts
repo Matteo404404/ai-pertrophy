@@ -176,6 +176,50 @@ export function dailyWithSource(records: HealthRecord[], kind: HealthKind, prefe
   return out;
 }
 
+/**
+ * The records of one source per day, by the same rule as dailyWithSource: the
+ * preferred source when it has records that day, else the source with most days.
+ * Used for exercise sessions, which two apps often both record.
+ */
+export function oneSourcePerDay(records: HealthRecord[], kind: HealthKind, preferred?: string | null): HealthRecord[] {
+  const rank = new Map(originsOf(records, kind).map(([o], i) => [o, i]));
+  if (preferred && rank.has(preferred)) rank.set(preferred, -1);
+  const best = new Map<string, string>();
+  for (const r of records) {
+    if (r.kind !== kind) continue;
+    const cur = best.get(r.date), o = r.origin ?? '';
+    if (cur == null || (rank.get(o) ?? 99) < (rank.get(cur) ?? 99)) best.set(r.date, o);
+  }
+  return records.filter((r) => r.kind === kind && (r.origin ?? '') === best.get(r.date));
+}
+
+export interface Night {
+  date: string;
+  asleepMs: number;
+  inBedMs: number;
+  parts: number;
+  stages: SleepNight['stages'];
+  hasStages: boolean;
+  origin: string | null;
+}
+
+/**
+ * One row per night: sessions (after de-duplication) grouped by the day they end on,
+ * asleep time summed. parts > 1 means the night was split or included a nap.
+ */
+export function sleepByNight(records: HealthRecord[], preferred?: string | null): Night[] {
+  const by = new Map<string, Night>();
+  for (const s of dedupSleep(records, preferred).map(summarizeSleep)) {
+    const n = by.get(s.record.date) ?? { date: s.record.date, asleepMs: 0, inBedMs: 0, parts: 0, hasStages: false, origin: s.record.origin ?? null,
+      stages: { awake: 0, light: 0, deep: 0, rem: 0, unknown: 0 } };
+    n.asleepMs += s.asleepMs; n.inBedMs += s.inBedMs; n.parts++;
+    n.hasStages ||= (s.record.stages?.length ?? 0) > 0;
+    for (const k of Object.keys(n.stages) as (keyof Night['stages'])[]) n.stages[k] += s.stages[k];
+    by.set(n.date, n);
+  }
+  return [...by.values()].sort((a, b) => b.date.localeCompare(a.date));
+}
+
 export function daily(records: HealthRecord[], kind: HealthKind, preferred?: string | null): Map<string, number> {
   return new Map([...dailyWithSource(records, kind, preferred)].map(([d, v]) => [d, v.value]));
 }

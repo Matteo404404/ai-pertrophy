@@ -2,6 +2,7 @@ import { useSyncExternalStore } from 'react';
 import { mergeData } from './core/backup';
 import { deloadItem } from './core/program';
 import { nextStamp } from './core/devicesync';
+import { COVERAGE_VERSION } from './health/sync';
 import { today } from './core/dates';
 import library from './data/exercises.json';
 import { emptyData, LIST_KEYS, type CardioEntry, type Experiment, type Limitation, type Program, type Synced, type AppData, type Exercise, type FoodEntry, type Session, type SetEntry, type Settings, type Template, type WeighIn, type HealthRecord, type UserFood } from './core/types';
@@ -301,7 +302,7 @@ export function saveHealthChunk(health: HealthRecord[], weighins: WeighIn[]) {
 }
 
 export function saveHealthSync(coverage: Settings['healthCoverage'], syncedAt: number) {
-  write({}, { ...data.settings, healthCoverage: coverage, healthSyncedAt: syncedAt });
+  write({}, { ...data.settings, healthCoverage: coverage, healthCoverageVersion: COVERAGE_VERSION, healthSyncedAt: syncedAt });
 }
 
 // --- Backup ---

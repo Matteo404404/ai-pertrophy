@@ -1,4 +1,4 @@
-import { daily, dedupSleep, summarizeSleep } from '../health/core';
+import { daily, sleepByNight } from '../health/core';
 import { e1rmSeries } from './metrics';
 import type { AppData } from './types';
 
@@ -22,7 +22,7 @@ export function recoveryPairs(d: AppData, exerciseId: string): { ok: boolean; ro
   const pref = d.settings.healthSources ?? {};
   const sessions = new Map(d.sessions.map((s) => [s.id, s]));
   const series = e1rmSeries(d.sets.filter((s) => s.exerciseId === exerciseId), sessions);
-  const sleep = new Map(dedupSleep(d.health, pref.sleep).map(summarizeSleep).map((n) => [n.record.date, n.asleepMs / 3_600_000]));
+  const sleep = new Map(sleepByNight(d.health, pref.sleep).map((n) => [n.date, n.asleepMs / 3_600_000]));
   const rhr = daily(d.health, 'restingHr', pref.restingHr);
   const hrv = daily(d.health, 'hrv', pref.hrv);
   const rows = series.map((p) => ({ date: p.date, e1rm: p.value, sleepH: sleep.get(p.date) ?? null, restingHr: rhr.get(p.date) ?? null, hrv: hrv.get(p.date) ?? null }));

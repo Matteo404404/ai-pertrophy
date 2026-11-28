@@ -1,4 +1,4 @@
-import { daily, dedupSleep, mergeWeighins, summarizeSleep } from '../health/core';
+import { daily, mergeWeighins, sleepByNight } from '../health/core';
 import { addDays, daysBetween } from './dates';
 import { e1rmSeries } from './metrics';
 import { mean, welch } from './stats';
@@ -12,7 +12,7 @@ export const OUTCOMES: [string, string, string][] = [
 /** The daily (or per-session, for e1RM) values of an outcome. */
 export function outcomeValues(outcome: string, d: AppData): { date: string; value: number }[] {
   const pref = d.settings.healthSources ?? {};
-  if (outcome === 'sleep') return dedupSleep(d.health, pref.sleep).map(summarizeSleep).map((n) => ({ date: n.record.date, value: n.asleepMs / 3_600_000 }));
+  if (outcome === 'sleep') return sleepByNight(d.health, pref.sleep).map((n) => ({ date: n.date, value: n.asleepMs / 3_600_000 }));
   if (outcome === 'restingHr' || outcome === 'hrv') return [...daily(d.health, outcome, pref[outcome])].map(([date, value]) => ({ date, value }));
   if (outcome === 'steps') return [...daily(d.health, outcome)].map(([date, value]) => ({ date, value }));
   if (outcome === 'weight') {

@@ -2,7 +2,8 @@ import { useState } from 'react';
 import { MUSCLE_LABEL, type Muscle, type Session } from '../core/types';
 import { mergeActivities } from '../core/activity';
 import { today } from '../core/dates';
-import { EXERCISE_TYPES } from '../health/core';
+import { EXERCISE_TYPES, oneSourcePerDay, originLabel } from '../health/core';
+import { timeOf } from './Recovery';
 import { deleteCardio, deleteSession, exerciseMap, saveCardio, templateFromSession, uid, useData } from '../store';
 import { Empty, fmtDate, fmtDuration, fmtKg, Icon, Page, plural, Sheet, useNav } from './kit';
 
@@ -11,7 +12,8 @@ export function HistoryTab() {
   const nav = useNav();
   const [limit, setLimit] = useState(60);
   const [logging, setLogging] = useState(false);
-  const items = mergeActivities(data.sessions, data.cardio, data.health);
+  // Watch sessions from one app per day, as on the Recovery screen.
+  const items = mergeActivities(data.sessions, data.cardio, oneSourcePerDay(data.health, 'exercise', data.settings.healthSources?.exercise));
   const setsBy = new Map<string, number>();
   const exBy = new Map<string, Set<string>>();
   for (const s of data.sets) {
@@ -50,7 +52,7 @@ export function HistoryTab() {
               ) : (
                 <div className="row">
                   <span className="row-main"><span>{it.record.title || EXERCISE_TYPES[it.record.exerciseType ?? -1] || 'Exercise'}</span>
-                    <span className="muted small">{fmtDate(it.date)} · {fmtDuration((it.record.end ?? 0) - (it.record.start ?? 0))} · from Health Connect</span></span>
+                    <span className="muted small">{fmtDate(it.date)} {timeOf(it.record.start)} · {fmtDuration((it.record.end ?? 0) - (it.record.start ?? 0))} · {originLabel(it.record.origin)}</span></span>
                 </div>
               )}
             </li>

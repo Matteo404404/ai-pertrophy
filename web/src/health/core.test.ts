@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { HealthRecord, WeighIn } from '../core/types';
-import { band, baseline, daily, dailyWithSource, dedupSleep, mapRecords, mergeWeighins, originsOf, recentMean, summarizeSleep } from './core';
+import { band, baseline, daily, dailyWithSource, dedupSleep, mapRecords, mergeWeighins, oneSourcePerDay, originsOf, recentMean, sleepByNight, summarizeSleep } from './core';
 
 const H = 3_600_000;
 const utcDay = (ms: number) => new Date(ms).toISOString().slice(0, 10);
@@ -117,5 +117,21 @@ describe('one source per day', () => {
       stages: [{ start: t, end: t + 7 * H, stage: 4 }] };
     expect(dedupSleep([a, b]).map((x) => x.id)).toEqual(['fb']); // stages beat length
     expect(dedupSleep([a, b], 'com.google.android.apps.fitness').map((x) => x.id)).toEqual(['fit']);
+  });
+});
+
+describe('exercise sessions and nights', () => {
+  const ex = (id: string, date: string, origin: string): HealthRecord => ({ id, kind: 'exercise', date, start: 0, end: 1, origin, source: 'health-connect' });
+  it('keeps one source per day for exercise sessions', () => {
+    const recs = [ex('a', '2026-11-28', 'fitbit'), ex('b', '2026-11-28', 'gfit'), ex('c', '2026-11-28', 'gfit'), ex('d', '2026-11-27', 'fitbit'), ex('e', '2026-11-26', 'gfit')];
+    expect(oneSourcePerDay(recs, 'exercise').map((r) => r.id)).toEqual(['a', 'd', 'e']); // fitbit has most days; 26th only gfit
+    expect(oneSourcePerDay(recs, 'exercise', 'gfit').map((r) => r.id)).toEqual(['b', 'c', 'd', 'e']); // the 27th has only fitbit
+  });
+  it('groups sleep sessions into one row per night with the parts counted', () => {
+    const t = Date.parse('2026-11-26T23:00:00Z');
+    const s = (id: string, start: number, hours: number): HealthRecord => ({ id, kind: 'sleep', date: '2026-11-27', start, end: start + hours * H, source: 'health-connect', origin: 'fitbit', stages: [] });
+    const nights = sleepByNight([s('a', t, 1.9), s('b', t + 3 * H, 4.5)]);
+    expect(nights).toHaveLength(1);
+    expect(nights[0]).toMatchObject({ date: '2026-11-27', parts: 2, asleepMs: 6.4 * H });
   });
 });

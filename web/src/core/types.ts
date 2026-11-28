@@ -190,9 +190,10 @@ export interface Settings {
   /** double progression defaults when a template gives no range */
   progression?: { low: number; high: number; rir: number; step: number };
   /** preferred Health Connect source app per measure, e.g. { restingHr: 'com.fitbit.FitbitMobile' } */
-  healthSources?: Partial<Record<'restingHr' | 'hrv' | 'sleep', string>> | null;
+  healthSources?: Partial<Record<'restingHr' | 'hrv' | 'sleep' | 'exercise', string>> | null;
   /** time ranges already read from Health Connect per type, epoch ms */
   healthCoverage?: Record<string, { from: number; to: number }> | null;
+  healthCoverageVersion?: number;
   /** last successful Health Connect read, epoch ms */
   healthSyncedAt?: number | null;
   updatedAt?: number;

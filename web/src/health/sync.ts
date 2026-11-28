@@ -19,8 +19,14 @@ export const PERMISSIONS: { type: ReadType | 'history'; label: string; why: stri
   { type: 'history', label: 'Older history', why: 'Without it Health Connect only shares the last 30 days.' },
 ];
 
-/** Range of time already read per type, epoch ms. */
+/**
+ * Range of time already read per type, epoch ms: the oldest and newest moments covered
+ * by chunks that succeeded. A failed or timed-out chunk moves neither mark.
+ */
 export type Coverage = Partial<Record<ReadType, { from: number; to: number }>>;
+
+/** Version of the coverage marks; older marks (from builds that could store a wrong one) are dropped. */
+export const COVERAGE_VERSION = 2;
 
 export interface ChunkResult {
   type: ReadType;

@@ -48,6 +48,19 @@ describe('chunked Health Connect reads', () => {
     expect(calls[1]).toMatchObject({ startMs: NOW - 90 * DAY, endMs: NOW - 60 * DAY });
     expect(calls.at(-1)!.startMs).toBe(NOW - 365 * DAY);
   });
+  it('a failed chunk in the middle moves neither mark, and the next read continues from the last good one', async () => {
+    let n = 0;
+    const plugin = { read: ({ startMs, endMs }: { startMs: number; endMs: number }) => {
+      n++;
+      return n === 3 ? Promise.reject(Object.assign(new Error('x'), { code: 'error' })) : Promise.resolve({ records: [], startMs, endMs });
+    } } as unknown as HealthConnectPlugin;
+    const res = await readHealth(plugin, ['weight', 'history'], NOW, {}, { chunkDays: 30 });
+    expect(res.errors).toEqual({ weight: 'error' });
+    expect(res.coverage.weight).toEqual({ from: NOW - 60 * DAY, to: NOW }); // chunks 1 and 2 only
+    const again = fake({});
+    await readHealth(again.plugin, ['weight', 'history'], NOW, res.coverage, { chunkDays: 30 });
+    expect(again.calls[1]).toMatchObject({ startMs: NOW - 90 * DAY, endMs: NOW - 60 * DAY });
+  });
   it('reads 30 days without the history permission', async () => {
     const { plugin, calls } = fake({});
     await readHealth(plugin, ['sleep'], NOW);

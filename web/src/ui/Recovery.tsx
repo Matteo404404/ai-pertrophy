@@ -2,8 +2,8 @@ import { useEffect, useMemo, useState } from 'react';
 import { addDays, daysBetween, today } from '../core/dates';
 import type { HealthRecord } from '../core/types';
 import { HealthConnect, hasHealthConnect, type Availability } from '../health/bridge';
-import { band, baseline, daily, dailyWithSource, dedupSleep, EXERCISE_TYPES, originLabel, originsOf, recentMean, summarizeSleep, type Baseline } from '../health/core';
-import { PERMISSIONS, readHealth, type SyncResult } from '../health/sync';
+import { band, baseline, daily, dailyWithSource, EXERCISE_TYPES, oneSourcePerDay, originLabel, originsOf, recentMean, sleepByNight, type Baseline, type Night } from '../health/core';
+import { COVERAGE_VERSION, PERMISSIONS, readHealth, type SyncResult } from '../health/sync';
 import { saveHealthChunk, saveHealthSync, saveSettings, useData } from '../store';
 import { fmt1, fmtDate, fmtDuration, LineChart, Num, Page } from './kit';
 
@@ -82,7 +82,9 @@ function Connect() {
     setProgress({});
     try {
       const now = Date.now();
-      const res = await readHealth(HealthConnect, granted, now, data.settings.healthCoverage ?? {}, {
+      // Marks from before COVERAGE_VERSION may claim history that was never read; drop them once.
+      const coverage = data.settings.healthCoverageVersion === COVERAGE_VERSION ? data.settings.healthCoverage ?? {} : {};
+      const res = await readHealth(HealthConnect, granted, now, coverage, {
         onChunk: (c) => saveHealthChunk(c.health, c.weighins),
         onStatus: (type, status) => setProgress((p) => ({ ...p, [type]: status })),
       });
@@ -163,6 +165,8 @@ function ReadProgress({ progress }: { progress: Record<string, string> }) {
   );
 }
 
+export const timeOf = (ms?: number | null) => (ms ? new Date(ms).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : '');
+
 function SyncReport({ result }: { result: SyncResult }) {
   const label = (t: string) => PERMISSIONS.find((p) => p.type === t)?.label ?? t;
   const empty = Object.entries(result.counts).filter(([, n]) => n === 0).map(([t]) => label(t));
@@ -170,7 +174,8 @@ function SyncReport({ result }: { result: SyncResult }) {
   const denied = Object.entries(result.errors).map(([t, code]) => `${label(t)} (${STATUS_TEXT[code!] ?? 'error'})`);
   return (
     <div className="small" role="status">
-      {got.length > 0 && <p>Read: {got.join(', ')}.</p>}
+      <p>{denied.length ? 'Read finished with some types missing.' : 'Read finished.'}</p>
+      {got.length > 0 && <details><summary className="small">Details</summary><p className="muted">Records read: {got.join(', ')}.</p></details>}
       {empty.length > 0 && <p className="muted">No data in Health Connect for: {empty.join(', ')}.</p>}
       {denied.length > 0 && <p className="muted">Not read: {denied.join(', ')}. What arrived before is kept; the next read continues.</p>}
     </div>
@@ -216,22 +221,23 @@ function Metric({ health, kind, title, unit, log, note }: {
 
 function Sleep({ health }: { health: HealthRecord[] }) {
   const pref = useData().settings.healthSources?.sleep;
-  const nights = useMemo(() => dedupSleep(health, pref).map(summarizeSleep).sort((a, b) => b.record.date.localeCompare(a.record.date)), [health, pref]);
+  const nights = useMemo(() => sleepByNight(health, pref), [health, pref]);
   if (!nights.length) return <section className="card"><h2>Sleep</h2><p className="muted small">No sleep data yet.</p></section>;
   const last = nights[0];
-  const asleep = new Map(nights.map((n) => [n.record.date, n.asleepMs / 3_600_000]));
-  const b = baseline(asleep, last.record.date);
+  const asleep = new Map(nights.map((n) => [n.date, n.asleepMs / 3_600_000]));
+  const b = baseline(asleep, last.date);
   const total = last.inBedMs || 1;
   const st = last.stages;
+  const parts = (n: Night) => (n.parts > 1 ? `, ${n.parts} parts (split night or nap)` : '');
   return (
     <section className="card">
       <h2>Sleep</h2>
       <div className="metric-row">
-        <div><Num value={hm(last.asleepMs)} size="lg" /><span className="muted tiny">asleep, night to {fmtDate(last.record.date)}, {originLabel(last.record.origin)}</span></div>
+        <div><Num value={hm(last.asleepMs)} size="lg" /><span className="muted tiny">asleep, night to {fmtDate(last.date)}, {originLabel(last.origin)}{parts(last)}</span></div>
       </div>
       {b ? <span className="muted small">Your 28-day average: {hm(b.mean * 3_600_000)} ({b.n} nights)</span>
         : <span className="muted small">Your average appears after 7 nights.</span>}
-      {last.record.stages?.length ? (
+      {last.hasStages ? (
         <>
           <div className="stage-bar" aria-hidden="true">
             {(['deep', 'rem', 'light', 'awake'] as const).map((k) => <span key={k} className={`stage-${k}`} style={{ width: `${(st[k] / total) * 100}%` }} />)}
@@ -241,7 +247,8 @@ function Sleep({ health }: { health: HealthRecord[] }) {
       ) : <p className="muted tiny">No stage data for this night.</p>}
       <ul className="list">
         {nights.slice(1, 7).map((n) => (
-          <li key={n.record.id} className="row"><span className="row-main"><span className="muted small">{fmtDate(n.record.date)}</span></span>
+          <li key={n.date} className="row"><span className="row-main"><span className="muted small">{fmtDate(n.date)}</span>
+            {n.parts > 1 && <span className="muted tiny">{n.parts} parts</span>}</span>
             <span className="num-inline">{hm(n.asleepMs)}</span></li>
         ))}
       </ul>
@@ -276,7 +283,8 @@ function Steps({ health }: { health: HealthRecord[] }) {
 }
 
 function Exercise({ health }: { health: HealthRecord[] }) {
-  const list = health.filter((r) => r.kind === 'exercise').sort((a, b) => (b.start ?? 0) - (a.start ?? 0)).slice(0, 8);
+  const pref = useData().settings.healthSources?.exercise;
+  const list = oneSourcePerDay(health, 'exercise', pref).sort((a, b) => (b.start ?? 0) - (a.start ?? 0)).slice(0, 10);
   if (!list.length) return null;
   return (
     <section className="card">
@@ -286,7 +294,7 @@ function Exercise({ health }: { health: HealthRecord[] }) {
           <li key={r.id} className="row">
             <span className="row-main">
               <span>{r.title || EXERCISE_TYPES[r.exerciseType ?? -1] || 'Exercise'}</span>
-              <span className="muted small">{fmtDate(r.date)} · {fmtDuration((r.end ?? 0) - (r.start ?? 0))}</span>
+              <span className="muted small">{fmtDate(r.date)} {timeOf(r.start)} · {fmtDuration((r.end ?? 0) - (r.start ?? 0))} · {originLabel(r.origin)}</span>
             </span>
           </li>
         ))}
@@ -298,7 +306,7 @@ function Exercise({ health }: { health: HealthRecord[] }) {
 /** Which app to trust per measure when several write the same thing. */
 function Sources({ health }: { health: HealthRecord[] }) {
   const { settings } = useData();
-  const kinds = [['sleep', 'Sleep'], ['restingHr', 'Resting heart rate'], ['hrv', 'HRV (RMSSD)']] as const;
+  const kinds = [['sleep', 'Sleep'], ['restingHr', 'Resting heart rate'], ['hrv', 'HRV (RMSSD)'], ['exercise', 'Exercise sessions']] as const;
   const rows = kinds.map(([k, label]) => ({ k, label, origins: originsOf(health, k) })).filter((r) => r.origins.length > 1);
   if (!rows.length) return null;
   return (
