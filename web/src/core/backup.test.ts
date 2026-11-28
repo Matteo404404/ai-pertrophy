@@ -1,11 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import trackedFixture from './__fixtures__/tracked-import.json';
 import { makeBackup, mergeData, parseBackup } from './backup';
-import { DEFAULT_SETTINGS, type AppData } from './types';
+import { emptyData, type AppData } from './types';
 
-const empty = (): AppData => ({
-  exercises: [], sessions: [], sets: [], templates: [], weighins: [], food: [], foods: [], health: [], settings: DEFAULT_SETTINGS,
-});
+const empty = (): AppData => emptyData();
 
 const sample = (): AppData => ({
   ...empty(),

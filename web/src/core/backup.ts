@@ -1,5 +1,5 @@
 import { isDate } from './dates';
-import { DEFAULT_SETTINGS, HEALTH_KINDS, MUSCLES, type HealthRecord, type UserFood, type Synced, type AppData, type Exercise, type FoodEntry, type Session, type SetEntry, type Settings, type Template, type WeighIn } from './types';
+import { DEFAULT_SETTINGS, HEALTH_KINDS, LIST_KEYS, MUSCLES, type ListKey, type Synced, type AppData, type Settings } from './types';
 
 export const BACKUP_FORMAT = 'ai-pertrophy-backup';
 export const BACKUP_VERSION = 1;
@@ -49,7 +49,10 @@ const checks = {
     str(r.id) && str(r.name) && ['custom', 'recipe', 'off', 'nevo'].includes(r.kind as string) && numMap(r.per100) &&
     Array.isArray(r.portions) && r.portions.every((p) => Array.isArray(p) && typeof p[0] === 'string' && num(p[1])) &&
     optStr(r.barcode) && optStr(r.licence),
-} satisfies Record<Exclude<keyof AppData, 'settings'>, (r: Obj) => boolean>;
+  programs: (r: Obj) =>
+    str(r.id) && str(r.name) && isDate(r.start) && num(r.weeks) && (r.weeks as number) >= 1 && optNum(r.deloadWeek) &&
+    Array.isArray(r.days) && r.days.every((d) => isObj(d) && num(d.dow) && (d.dow as number) >= 0 && (d.dow as number) <= 6 && str(d.templateId)),
+} satisfies Record<ListKey, (r: Obj) => boolean>;
 
 export type ParseResult = { ok: true; data: AppData; counts: Record<string, number> } | { ok: false; error: string };
 
@@ -104,15 +107,8 @@ export function mergeById<T extends Synced>(base: T[], incoming: T[]): T[] {
 }
 
 export function mergeData(base: AppData, incoming: AppData): AppData {
-  return {
-    exercises: mergeById<Exercise>(base.exercises, incoming.exercises),
-    sessions: mergeById<Session>(base.sessions, incoming.sessions),
-    sets: mergeById<SetEntry>(base.sets, incoming.sets),
-    templates: mergeById<Template>(base.templates, incoming.templates),
-    weighins: mergeById<WeighIn>(base.weighins, incoming.weighins),
-    food: mergeById<FoodEntry>(base.food, incoming.food),
-    foods: mergeById<UserFood>(base.foods, incoming.foods),
-    health: mergeById<HealthRecord>(base.health, incoming.health),
-    settings: (incoming.settings.updatedAt ?? 0) > (base.settings.updatedAt ?? 0) ? incoming.settings : base.settings,
-  };
+  const out = { ...base };
+  for (const k of LIST_KEYS) (out as unknown as Record<string, Synced[]>)[k] = mergeById(base[k] as Synced[], (incoming[k] ?? []) as Synced[]);
+  out.settings = (incoming.settings.updatedAt ?? 0) > (base.settings.updatedAt ?? 0) ? incoming.settings : base.settings;
+  return out;
 }

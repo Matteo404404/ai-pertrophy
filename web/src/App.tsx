@@ -5,6 +5,7 @@ import { FoodTab } from './ui/Food';
 import { HistoryTab, SessionDetail } from './ui/History';
 import { Icon, NavContext, type Screen } from './ui/kit';
 import { ExerciseDetail, LibraryPage, ProgressTab } from './ui/Progress';
+import { ProgramEditor } from './ui/Programs';
 import { RecoveryTab } from './ui/Recovery';
 import { RestBar, RestProvider } from './ui/rest';
 import { SettingsPage } from './ui/Settings';
@@ -38,6 +39,7 @@ function ScreenView({ screen }: { screen: Screen }) {
     case 'library': return <LibraryPage />;
     case 'settings': return <SettingsPage />;
     case 'history': return <HistoryTab />;
+    case 'program': return <ProgramEditor id={screen.id} />;
   }
 }
 

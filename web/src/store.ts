@@ -1,15 +1,14 @@
 import { useSyncExternalStore } from 'react';
 import { mergeData } from './core/backup';
+import { deloadItem } from './core/program';
 import { today } from './core/dates';
 import library from './data/exercises.json';
-import { DEFAULT_SETTINGS, type Synced, type AppData, type Exercise, type FoodEntry, type Session, type SetEntry, type Settings, type Template, type WeighIn, type HealthRecord, type UserFood } from './core/types';
+import { emptyData, LIST_KEYS, type Program, type Synced, type AppData, type Exercise, type FoodEntry, type Session, type SetEntry, type Settings, type Template, type WeighIn, type HealthRecord, type UserFood } from './core/types';
 import { commit, loadAll, type Change, type StoreName } from './db';
 
 const LIBRARY = library as Exercise[];
 
-const EMPTY: AppData = {
-  exercises: [], sessions: [], sets: [], templates: [], weighins: [], food: [], foods: [], health: [], settings: DEFAULT_SETTINGS,
-};
+const EMPTY: AppData = emptyData();
 // full holds every stored record including tombstones; data is the live view the UI reads.
 let full: AppData = EMPTY;
 let data: AppData = EMPTY;
@@ -25,10 +24,9 @@ function emit() {
 const alive = <T extends Synced>(rows: T[]) => rows.filter((r) => !r.deleted);
 
 function liveView(f: AppData): AppData {
-  return {
-    exercises: alive(f.exercises), sessions: alive(f.sessions), sets: alive(f.sets), templates: alive(f.templates),
-    weighins: alive(f.weighins), food: alive(f.food), foods: alive(f.foods), health: alive(f.health), settings: f.settings,
-  };
+  const out = { ...f };
+  for (const k of LIST_KEYS) (out as unknown as Record<string, Synced[]>)[k] = alive(f[k] as Synced[]);
+  return out;
 }
 
 type Rows = Partial<{ [K in StoreName]: AppData[K] }>;
@@ -97,11 +95,11 @@ export function activeSession(d: AppData): Session | undefined {
 
 // --- Training ---
 
-export function startSession(template?: Template): Session {
+export function startSession(template?: Template, opts: { deload?: boolean } = {}): Session {
   const s: Session = { id: uid(), date: today(), startedAt: Date.now(), endedAt: null, name: template?.name ?? null, templateId: template?.id ?? null };
   const sets: SetEntry[] = [];
   let order = 0;
-  for (const item of template?.items ?? []) {
+  for (const item of (template?.items ?? []).map((i) => (opts.deload ? deloadItem(i) : i))) {
     const last = lastSetsFor(item.exerciseId)[0];
     for (let i = 0; i < Math.max(1, item.sets); i++) {
       sets.push({
@@ -173,6 +171,18 @@ export function updateSession(id: string, patch: Partial<Session>) {
 
 export function deleteSession(id: string) {
   write({ sessions: tomb(data.sessions.filter((x) => x.id === id)), sets: tomb(data.sets.filter((x) => x.sessionId === id)) });
+}
+
+// --- Programs ---
+
+export function saveProgram(p: Program) {
+  // Only one program is active at a time.
+  const others = p.active ? data.programs.filter((x) => x.id !== p.id && x.active).map((x) => ({ ...x, active: false })) : [];
+  write({ programs: [...others, p] });
+}
+
+export function deleteProgram(id: string) {
+  write({ programs: tomb(data.programs.filter((x) => x.id === id)) });
 }
 
 // --- Templates and exercises ---
@@ -247,7 +257,7 @@ export function saveHealth(health: HealthRecord[], weighins: WeighIn[], syncedAt
 export function importData(incoming: AppData) {
   const merged = mergeData(full, incoming);
   const put: Change['put'] = {};
-  for (const s of ['exercises', 'sessions', 'sets', 'templates', 'weighins', 'food', 'foods', 'health'] as const) {
+  for (const s of LIST_KEYS) {
     const before = new Map((full[s] as Synced[]).map((r) => [r.id, r]));
     put[s] = (merged[s] as Synced[]).filter((r) => before.get(r.id) !== r);
   }

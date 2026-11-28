@@ -7,6 +7,7 @@ import {
   removeExerciseFromSession, saveTemplate, sessionMap, startSession, uid, updateSession, updateSet, useData,
 } from '../store';
 import { ExercisePicker } from './ExercisePicker';
+import { ProgramsRow, TodayPlan } from './Programs';
 import { Empty, fmtDuration, fmtKg, Icon, Num, Page, plural, Sheet, useNav } from './kit';
 import { useRest } from './rest';
 
@@ -34,6 +35,8 @@ function TrainHome() {
         <button className="btn primary big" onClick={() => startSession()}>Start empty workout</button>
       </section>
 
+      <TodayPlan />
+
       <div className="section-head">
         <h2>Templates</h2>
         <button className="link" onClick={() => nav.push({ kind: 'template' })}>New</button>
@@ -51,6 +54,7 @@ function TrainHome() {
         ))}
       </ul>
 
+      <ProgramsRow />
       <button className="row nav-row" onClick={() => nav.push({ kind: 'history' })}>
         <span className="row-main"><span>History</span><span className="muted small">{plural(data.sessions.filter((s) => s.endedAt != null).length, 'finished workout')}</span></span>
         <Icon name="chevron" size={18} />

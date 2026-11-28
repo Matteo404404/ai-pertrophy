@@ -1,10 +1,11 @@
-import { DEFAULT_SETTINGS, type AppData, type Settings } from './core/types';
+import { DEFAULT_SETTINGS, LIST_KEYS, type AppData, type ListKey, type Settings } from './core/types';
 
 // One IndexedDB database; every list in AppData is an object store keyed by id.
 const NAME = 'ai-pertrophy';
-const VERSION = 3; // 2 added health, 3 added foods
-export const STORES = ['exercises', 'sessions', 'sets', 'templates', 'weighins', 'food', 'foods', 'health'] as const;
-export type StoreName = (typeof STORES)[number];
+export const STORES = LIST_KEYS;
+export type StoreName = ListKey;
+// Raised with every store added (version 3 had 8 stores), so the upgrade creates the new ones.
+const VERSION = STORES.length - 5;
 
 let dbPromise: Promise<IDBDatabase> | null = null;
 

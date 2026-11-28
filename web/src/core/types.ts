@@ -173,6 +173,24 @@ export interface Settings {
   updatedAt?: number;
 }
 
+/**
+ * A training program: a weekly pattern of templates repeated for a number of weeks,
+ * starting on a Monday. dow: 0 = Monday ... 6 = Sunday. In the deload week sessions
+ * start with half the sets and 2 more reps in reserve.
+ */
+export interface Program extends Synced {
+  name: string;
+  start: string;
+  weeks: number;
+  days: { dow: number; templateId: string }[];
+  deloadWeek?: number | null;
+  active?: boolean;
+}
+
+/** Every list stored on the device; each is an IndexedDB store and a section of a backup. */
+export const LIST_KEYS = ['exercises', 'sessions', 'sets', 'templates', 'weighins', 'food', 'foods', 'health', 'programs'] as const;
+export type ListKey = (typeof LIST_KEYS)[number];
+
 export interface AppData {
   exercises: Exercise[]; // custom, imported and edited exercises; the library is bundled
   sessions: Session[];
@@ -182,7 +200,12 @@ export interface AppData {
   food: FoodEntry[];
   foods: UserFood[];
   health: HealthRecord[];
+  programs: Program[];
   settings: Settings;
+}
+
+export function emptyData(settings: Settings = DEFAULT_SETTINGS): AppData {
+  return { ...(Object.fromEntries(LIST_KEYS.map((k) => [k, []])) as unknown as Omit<AppData, 'settings'>), settings };
 }
 
 export const DEFAULT_SETTINGS: Settings = { theme: 'system', restSec: 120, profile: null };
