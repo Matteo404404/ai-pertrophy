@@ -10,11 +10,12 @@ import { saveSettings, scheduleTemplate, useData } from '../store';
 import { fmt1, fmtDate, fmtDuration, Icon, Num, Page, plural, useNav } from './kit';
 import { phaseTitle } from './Phases';
 import { Calendar } from './Calendar';
+import { RecordTimeline } from './Records';
 import { cardioMinutesBetween, mergeActivities } from '../core/cardio';
 import { dayMeals, mealEntries } from '../food/meals';
 
 const LABEL: Record<CardId, string> = {
-  training: 'Training', food: 'Food today', calories: 'Calories', macros: 'Macros', weight: 'Bodyweight', steps: 'Steps', cardio: 'Cardio', goals: 'Goals', sleep: 'Sleep',
+  training: 'Training', records: 'New records', food: 'Food today', calories: 'Calories', macros: 'Macros', weight: 'Bodyweight', steps: 'Steps', cardio: 'Cardio', goals: 'Goals', sleep: 'Sleep',
 };
 
 function ChipView({ chip }: { chip: Chip | null }) {
@@ -118,6 +119,11 @@ export function HomeTab() {
             <span className="small num-inline">{g.actual == null ? '–' : fmt1(g.actual)} / {g.target}{g.unit ? ` ${g.unit}` : ''}</span>
             <span className={g.met ? 'chipstat chip-good' : 'chipstat chip-neutral'}>{g.met == null ? 'No data' : g.met ? 'Met' : 'Not yet'}</span></li>))}</ul>
           : <p className="muted small">Set goals in a phase.</p>}
+      </Card>
+    ),
+    records: (
+      <Card title="New records" onOpen={() => nav.tab('progress')}>
+        <RecordTimeline since={addDays(t, -14)} limit={4} />
       </Card>
     ),
     food: (

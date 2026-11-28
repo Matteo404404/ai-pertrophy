@@ -463,3 +463,7 @@ textarea.note:focus { outline: none; border-color: var(--accent); }
 .d-other { background: var(--faint); }
 .d-food { background: var(--muted); outline: 1px solid var(--surface); }
 .cal-legend { text-align: center; }
+.spark { width: 120px; height: 28px; }
+.spark path { fill: none; stroke: var(--accent); stroke-width: 1.8; }
+.stat-grid.three { grid-template-columns: repeat(3, 1fr); }
+.num-inline.good { color: var(--accent); }

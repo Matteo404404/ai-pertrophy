@@ -1,9 +1,14 @@
 import { useState } from 'react';
-import { MUSCLE_LABEL, type Muscle, type Session } from '../core/types';
+import { MUSCLE_LABEL, READINESS, REFLECTION, type Muscle, type Session } from '../core/types';
+import { density, previousOfTemplate, recordTimeline, sessionRecords, sessionTotals } from '../core/training';
+import { addDays } from '../core/dates';
+import { mergeWeighins, originLabel } from '../health/core';
+import { detailParts } from './Activity';
+import { recordText } from './Records';
 import { mergeActivities, type Activity } from '../core/cardio';
 import { ActivityRow } from './Activity';
 import { today } from '../core/dates';
-import { deleteSession, exerciseMap, saveCardio, templateFromSession, uid, useData } from '../store';
+import { deleteSession, exerciseMap, saveCardio, sessionMap, templateFromSession, uid, updateSession, useData } from '../store';
 import { Empty, fmtDate, fmtDuration, fmtKg, Page, Segmented, Sheet, useNav } from './kit';
 
 type Filter = 'all' | 'strength' | 'cardio' | 'other';
@@ -80,6 +85,15 @@ function CardioForm({ onDone }: { onDone: () => void }) {
   );
 }
 
+function Sparkline({ points }: { points: number[] }) {
+  if (points.length < 2) return <span className="muted tiny">fewer than 2 weigh-ins</span>;
+  const lo = Math.min(...points), hi = Math.max(...points), W = 120, H = 28;
+  const d = points.map((p, i) => `${i ? 'L' : 'M'}${((i / (points.length - 1)) * W).toFixed(1)},${(H - 3 - ((p - lo) / Math.max(0.1, hi - lo)) * (H - 6)).toFixed(1)}`).join('');
+  return <svg className="spark" viewBox={`0 0 ${W} ${H}`} role="img" aria-label={`Bodyweight from ${fmtKg(points[0])} to ${fmtKg(points.at(-1)!)} kg`}><path d={d} /></svg>;
+}
+
+const change = (now: number, before?: number) => (before == null || before === 0 ? '' : ` (${now >= before ? '+' : '−'}${fmtKg(Math.abs(now - before))})`);
+
 export function SessionDetail({ id }: { id: string }) {
   const data = useData();
   const nav = useNav();
@@ -88,13 +102,44 @@ export function SessionDetail({ id }: { id: string }) {
   const exercises = exerciseMap(data);
   const sets = data.sets.filter((x) => x.sessionId === id && x.done).sort((a, b) => a.order - b.order);
   const ids = [...new Set(sets.map((x) => x.exerciseId))];
-  const volume = sets.reduce((a, x) => a + x.weight * x.reps, 0);
   const withBody = sets.some((x) => exercises.get(x.exerciseId)?.bodyweight);
+  const tot = sessionTotals(s, data.sets);
+  const prev = previousOfTemplate(s, data.sessions);
+  const pt = prev ? sessionTotals(prev, data.sets) : null;
+  const dens = density(s, data.sets);
+  const body = mergeWeighins(data.weighins).filter((w) => w.date > addDays(s.date, -7) && w.date <= s.date).sort((a, b) => a.date.localeCompare(b.date)).map((w) => w.kg);
+  const recs = sessionRecords(recordTimeline(data.sets, sessionMap(data)), id);
+  const watch = mergeActivities([s], [], data.health).find((a) => a.kind === 'session');
+  const w = watch && watch.kind === 'session' ? watch.watch[0] : null;
+  const gym = data.gyms.find((g) => g.id === s.gymId);
+  const scores = (list: readonly (readonly [string, string])[], src?: Record<string, unknown> | null) =>
+    list.map(([k, l]) => (typeof src?.[k] === 'number' ? `${l} ${src[k]}` : null)).filter(Boolean).join(' · ');
+  const ready = scores(READINESS, s.checkIn?.before as Record<string, unknown>);
+  const refl = scores(REFLECTION, s.checkIn?.after as Record<string, unknown>);
   return (
     <Page title={s.name || 'Workout'} back>
-      <p className="muted">{fmtDate(s.date, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}
-        {s.endedAt && s.endedAt - s.startedAt > 60_000 ? ` · ${fmtDuration(s.endedAt - s.startedAt)}` : ''} · {fmtKg(volume)} kg lifted{withBody ? ', bodyweight included for bodyweight exercises' : ''}</p>
+      <p className="muted">{fmtDate(s.date, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}{s.endedAt && s.endedAt - s.startedAt > 60_000 ? ` · ${fmtDuration(s.endedAt - s.startedAt)}` : ''}</p>
+      <section className="card">
+        <div className="stat-grid">
+          <div><span className="num-inline">{tot.exercises}</span><span className="tiny muted">exercises</span></div>
+          <div><span className="num-inline">{tot.sets}{pt ? change(tot.sets, pt.sets).replace(/\.0/, '') : ''}</span><span className="tiny muted">sets</span></div>
+          <div><span className="num-inline">{tot.reps}{pt ? change(tot.reps, pt.reps) : ''}</span><span className="tiny muted">reps</span></div>
+          <div><span className="num-inline">{fmtKg(tot.volume)} kg{pt ? change(tot.volume, pt.volume) : ''}</span><span className="tiny muted">volume{withBody ? ', bodyweight included' : ''}</span></div>
+          <div><span className="num-inline">{dens.minutesPerSet != null ? fmtKg(dens.minutesPerSet) : '–'} min</span><span className="tiny muted">per set</span></div>
+          <div><span className="num-inline">{dens.medianRestSec != null ? `${Math.round(dens.medianRestSec / 6) / 10} min` : '–'}</span><span className="tiny muted">median rest{dens.restSec.length ? ` (${dens.restSec.length} gaps)` : ''}</span></div>
+        </div>
+        {prev && <p className="muted tiny">Changes in brackets: against {fmtDate(prev.date, { day: 'numeric', month: 'short' })}, the previous session of this template.</p>}
+        <div className="row tight-row"><span className="row-main small">Bodyweight, last 7 days</span><Sparkline points={body} /></div>
+        <label className="field compact"><span>Gym</span>
+          <select value={s.gymId ?? ''} onChange={(e) => updateSession(id, { gymId: e.target.value || null })}>
+            <option value="">Not set</option>{data.gyms.map((g) => <option key={g.id} value={g.id}>{g.name}</option>)}
+          </select></label>
+        {!gym && !data.gyms.length && <p className="muted tiny">Add gyms on the Body tab to record where you trained.</p>}
+      </section>
+      {recs.length > 0 && <section className="card"><h2>New records</h2><ul className="list">{recs.map((e) => <li key={e.setId + e.kind} className="row tight-row"><span className="row-main small">{recordText(e, exercises.get(e.exerciseId)?.name ?? 'Exercise')}</span></li>)}</ul></section>}
+      {(ready || refl) && <section className="card">{ready && <p className="small">Readiness: {ready}</p>}{refl && <p className="small">Reflection: {refl}</p>}</section>}
       {s.checkIn && <CheckInSummary c={s.checkIn} />}
+      {w && <p className="muted small">Also recorded by {originLabel(w.origin)}: {detailParts(w).join(', ') || 'no detail'}.</p>}
       {s.notes && <p className="small">{s.notes}</p>}
       {ids.map((eid) => {
         const ex = exercises.get(eid);
@@ -105,8 +150,13 @@ export function SessionDetail({ id }: { id: string }) {
             {s.exerciseNotes?.[eid] && <p className="muted small">Note: {s.exerciseNotes[eid]}</p>}
             <ol className="set-list">
               {sets.filter((x) => x.exerciseId === eid).map((x) => (
-                <li key={x.id}><span className="num-inline">{fmtKg(x.weight)}</span> kg × <span className="num-inline">{x.reps}</span>
-                  {x.rir != null && <span className="muted"> · {x.rir} RIR</span>}</li>
+                <li key={x.id}>{x.holdSec ? <><span className="num-inline">{x.holdSec}</span> s{x.weight ? <> + {fmtKg(x.weight)} kg</> : null}</>
+                  : <><span className="num-inline">{fmtKg(x.weight)}</span> kg × <span className="num-inline">{x.reps}</span></>}
+                  {x.rir != null && <span className="muted"> · {x.rir} RIR</span>}
+                  {x.failure && <span className="muted"> · to failure</span>}
+                  {x.method && <span className="muted"> · {x.method.replace(/_/g, ' ')}</span>}
+                  {x.side2 && <span className="muted"> · other side {fmtKg(x.side2.weight)} × {x.side2.reps}</span>}
+                  {x.note && <span className="muted"> · {x.note}</span>}</li>
               ))}
             </ol>
           </section>

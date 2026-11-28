@@ -4,15 +4,17 @@ import type { Exercise } from '../core/types';
 import { exerciseMap, sessionMap, useData } from '../store';
 import { ExercisePicker } from './ExercisePicker';
 import { Insights } from './Insights';
+import { TrainingAnalytics } from './TrainingAnalytics';
+import { RecordTimeline } from './Records';
 import { MuscleAnalytics } from './Muscles';
 import { Empty, fmtDate, fmtKg, Icon, Page, Segmented, useNav } from './kit';
 
 export function ProgressTab() {
-  const [view, setView] = useState<'records' | 'muscles' | 'insights'>('records');
+  const [view, setView] = useState<'training' | 'records' | 'muscles' | 'insights'>('training');
   return (
     <Page title="Progress">
-      <Segmented label="Progress view" value={view} onChange={setView} options={[['records', 'Records'], ['muscles', 'Muscles'], ['insights', 'Insights']]} />
-      {view === 'records' ? <Records /> : view === 'muscles' ? <MuscleAnalytics /> : <Insights />}
+      <Segmented label="Progress view" value={view} onChange={setView} options={[['training', 'Training'], ['records', 'Records'], ['muscles', 'Muscles'], ['insights', 'Insights']]} />
+      {view === 'training' ? <TrainingAnalytics /> : view === 'records' ? <Records /> : view === 'muscles' ? <MuscleAnalytics /> : <Insights />}
     </Page>
   );
 }
@@ -44,6 +46,7 @@ function Records() {
         <Icon name="search" size={18} />
         <input placeholder="Search" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Search exercises" />
       </label>
+      <details className="card"><summary>Records timeline</summary><RecordTimeline limit={60} /></details>
       <ul className="list">
         {rows.slice(0, 100).map((r) => (
           <li key={r.id}>

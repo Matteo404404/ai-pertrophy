@@ -29,7 +29,7 @@ describe('home cards', () => {
     expect(goalChip(130, 120, ' min').text).toBe('Met');
   });
   it('keeps the saved card order, appends new cards and drops hidden ones', () => {
-    expect(cardOrder({ order: ['sleep', 'training', 'gone'], hidden: ['steps'] })).toEqual(['sleep', 'training', 'food', 'calories', 'macros', 'weight', 'cardio', 'goals']);
+    expect(cardOrder({ order: ['sleep', 'training', 'gone'], hidden: ['steps'] })).toEqual(['sleep', 'training', 'records', 'food', 'calories', 'macros', 'weight', 'cardio', 'goals']);
     expect(cardOrder(null)[0]).toBe('training');
   });
 });

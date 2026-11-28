@@ -1,7 +1,10 @@
 import { useEffect, useMemo, useState } from 'react';
 import { today, weekStart } from '../core/dates';
 import { isHardSet, isRepPR } from '../core/metrics';
-import { parseRange, suggestNext } from '../core/progression';
+import { parseRange, ruleSuggestion } from '../core/progression';
+import { plannedOn } from '../core/program';
+import { suggestHold } from '../core/training';
+import { RecordsCard } from './Records';
 import { itemLabels } from '../core/template';
 import { DEFAULT_PROGRESSION, MUSCLE_LABEL, type Session, type SetEntry, type Template } from '../core/types';
 import {
@@ -12,7 +15,7 @@ import { ExercisePicker } from './ExercisePicker';
 import { ProgramsRow, TodayPlan } from './Programs';
 import { CheckInAfter, CheckInBefore } from './CheckIn';
 import { LimitWarning } from './Limits';
-import { Empty, fmtDuration, fmtKg, Icon, Num, Page, plural, Sheet, useNav } from './kit';
+import { Empty, fmtDuration, fmtKg, Icon, leaveGuard, Num, Page, plural, Sheet, useLeaveGuard, useNav } from './kit';
 import { useRest } from './rest';
 
 export function TrainTab() {
@@ -97,6 +100,7 @@ function useElapsed(start: number) {
 
 function SessionScreen({ session }: { session: Session }) {
   const data = useData();
+  const nav = useNav();
   const rest = useRest();
   const [picking, setPicking] = useState(false);
   const [finishing, setFinishing] = useState(false);
@@ -130,7 +134,7 @@ function SessionScreen({ session }: { session: Session }) {
         <ExercisePicker onPick={(e) => { addSet(session.id, e.id); setPicking(false); }} />
       </Sheet>
       <Sheet open={finishing} onClose={() => setFinishing(false)} title="How did it go?">
-        <CheckInAfter session={session} onDone={() => { setFinishing(false); finishSession(session.id); rest.stop(); }} />
+        <CheckInAfter session={session} onDone={() => { setFinishing(false); finishSession(session.id); rest.stop(); nav.push({ kind: 'session', id: session.id }); }} />
       </Sheet>
     </Page>
   );
@@ -146,7 +150,15 @@ function ExerciseBlock({ session, exerciseId, sets }: { session: Session; exerci
   const item = data.templates.find((t) => t.id === session.templateId)?.items.find((i) => i.exerciseId === exerciseId);
   const range = parseRange(item?.reps) ?? [pg.low, pg.high];
   const rirTarget = item?.rir ?? pg.rir;
-  const suggestion = suggestNext(last, range, rirTarget, pg.step);
+  // The active program that plans this template on this day sets the week and the rule.
+  const program = data.programs.find((p) => p.active && session.templateId && plannedOn(p, session.date)?.templateId === session.templateId);
+  const planned = program ? plannedOn(program, session.date) : null;
+  const rule = program?.rules?.[exerciseId];
+  const ctx = program && planned ? { week: planned.week, weeks: program.weeks, deloadWeek: program.deloadWeek } : null;
+  const hold = !!ex?.hold;
+  const suggestion = hold ? null : ruleSuggestion(rule, last, range, rirTarget, pg.step, ctx);
+  const holdNext = hold ? suggestHold(last, item?.holdSec) : null;
+  const [records, setRecords] = useState(false);
   const lastSession = last[0] && data.sessions.find((s) => s.id === last[0].sessionId);
   const lastDate = lastSession?.date;
   const lastNote = lastSession?.exerciseNotes?.[exerciseId];
@@ -162,27 +174,33 @@ function ExerciseBlock({ session, exerciseId, sets }: { session: Session; exerci
         </button>
       </header>
       {last.length > 0 && (
-        <p className="muted small">Last time{lastDate ? ` (${lastDate})` : ''}: {last.map((s) => `${fmtKg(s.weight)} × ${s.reps}${s.rir != null ? ` @${s.rir}` : ''}`).join(', ')}</p>
+        <p className="muted small">Last time{lastDate ? ` (${lastDate})` : ''}: {last.map((s) => hold ? `${s.holdSec ?? 0} s${s.weight ? ` + ${fmtKg(s.weight)} kg` : ''}` : `${fmtKg(s.weight)} × ${s.reps}${s.rir != null ? ` @${s.rir}` : ''}`).join(', ')}</p>
       )}
-      {item && <p className="muted small target-line">Target: {item.sets} × {item.reps ?? '–'} reps{item.rir != null ? ` at ${item.rir} RIR` : ''}, rest {Math.round((item.restSec ?? data.settings.restSec) / 60 * 10) / 10} min</p>}
+      {item && <p className="muted small target-line">Target: {hold ? `${item.sets} × ${item.holds ?? 1} hold${(item.holds ?? 1) > 1 ? 's' : ''} of ${item.holdSec ?? '–'} s` : `${item.sets} × ${item.reps ?? '–'} reps${item.rir != null ? ` at ${item.rir} RIR` : ''}`}{item.tempo ? `, tempo ${item.tempo}` : ''}, rest {Math.round((item.restSec ?? data.settings.restSec) / 60 * 10) / 10} min</p>}
+      {holdNext && <div className="suggestion"><p className="small"><strong>Next: {holdNext.sec} s</strong> · {holdNext.rule}</p>
+        {sets.some((s) => !s.done) && <button className="btn ghost small" onClick={() => sets.filter((s) => !s.done).forEach((s) => updateSet(s.id, { holdSec: holdNext.sec }))}>Use for open sets</button>}</div>}
       <LimitWarning ex={ex} />
       {suggestion && (
         <div className="suggestion">
           <p className="small"><strong>Next: {fmtKg(suggestion.weight)} kg × {suggestion.reps}</strong> · {suggestion.rule}</p>
-          <p className="muted tiny">Rule: double progression, {range[0]}–{range[1]} reps at {rirTarget} RIR{item ? ' (from the template)' : ' (your default, Settings)'}.
-            Based on the heaviest sets above.</p>
+          <p className="muted tiny">{program ? `Program “${program.name}”, week ${ctx?.week} of ${program.weeks}: ${rule ? { double: 'double progression', load: 'fixed load step', rir: 'RIR ramp' }[rule.kind] : 'double progression'}.` : `Rule: double progression, ${range[0]}–${range[1]} reps at ${rirTarget} RIR${item ? ' (from the template)' : ' (your default, Settings)'}.`}
+            {' '}Based on the heaviest sets above.</p>
           {sets.some((s) => !s.done) && <button className="btn ghost small" onClick={() => sets.filter((s) => !s.done)
-            .forEach((s) => updateSet(s.id, { weight: suggestion.weight, reps: suggestion.reps, rir: rirTarget }))}>Use for open sets</button>}
+            .forEach((s) => updateSet(s.id, { weight: suggestion.weight, reps: suggestion.reps, rir: suggestion.rir ?? rirTarget }))}>Use for open sets</button>}
         </div>
       )}
       <div className="set-grid set-head" aria-hidden="true">
-        <span>Set</span><span>{ex?.bodyweight ? 'kg + body' : 'kg'}</span><span>Reps</span><span>RIR</span><span />
+        <span>Set</span><span>{ex?.bodyweight ? 'kg + body' : 'kg'}</span><span>{hold ? 'Sec' : 'Reps'}</span><span>RIR</span><span />
       </div>
       {sets.map((s, i) => (
-        <SetRow key={s.id} set={s} index={i + 1} restSec={item?.restSec ?? data.settings.restSec}
+        <SetRow key={s.id} set={s} index={i + 1} hold={hold} restSec={item?.restSec ?? data.settings.restSec}
           pr={s.done && earlier.length > 0 && isRepPR(s, [...earlier, ...sets.filter((x) => x.order < s.order)])} />
       ))}
-      <button className="btn ghost" onClick={() => addSet(session.id, exerciseId)}><Icon name="plus" size={18} /> Add set</button>
+      <div className="button-row">
+        <button className="btn ghost" onClick={() => addSet(session.id, exerciseId)}><Icon name="plus" size={18} /> Add set</button>
+        <button className="btn ghost" onClick={() => setRecords(true)}>Records</button>
+      </div>
+      <Sheet open={records} onClose={() => setRecords(false)} title={`Records: ${ex?.name ?? 'exercise'}`}><RecordsCard exerciseId={exerciseId} /></Sheet>
       <NoteField label={`Note for ${ex?.name ?? 'exercise'}`} placeholder={lastNote ? `Last time: ${lastNote}` : 'Note (seat, grip, cues)'}
         value={session.exerciseNotes?.[exerciseId] ?? ''}
         onSave={(v) => updateSession(session.id, { exerciseNotes: { ...session.exerciseNotes, [exerciseId]: v } })} />
@@ -212,7 +230,7 @@ function NumField({ value, onChange, label, step = 1, allowEmpty = false }: {
   );
 }
 
-function SetRow({ set, index, pr, restSec }: { set: SetEntry; index: number; pr: boolean; restSec: number }) {
+function SetRow({ set, index, pr, restSec, hold }: { set: SetEntry; index: number; pr: boolean; restSec: number; hold?: boolean }) {
   const rest = useRest();
   return (
     <div className={set.done ? 'set-grid set-row done' : 'set-grid set-row'}>
@@ -221,7 +239,9 @@ function SetRow({ set, index, pr, restSec }: { set: SetEntry; index: number; pr:
         {pr && <span className="pr-tag">PR</span>}
       </button>
       <NumField label={`Set ${index} weight in kg`} value={set.weight} step={0.5} onChange={(v) => updateSet(set.id, { weight: v ?? 0 })} />
-      <NumField label={`Set ${index} reps`} value={set.reps} onChange={(v) => updateSet(set.id, { reps: v ?? 0 })} />
+      {hold
+        ? <NumField label={`Set ${index} seconds held`} value={set.holdSec ?? 0} onChange={(v) => updateSet(set.id, { holdSec: v ?? 0, reps: 0 })} />
+        : <NumField label={`Set ${index} reps`} value={set.reps} onChange={(v) => updateSet(set.id, { reps: v ?? 0 })} />}
       <NumField label={`Set ${index} reps in reserve`} value={set.rir} allowEmpty onChange={(v) => updateSet(set.id, { rir: v })} />
       <button className={set.done ? 'check on' : 'check'} aria-pressed={set.done} aria-label={`Set ${index} done`}
         onClick={() => {
@@ -241,6 +261,8 @@ export function TemplateEditor({ id }: { id?: string }) {
   const exercises = exerciseMap(data);
   const existing = data.templates.find((t) => t.id === id);
   const [t, setT] = useState<Template>(existing ?? { id: uid(), name: '', items: [] });
+  const [start] = useState(() => JSON.stringify(t));
+  useLeaveGuard(JSON.stringify(t) !== start);
   const [picking, setPicking] = useState(false);
   const labels = itemLabels(t.items);
   const setItem = (i: number, patch: Partial<Template['items'][number]>) =>
@@ -248,7 +270,7 @@ export function TemplateEditor({ id }: { id?: string }) {
   return (
     <Page title={existing ? 'Edit template' : 'New template'} back
       action={<button className="btn primary small" disabled={!t.name.trim() || !t.items.length}
-        onClick={() => { saveTemplate({ ...t, name: t.name.trim() }); nav.pop(); }}>Save</button>}>
+        onClick={() => { leaveGuard.current = null; saveTemplate({ ...t, name: t.name.trim() }); nav.pop(); }}>Save</button>}>
       <label className="field">
         <span>Name</span>
         <input value={t.name} onChange={(e) => setT({ ...t, name: e.target.value })} placeholder="Upper A" />
@@ -265,8 +287,13 @@ export function TemplateEditor({ id }: { id?: string }) {
             <div className="template-fields">
               <label className="field compact"><span>Sets</span>
                 <input inputMode="numeric" value={it.sets} onChange={(e) => setItem(i, { sets: Math.max(1, Number(e.target.value) || 1) })} /></label>
-              <label className="field compact"><span>Reps</span>
-                <input value={it.reps ?? ''} placeholder="6-10" onChange={(e) => setItem(i, { reps: e.target.value || null })} /></label>
+              {exercises.get(it.exerciseId)?.hold ? <>
+                <label className="field compact"><span>Hold (s)</span>
+                  <input inputMode="numeric" value={it.holdSec ?? ''} placeholder="45" onChange={(e) => setItem(i, { holdSec: e.target.value === '' ? null : Number(e.target.value) || null })} /></label>
+                <label className="field compact"><span>Holds per set</span>
+                  <input inputMode="numeric" value={it.holds ?? ''} placeholder="1" onChange={(e) => setItem(i, { holds: e.target.value === '' ? null : Number(e.target.value) || null })} /></label>
+              </> : <label className="field compact"><span>Reps</span>
+                <input value={it.reps ?? ''} placeholder="6-10" onChange={(e) => setItem(i, { reps: e.target.value || null })} /></label>}
               <label className="field compact"><span>RIR</span>
                 <input inputMode="numeric" value={it.rir ?? ''} onChange={(e) => setItem(i, { rir: e.target.value === '' ? null : Number(e.target.value) || 0 })} /></label>
               <button className="icon-btn" aria-label="Remove exercise" onClick={() => setT({ ...t, items: t.items.filter((_, j) => j !== i) })}>

@@ -112,6 +112,7 @@ export function startSession(template?: Template, opts: { deload?: boolean; date
       sets.push({
         id: uid(), sessionId: s.id, exerciseId: item.exerciseId, order: order++,
         weight: last?.weight ?? 0, reps: last?.reps ?? 0, rir: item.rir ?? last?.rir ?? null, done: false,
+        holdSec: item.holdSec ?? last?.holdSec ?? null,
       });
     }
   }
@@ -141,7 +142,7 @@ export function addSet(sessionId: string, exerciseId: string): SetEntry {
     ? [...data.weighins].sort((a, b) => b.date.localeCompare(a.date))[0]?.kg ?? 0 : 0;
   const s: SetEntry = {
     id: uid(), sessionId, exerciseId, order,
-    weight: prev?.weight ?? body, reps: prev?.reps ?? 0, rir: prev?.rir ?? null, done: false,
+    weight: prev?.weight ?? body, reps: prev?.reps ?? 0, rir: prev?.rir ?? null, done: false, holdSec: prev?.holdSec ?? null,
   };
   write({ sets: [s] });
   return s;
