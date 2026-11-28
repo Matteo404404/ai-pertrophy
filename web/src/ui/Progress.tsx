@@ -4,14 +4,15 @@ import { e1rm, e1rmSeries, MAX_E1RM_REPS, repRecords, weeklySets } from '../core
 import { MUSCLE_LABEL, MUSCLES, type Exercise } from '../core/types';
 import { exerciseMap, sessionMap, useData } from '../store';
 import { ExerciseForm, ExercisePicker } from './ExercisePicker';
+import { Insights } from './Insights';
 import { Empty, fmtDate, fmtKg, Icon, LineChart, Num, Page, Segmented, Sheet, useNav } from './kit';
 
 export function ProgressTab() {
-  const [view, setView] = useState<'records' | 'volume'>('records');
+  const [view, setView] = useState<'records' | 'volume' | 'insights'>('records');
   return (
     <Page title="Progress">
-      <Segmented label="Progress view" value={view} onChange={setView} options={[['records', 'Records'], ['volume', 'Weekly volume']]} />
-      {view === 'records' ? <Records /> : <Volume />}
+      <Segmented label="Progress view" value={view} onChange={setView} options={[['records', 'Records'], ['volume', 'Volume'], ['insights', 'Insights']]} />
+      {view === 'records' ? <Records /> : view === 'volume' ? <Volume /> : <Insights />}
     </Page>
   );
 }
