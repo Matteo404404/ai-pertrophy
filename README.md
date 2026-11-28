@@ -26,6 +26,12 @@ A newer, phone-first app lives in `web/`. It is local-first: all data stays on t
 - Recovery (Android): sleep with stages, resting heart rate and HRV (RMSSD) against your own 28-day baseline, steps per day and recorded activity, read from Health Connect. Data from a Fitbit arrives through Health Connect. In a browser this view only shows data imported from a phone backup.
 - Food: offline search of a bundled USDA table (FoodData Central, public domain) plus your own foods, recipes and imported NEVO foods; search ignores accents and case and matches every name a food has. Log by grams or portion, with daily energy, protein, carbohydrate, fat, fibre and micronutrients where the source has them. Barcodes: type the number, scan with the camera (ZXing on Android, no Google Play services; BarcodeDetector in browsers that have it), and look the product up on Open Food Facts once; it is then cached on the device.
 - Targets: a starting estimate from Mifflin-St Jeor times an activity factor, labelled as an estimate. After 14 logged days and 8 weigh-ins in the last 28 days the app switches to an energy-balance estimate: mean intake minus the change of the weight trend times 7700 kcal per kg.
+- Programs: weeks of planned sessions from templates with an optional deload week; the Train tab shows today's session, and a missed day is never counted as done.
+- Next-set suggestions by double progression, with the rule and the sets it used shown next to the numbers.
+- Short, skippable check-ins before and after a workout; notes per exercise and per session; injuries and limitations flagged when an exercise is planned or picked; calculators for 1RM, plates and warm-up sets; manual cardio; water per day; optional cycle tracking (off by default).
+- Insights that describe your own data and stay empty below a stated amount of data: plateau detection per exercise (slope with a 95% interval), weekly sets against the following week's e1RM change per muscle, self-experiments compared with the period before, and recovery next to performance as paired values.
+- Food plans: copy a meal or a day, save a day as a plan, frequent foods at the top of search.
+- Sync between your own devices through a folder shared with Syncthing (Settings): each device writes only its own file and reads the others, merged by last-writer-wins with tombstones. No server.
 - Export and import of all data as one JSON file (Settings). Every record has a stable id, an `updatedAt` time and a soft-delete flag, so imports merge by last-writer-wins.
 
 Run it in a browser (Node 20 or newer):
