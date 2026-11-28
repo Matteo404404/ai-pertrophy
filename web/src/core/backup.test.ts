@@ -53,6 +53,15 @@ describe('backup', () => {
     bad.data.weighins = [{ id: 'w9', date: '2026-11-20', kg: 70, deleted: 'yes' }];
     expect(parseBackup(bad).ok).toBe(false);
   });
+  it('accepts a NEVO import file with foods only', () => {
+    const r = parseBackup({
+      format: 'ai-pertrophy-backup', version: 1, exportedAt: '2026-11-28T00:00:00.000Z',
+      data: { foods: [{ id: 'nevo-1', kind: 'nevo', name: 'Cheese Gouda 48+', alt: ['Kaas Goudse 48+'], per100: { kcal: 356, fibre: null },
+        portions: [], sourceId: '1', licence: 'NEVO online version 2025/9.0, RIVM, Bilthoven' }] },
+    });
+    expect(r.ok).toBe(true);
+    if (r.ok) expect(r.data.foods[0].kind).toBe('nevo');
+  });
   it('accepts the output of the Tracked importer', () => {
     const r = parseBackup(trackedFixture);
     expect(r.ok).toBe(true);
