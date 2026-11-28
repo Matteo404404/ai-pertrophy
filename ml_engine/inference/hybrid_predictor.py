@@ -7,8 +7,6 @@ Experienced users (>= 14 sessions) get full LSTM + Bayesian uncertainty.
 
 import os
 import logging
-import torch
-import numpy as np
 import pandas as pd
 from typing import Dict, Any
 
@@ -31,23 +29,28 @@ class HybridPredictor:
     2. LSTM (StrengthPredictor) for users with >= 14 sessions
     """
 
-    def __init__(self, db_manager, model_path='ml_engine/models/strength_predictor.pt'):
+    def __init__(self, db_manager, model_path='ml_engine/models/strength_predictor.pt',
+                 stats_path='ml_engine/data/normalization_stats.json'):
         self.db = db_manager
         self.heuristic_model = SimpleLiftingPredictor()
         self.lstm_model = None
         self.preprocessor = None
 
-        if HAS_TORCH and os.path.exists(model_path):
+        # Without the stats the outputs cannot be denormalized, so both files are required.
+        if HAS_TORCH and os.path.exists(model_path) and os.path.exists(stats_path):
             try:
-                self.preprocessor = InferencePreprocessor(
-                    normalization_stats_path='ml_engine/data/normalization_stats.json'
-                )
-                self.lstm_model = StrengthPredictor(model_path)
-                logger.info("Deep Learning Engine loaded")
+                self.preprocessor = InferencePreprocessor(normalization_stats_path=stats_path)
+                predictor = StrengthPredictor(model_path, normalization_stats_path=stats_path)
+                if predictor.model is not None:
+                    self.lstm_model = predictor
+                    logger.info("LSTM model loaded")
             except Exception as e:
-                logger.error(f"Failed to load Neural Network: {e}")
-        else:
-            logger.warning("Running in Heuristic Mode (model file not found or PyTorch missing)")
+                logger.error(f"Failed to load LSTM model: {e}")
+        if self.lstm_model is None:
+            logger.warning(
+                f"No usable LSTM checkpoint ({model_path} + {stats_path}); "
+                "using the Banister heuristic only. Run 'python train_model.py' to train one."
+            )
 
     def predict(self, user_id: int, exercise_name: str) -> Dict[str, Any]:
         user_df = self.db.get_user_workout_history_df(user_id, exercise_name)
@@ -75,7 +78,10 @@ class HybridPredictor:
                 'rir': forecast.recommended_rir,
                 'rest': forecast.recommended_rest_seconds,
             },
-            'reason': forecast.main_reason,
+            'reason': forecast.main_reason + (
+                "" if self.lstm_model else
+                " (No trained LSTM checkpoint found; run 'python train_model.py' to enable LSTM forecasts.)"
+            ),
             'knowledge_tier': round(literacy * 4),
         }
 
