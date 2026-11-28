@@ -24,8 +24,27 @@ android {
     kotlinOptions {
         jvmTarget = '21'
     }
+    // The signing key is never in the repository: its path and passwords come from a gradle.properties
+    // outside it (~/.gradle/gradle.properties), see docs/RELEASE.md. Without them the release APK is unsigned,
+    // which is what F-Droid builds and signs itself.
+    signingConfigs {
+        release {
+            if (project.hasProperty('AIPERTROPHY_STORE_FILE')) {
+                storeFile file(project.property('AIPERTROPHY_STORE_FILE'))
+                storePassword project.property('AIPERTROPHY_STORE_PASSWORD')
+                keyAlias project.property('AIPERTROPHY_KEY_ALIAS')
+                keyPassword project.property('AIPERTROPHY_KEY_PASSWORD')
+            }
+        }
+    }
+    // No Google signing blob of dependency metadata in the APK (F-Droid requirement, and reproducible).
+    dependenciesInfo {
+        includeInApk = false
+        includeInBundle = false
+    }
     buildTypes {
         release {
+            if (project.hasProperty('AIPERTROPHY_STORE_FILE')) signingConfig signingConfigs.release
             minifyEnabled false
             proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
         }
@@ -58,3 +77,4 @@ dependencies {
 }
 
 apply from: 'capacitor.build.gradle'
+
