@@ -2,13 +2,13 @@ import { useSyncExternalStore } from 'react';
 import { mergeData } from './core/backup';
 import { today } from './core/dates';
 import library from './data/exercises.json';
-import { DEFAULT_SETTINGS, type Synced, type AppData, type Exercise, type FoodEntry, type Session, type SetEntry, type Settings, type Template, type WeighIn } from './core/types';
+import { DEFAULT_SETTINGS, type Synced, type AppData, type Exercise, type FoodEntry, type Session, type SetEntry, type Settings, type Template, type WeighIn, type HealthRecord } from './core/types';
 import { commit, loadAll, type Change, type StoreName } from './db';
 
 const LIBRARY = library as Exercise[];
 
 const EMPTY: AppData = {
-  exercises: [], sessions: [], sets: [], templates: [], weighins: [], food: [], settings: DEFAULT_SETTINGS,
+  exercises: [], sessions: [], sets: [], templates: [], weighins: [], food: [], health: [], settings: DEFAULT_SETTINGS,
 };
 // full holds every stored record including tombstones; data is the live view the UI reads.
 let full: AppData = EMPTY;
@@ -27,7 +27,7 @@ const alive = <T extends Synced>(rows: T[]) => rows.filter((r) => !r.deleted);
 function liveView(f: AppData): AppData {
   return {
     exercises: alive(f.exercises), sessions: alive(f.sessions), sets: alive(f.sets), templates: alive(f.templates),
-    weighins: alive(f.weighins), food: alive(f.food), settings: f.settings,
+    weighins: alive(f.weighins), food: alive(f.food), health: alive(f.health), settings: f.settings,
   };
 }
 
@@ -202,7 +202,7 @@ export function saveExercise(e: Exercise) {
 // --- Body and food ---
 
 export function addWeighIn(kg: number, date = today()) {
-  const w: WeighIn = { id: uid(), date, kg };
+  const w: WeighIn = { id: uid(), date, kg, source: 'manual' };
   write({ weighins: [w] });
 }
 
@@ -222,6 +222,11 @@ export function saveSettings(patch: Partial<Settings>) {
   write({}, { ...data.settings, ...patch });
 }
 
+/** Store records read from Health Connect. Ids are stable, so a re-read replaces rather than duplicates. */
+export function saveHealth(health: HealthRecord[], weighins: WeighIn[], syncedAt: number) {
+  write({ health, weighins }, { ...data.settings, healthSyncedAt: syncedAt });
+}
+
 // --- Backup ---
 
 /**
@@ -231,7 +236,7 @@ export function saveSettings(patch: Partial<Settings>) {
 export function importData(incoming: AppData) {
   const merged = mergeData(full, incoming);
   const put: Change['put'] = {};
-  for (const s of ['exercises', 'sessions', 'sets', 'templates', 'weighins', 'food'] as const) {
+  for (const s of ['exercises', 'sessions', 'sets', 'templates', 'weighins', 'food', 'health'] as const) {
     const before = new Map((full[s] as Synced[]).map((r) => [r.id, r]));
     put[s] = (merged[s] as Synced[]).filter((r) => before.get(r.id) !== r);
   }

@@ -71,10 +71,46 @@ export interface Template extends Synced {
   items: TemplateItem[];
 }
 
+export type WeighInSource = 'manual' | 'tracked' | 'health-connect';
+
 export interface WeighIn extends Synced {
   id: string;
   date: string;
   kg: number;
+  /** where the value came from; missing means manual */
+  source?: WeighInSource;
+  /** for Health Connect: the app that wrote it, e.g. com.fitbit.FitbitMobile */
+  origin?: string | null;
+}
+
+export const HEALTH_KINDS = ['sleep', 'restingHr', 'hrv', 'steps', 'heartRate', 'activeKcal', 'totalKcal', 'exercise', 'bodyFat'] as const;
+export type HealthKind = (typeof HEALTH_KINDS)[number];
+
+export interface SleepStage {
+  start: number;
+  end: number;
+  /** Health Connect stage code: 1 awake, 2 sleeping, 3 out of bed, 4 light, 5 deep, 6 REM, 7 awake in bed */
+  stage: number;
+}
+
+/**
+ * One measurement or daily total read from Health Connect. date is the local day it
+ * belongs to (for sleep, the day you woke up). value holds bpm (restingHr, heartRate
+ * average), milliseconds (hrv, RMSSD), steps, kcal or body-fat percent.
+ */
+export interface HealthRecord extends Synced {
+  kind: HealthKind;
+  date: string;
+  start?: number | null;
+  end?: number | null;
+  value?: number | null;
+  min?: number | null;
+  max?: number | null;
+  stages?: SleepStage[];
+  title?: string | null;
+  exerciseType?: number | null;
+  source: 'health-connect';
+  origin?: string | null;
 }
 
 export interface FoodEntry extends Synced {
@@ -101,6 +137,8 @@ export interface Settings {
   theme: 'dark' | 'light' | 'system';
   restSec: number;
   profile?: Profile | null;
+  /** last successful Health Connect read, epoch ms */
+  healthSyncedAt?: number | null;
   updatedAt?: number;
 }
 
@@ -111,6 +149,7 @@ export interface AppData {
   templates: Template[];
   weighins: WeighIn[];
   food: FoodEntry[];
+  health: HealthRecord[];
   settings: Settings;
 }
 

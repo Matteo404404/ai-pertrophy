@@ -208,6 +208,7 @@ h2 { font-size: 17px; font-weight: 600; }
 .chart-grid { stroke: var(--line); stroke-width: 1; }
 .chart-label { fill: var(--faint); font-size: 11px; font-variant-numeric: tabular-nums; }
 .chart-line { fill: none; stroke: var(--accent); stroke-width: 2.4; stroke-linejoin: round; stroke-linecap: round; }
+.chart-band { fill: var(--accent-soft); stroke: none; }
 .chart-dot { fill: var(--faint); opacity: 0.55; }
 .chart-end { fill: var(--accent); }
 
@@ -247,3 +248,20 @@ h2 { font-size: 17px; font-weight: 600; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }
+
+/* Recovery */
+.metric-row { display: flex; gap: 28px; align-items: flex-end; }
+.metric-row > div { display: flex; flex-direction: column; gap: 4px; }
+.stage-bar { display: flex; height: 12px; border-radius: 6px; overflow: hidden; background: var(--surface-2); }
+.stage-deep { background: var(--accent); }
+.stage-rem { background: color-mix(in srgb, var(--accent) 65%, var(--surface-2)); }
+.stage-light { background: color-mix(in srgb, var(--accent) 35%, var(--surface-2)); }
+.stage-awake { background: var(--faint); opacity: 0.5; }
+.step-bars { display: grid; grid-template-columns: repeat(14, 1fr); gap: 4px; height: 120px; align-items: end; }
+.step-col { display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 4px; height: 100%; }
+.step-fill { width: 100%; border-radius: 4px 4px 2px 2px; background: var(--accent); min-height: 0; }
+.perm-list { margin: 8px 0; }
+.perm { display: flex; gap: 12px; align-items: flex-start; padding: 10px 0; border-bottom: 1px solid var(--line); }
+.perm input { width: 20px; height: 20px; margin-top: 2px; accent-color: var(--accent); flex: none; }
+.perm > span { display: flex; flex-direction: column; gap: 2px; }
+details summary { cursor: pointer; color: var(--accent); font-weight: 600; min-height: 32px; }

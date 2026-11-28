@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { addDays, daysBetween, today } from '../core/dates';
 import { bodyweightTrend, weeklyRate } from '../core/metrics';
+import { mergeWeighins } from '../health/core';
 import { addWeighIn, deleteWeighIn, useData } from '../store';
 import { Empty, fmtDate, fmtKg, Icon, LineChart, Num, Page, Segmented } from './kit';
 
@@ -8,7 +9,9 @@ export function BodyTab() {
   const data = useData();
   const [kg, setKg] = useState('');
   const [range, setRange] = useState<'90' | '365' | 'all'>('90');
-  const points = bodyweightTrend(data.weighins);
+  // Logged, imported and Health Connect weigh-ins, with duplicates of one reading removed.
+  const weighins = mergeWeighins(data.weighins);
+  const points = bodyweightTrend(weighins);
   const last = points[points.length - 1];
   const rate = weeklyRate(points);
   const from = range === 'all' ? '0000-01-01' : addDays(today(), -Number(range));
@@ -43,9 +46,12 @@ export function BodyTab() {
       )}
       {points.length === 0 && <Empty title="No weigh-ins yet">Weigh in on most mornings, same conditions, for a clean trend.</Empty>}
       <ul className="list">
-        {[...data.weighins].sort((a, b) => b.date.localeCompare(a.date)).slice(0, 30).map((w) => (
+        {[...weighins].sort((a, b) => b.date.localeCompare(a.date)).slice(0, 30).map((w) => (
           <li key={w.id} className="row">
-            <span className="row-main"><span className="muted small">{fmtDate(w.date)}</span></span>
+            <span className="row-main">
+              <span className="muted small">{fmtDate(w.date)}</span>
+              <span className="muted tiny">{w.source === 'health-connect' ? 'Health Connect' : w.source === 'tracked' ? 'Imported from Tracked' : 'Logged here'}</span>
+            </span>
             <span className="num-inline">{fmtKg(w.kg)} kg</span>
             <button className="icon-btn" aria-label={`Delete weigh-in of ${w.date}`} onClick={() => confirm('Delete this weigh-in?') && deleteWeighIn(w.id)}>
               <Icon name="trash" size={18} />

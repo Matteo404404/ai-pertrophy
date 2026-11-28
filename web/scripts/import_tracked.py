@@ -224,7 +224,7 @@ def convert(con, library):
             templates.append({"id": "trk-" + g["id"], "name": g["name"] or "Workout", "items": items})
 
     weighins = [
-        {"id": "trk-" + r["id"], "date": str(r["logDt"])[:10], "kg": float(r["weight"])}
+        {"id": "trk-" + r["id"], "date": str(r["logDt"])[:10], "kg": float(r["weight"]), "source": "tracked"}
         for r in cur.execute(
             "SELECT id, weight, logDt FROM bodyweight WHERE COALESCE(deleted, 0) = 0 "
             "AND weight > 0 AND logDt IS NOT NULL ORDER BY logDt")

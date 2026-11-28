@@ -35,6 +35,7 @@ const PATHS: Record<string, string> = {
   progress: 'M4 19h16M7 16V11M12 16V6M17 16v-3',
   body: 'M5 19h14l-1.5-9h-11zM9.5 10a2.5 2.5 0 0 1 5 0',
   food: 'M7 3v8M5 3v5a2 2 0 0 0 4 0V3M7 11v10M16 21V3c-2 0-3.5 2.5-3.5 6S14 13 16 13',
+  recovery: 'M3 12h4l2-5 4 10 2-5h6',
   back: 'M15 5l-7 7 7 7',
   plus: 'M12 5v14M5 12h14',
   check: 'M5 12.5l4.5 4.5L19 7.5',
@@ -138,10 +139,17 @@ export interface ChartPoint {
 }
 
 /** Line with optional raw dots. Axes show only the y range and the first and last x label. */
-export function LineChart({ line, dots = [], xLabel, yFmt = fmt1, height = 180 }: {
-  line: ChartPoint[]; dots?: ChartPoint[]; xLabel: (x: number) => string; yFmt?: (y: number) => string; height?: number;
+/** A shaded range, e.g. a personal baseline: lo and hi per x. */
+export interface BandPoint {
+  x: number;
+  lo: number;
+  hi: number;
+}
+
+export function LineChart({ line, dots = [], band = [], xLabel, yFmt = fmt1, height = 180 }: {
+  line: ChartPoint[]; dots?: ChartPoint[]; band?: BandPoint[]; xLabel: (x: number) => string; yFmt?: (y: number) => string; height?: number;
 }) {
-  const all = [...line, ...dots];
+  const all = [...line, ...dots, ...band.flatMap((b) => [{ x: b.x, y: b.lo }, { x: b.x, y: b.hi }])];
   if (all.length < 2) return <p className="muted small">Not enough data for a chart yet.</p>;
   const W = 340, H = height, pl = 4, pr = 44, pt = 10, pb = 22;
   const xs = all.map((p) => p.x), ys = all.map((p) => p.y);
@@ -153,6 +161,10 @@ export function LineChart({ line, dots = [], xLabel, yFmt = fmt1, height = 180 }
   const sy = (y: number) => pt + (1 - (y - y0) / (y1 - y0)) * (H - pt - pb);
   const d = line.map((p, i) => `${i ? 'L' : 'M'}${sx(p.x).toFixed(1)},${sy(p.y).toFixed(1)}`).join('');
   const ticks = [y1 - pad, (y0 + y1) / 2, y0 + pad];
+  const bandPath = band.length > 1
+    ? band.map((b, i) => `${i ? 'L' : 'M'}${sx(b.x).toFixed(1)},${sy(b.hi).toFixed(1)}`).join('') +
+      [...band].reverse().map((b) => `L${sx(b.x).toFixed(1)},${sy(b.lo).toFixed(1)}`).join('') + 'Z'
+    : '';
   return (
     <svg className="chart" viewBox={`0 0 ${W} ${H}`} role="img" aria-label="Chart">
       {ticks.map((t) => (
@@ -161,6 +173,7 @@ export function LineChart({ line, dots = [], xLabel, yFmt = fmt1, height = 180 }
           <text x={W - pr + 6} y={sy(t) + 4} className="chart-label">{yFmt(t)}</text>
         </g>
       ))}
+      {bandPath && <path d={bandPath} className="chart-band" />}
       {dots.map((p, i) => <circle key={i} cx={sx(p.x)} cy={sy(p.y)} r={2.6} className="chart-dot" />)}
       {line.length > 1 && <path d={d} className="chart-line" />}
       {line.length > 0 && <circle cx={sx(line[line.length - 1].x)} cy={sy(line[line.length - 1].y)} r={4} className="chart-end" />}

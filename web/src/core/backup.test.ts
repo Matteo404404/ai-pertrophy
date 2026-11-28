@@ -4,7 +4,7 @@ import { makeBackup, mergeData, parseBackup } from './backup';
 import { DEFAULT_SETTINGS, type AppData } from './types';
 
 const empty = (): AppData => ({
-  exercises: [], sessions: [], sets: [], templates: [], weighins: [], food: [], settings: DEFAULT_SETTINGS,
+  exercises: [], sessions: [], sets: [], templates: [], weighins: [], food: [], health: [], settings: DEFAULT_SETTINGS,
 });
 
 const sample = (): AppData => ({

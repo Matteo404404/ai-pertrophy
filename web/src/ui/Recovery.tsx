@@ -1,0 +1,274 @@
+import { useEffect, useMemo, useState } from 'react';
+import { addDays, daysBetween, today } from '../core/dates';
+import type { HealthRecord } from '../core/types';
+import { HealthConnect, hasHealthConnect, type Availability } from '../health/bridge';
+import { band, baseline, daily, dedupSleep, EXERCISE_TYPES, recentMean, summarizeSleep, type Baseline } from '../health/core';
+import { PERMISSIONS, readHealth, type SyncResult } from '../health/sync';
+import { saveHealth, useData } from '../store';
+import { fmt1, fmtDate, fmtDuration, LineChart, Num, Page } from './kit';
+
+const hm = (ms: number) => {
+  const m = Math.round(ms / 60000);
+  return `${Math.floor(m / 60)} h ${String(m % 60).padStart(2, '0')}`;
+};
+
+export function RecoveryTab() {
+  const data = useData();
+  const health = data.health;
+  return (
+    <Page title="Recovery">
+      {hasHealthConnect() ? <Connect /> : (
+        <section className="card">
+          <p className="small">Sleep, heart rate, HRV and steps come from Health Connect on your Android phone.
+            A browser cannot read Health Connect.</p>
+          <p className="muted small">{health.length
+            ? `Showing data imported from the phone, last day ${fmtDate(health.reduce((m, r) => (r.date > m ? r.date : m), ''))}.`
+            : 'Open the app on your phone to read it there. To see it here, export a backup on the phone and import it in Settings.'}</p>
+        </section>
+      )}
+      <Sleep health={health} />
+      <Metric health={health} kind="restingHr" title="Resting heart rate" unit="bpm" log={false}
+        note="Lower than usual often follows good recovery; higher than usual can follow illness, alcohol, heat or hard training." />
+      <Metric health={health} kind="hrv" title="Heart rate variability (RMSSD)" unit="ms" log
+        note="RMSSD as measured by your device, usually overnight. Compare with your own baseline only; values differ a lot between people and devices." />
+      <Steps health={health} />
+      <Exercise health={health} />
+    </Page>
+  );
+}
+
+type ConnState = { kind: 'checking' } | { kind: 'unavailable'; status: Availability } | { kind: 'ready'; granted: string[] };
+
+function Connect() {
+  const data = useData();
+  const [state, setState] = useState<ConnState>({ kind: 'checking' });
+  const [chosen, setChosen] = useState<string[]>(PERMISSIONS.filter((p) => p.type !== 'history').map((p) => p.type));
+  const [busy, setBusy] = useState(false);
+  const [asked, setAsked] = useState(false);
+  const [result, setResult] = useState<SyncResult | null>(null);
+  const [error, setError] = useState('');
+
+  async function check() {
+    try {
+      const { status } = await HealthConnect.availability();
+      if (status !== 'available') return setState({ kind: 'unavailable', status });
+      const { granted } = await HealthConnect.grantedPermissions();
+      setState({ kind: 'ready', granted });
+    } catch {
+      setState({ kind: 'unavailable', status: 'not_installed' });
+    }
+  }
+  useEffect(() => { check(); }, []);
+
+  async function request() {
+    setBusy(true);
+    try {
+      const { granted } = await HealthConnect.requestHealthPermissions({ types: chosen });
+      setState({ kind: 'ready', granted });
+    } catch {
+      setError('Health Connect did not open. Try again, or open Health Connect and allow access there.');
+    } finally {
+      setAsked(true);
+      setBusy(false);
+    }
+  }
+
+  async function sync(granted: string[]) {
+    setBusy(true);
+    setError('');
+    try {
+      const now = Date.now();
+      const res = await readHealth(HealthConnect, granted, now, data.settings.healthSyncedAt);
+      saveHealth(res.health, res.weighins, now);
+      setResult(res);
+    } catch {
+      setError('Reading from Health Connect failed.');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  if (state.kind === 'checking') return <section className="card"><p className="muted small">Checking Health Connect…</p></section>;
+  if (state.kind === 'unavailable') {
+    return (
+      <section className="card stack">
+        <h2>{state.status === 'update_required' ? 'Health Connect needs an update' : state.status === 'unsupported' ? 'Health Connect is not supported' : 'Health Connect is not installed'}</h2>
+        <p className="muted small">{state.status === 'unsupported'
+          ? 'This Android version is too old for Health Connect.'
+          : 'Your Fitbit and other apps share sleep, heart rate and steps through Health Connect. On Android 14 and newer it is part of the system settings.'}</p>
+        {state.status !== 'unsupported' && <button className="btn" onClick={() => HealthConnect.openHealthConnect().catch(() => {})}>Open Health Connect</button>}
+        <button className="link" onClick={check}>Check again</button>
+      </section>
+    );
+  }
+  const granted = state.granted;
+  const missing = PERMISSIONS.filter((p) => !granted.includes(p.type));
+  return (
+    <section className="card stack">
+      {granted.length === 0 ? (
+        <>
+          <h2>Read from Health Connect</h2>
+          <p className="muted small">Read only. Nothing is written, shared or uploaded. Choose what to allow:</p>
+          {asked && <p className="small" role="status">No permission was given. You can choose again, or allow access in Health Connect.</p>}
+        </>
+      ) : (
+        <>
+          <h2>Health Connect</h2>
+          <p className="muted small">
+            {data.settings.healthSyncedAt ? `Last read ${new Date(data.settings.healthSyncedAt).toLocaleString()}.` : 'Not read yet.'}
+            {' '}Allowed: {PERMISSIONS.filter((p) => granted.includes(p.type)).map((p) => p.label.toLowerCase()).join(', ')}.
+          </p>
+          <button className="btn primary" disabled={busy} onClick={() => sync(granted)}>{busy ? 'Reading…' : 'Read now'}</button>
+        </>
+      )}
+      {missing.length > 0 && (
+        <details open={granted.length === 0}>
+          <summary className="small">{granted.length ? 'Allow more' : 'Permissions'}</summary>
+          <ul className="list perm-list">
+            {missing.map((p) => (
+              <li key={p.type}>
+                <label className="perm">
+                  <input type="checkbox" checked={chosen.includes(p.type)}
+                    onChange={(e) => setChosen(e.target.checked ? [...chosen, p.type] : chosen.filter((x) => x !== p.type))} />
+                  <span><span>{p.label}</span><span className="muted tiny">{p.why}</span></span>
+                </label>
+              </li>
+            ))}
+          </ul>
+          <button className="btn" disabled={busy || !chosen.some((c) => missing.some((m) => m.type === c))} onClick={request}>Allow in Health Connect</button>
+        </details>
+      )}
+      {result && <SyncReport result={result} />}
+      {error && <p className="small" role="alert">{error}</p>}
+    </section>
+  );
+}
+
+function SyncReport({ result }: { result: SyncResult }) {
+  const label = (t: string) => PERMISSIONS.find((p) => p.type === t)?.label ?? t;
+  const empty = Object.entries(result.counts).filter(([, n]) => n === 0).map(([t]) => label(t));
+  const got = Object.entries(result.counts).filter(([, n]) => n! > 0).map(([t, n]) => `${label(t)} ${n}`);
+  const denied = Object.entries(result.errors).map(([t, code]) => `${label(t)} (${code === 'permission_denied' ? 'no permission' : 'error'})`);
+  return (
+    <div className="small" role="status">
+      {got.length > 0 && <p>Read: {got.join(', ')}.</p>}
+      {empty.length > 0 && <p className="muted">No data in Health Connect for: {empty.join(', ')}.</p>}
+      {denied.length > 0 && <p className="muted">Not read: {denied.join(', ')}.</p>}
+    </div>
+  );
+}
+
+function BaselineLine({ b, unit, log }: { b: Baseline | null; unit: string; log: boolean }) {
+  if (!b) return <span className="muted small">Your baseline appears after 7 days of data in 4 weeks.</span>;
+  const [lo, hi] = band(b, log);
+  return <span className="muted small">Your 28-day baseline: {fmt1(b.mean)} {unit} (usual range {fmt1(lo)}–{fmt1(hi)}, {b.n} days)</span>;
+}
+
+function Metric({ health, kind, title, unit, log, note }: {
+  health: HealthRecord[]; kind: 'restingHr' | 'hrv'; title: string; unit: string; log: boolean; note: string;
+}) {
+  const series = useMemo(() => daily(health, kind), [health, kind]);
+  if (!series.size) return <section className="card"><h2>{title}</h2><p className="muted small">No data yet.</p></section>;
+  const days = [...series.keys()];
+  const last = days[days.length - 1];
+  const from = addDays(today(), -60);
+  const shown = days.filter((d) => d >= from);
+  const origin = shown[0] ?? last;
+  const b = baseline(series, last, { log });
+  const week = recentMean(series, last);
+  const bandPts = shown.map((d) => ({ d, b: baseline(series, d, { log }) })).filter((x) => x.b)
+    .map(({ d, b: bb }) => { const [lo, hi] = band(bb!, log); return { x: daysBetween(origin, d), lo, hi }; });
+  return (
+    <section className="card">
+      <h2>{title}</h2>
+      <div className="metric-row">
+        <div><Num value={fmt1(series.get(last)!)} unit={unit} size="lg" /><span className="muted tiny">{fmtDate(last)}</span></div>
+        {week != null && <div><Num value={fmt1(week)} unit={unit} size="md" /><span className="muted tiny">7-day average</span></div>}
+      </div>
+      <BaselineLine b={b} unit={unit} log={log} />
+      <LineChart line={shown.map((d) => ({ x: daysBetween(origin, d), y: series.get(d)! }))} band={bandPts}
+        xLabel={(x) => fmtDate(addDays(origin, x), { day: 'numeric', month: 'short' })} />
+      <p className="muted tiny">Shaded: your baseline range on each day (previous 28 days). {note}</p>
+    </section>
+  );
+}
+
+function Sleep({ health }: { health: HealthRecord[] }) {
+  const nights = useMemo(() => dedupSleep(health).map(summarizeSleep).sort((a, b) => b.record.date.localeCompare(a.record.date)), [health]);
+  if (!nights.length) return <section className="card"><h2>Sleep</h2><p className="muted small">No sleep data yet.</p></section>;
+  const last = nights[0];
+  const asleep = new Map(nights.map((n) => [n.record.date, n.asleepMs / 3_600_000]));
+  const b = baseline(asleep, last.record.date);
+  const total = last.inBedMs || 1;
+  const st = last.stages;
+  return (
+    <section className="card">
+      <h2>Sleep</h2>
+      <div className="metric-row">
+        <div><Num value={hm(last.asleepMs)} size="lg" /><span className="muted tiny">asleep, night to {fmtDate(last.record.date)}</span></div>
+      </div>
+      {b ? <span className="muted small">Your 28-day average: {hm(b.mean * 3_600_000)} ({b.n} nights)</span>
+        : <span className="muted small">Your average appears after 7 nights.</span>}
+      {last.record.stages?.length ? (
+        <>
+          <div className="stage-bar" aria-hidden="true">
+            {(['deep', 'rem', 'light', 'awake'] as const).map((k) => <span key={k} className={`stage-${k}`} style={{ width: `${(st[k] / total) * 100}%` }} />)}
+          </div>
+          <p className="muted tiny">Deep {hm(st.deep)} · REM {hm(st.rem)} · Light {hm(st.light)} · Awake {hm(st.awake)}. Stages are the device's estimate.</p>
+        </>
+      ) : <p className="muted tiny">No stage data for this night.</p>}
+      <ul className="list">
+        {nights.slice(1, 7).map((n) => (
+          <li key={n.record.id} className="row"><span className="row-main"><span className="muted small">{fmtDate(n.record.date)}</span></span>
+            <span className="num-inline">{hm(n.asleepMs)}</span></li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+function Steps({ health }: { health: HealthRecord[] }) {
+  const series = useMemo(() => daily(health, 'steps'), [health]);
+  if (!series.size) return <section className="card"><h2>Steps</h2><p className="muted small">No step data yet.</p></section>;
+  const days = Array.from({ length: 14 }, (_, i) => addDays(today(), i - 13));
+  const max = Math.max(1, ...days.map((d) => series.get(d) ?? 0));
+  const avg = recentMean(series, today(), 28);
+  return (
+    <section className="card">
+      <h2>Steps</h2>
+      {avg != null && <span className="muted small">28-day average: {Math.round(avg).toLocaleString()} per day</span>}
+      <div className="step-bars" role="img" aria-label="Steps per day, last 14 days">
+        {days.map((d) => {
+          const v = series.get(d);
+          return (
+            <div key={d} className="step-col" title={`${d}: ${v ?? 'no data'}`}>
+              <span className="step-fill" style={{ height: `${((v ?? 0) / max) * 100}%` }} />
+              <span className="tiny muted">{fmtDate(d, { weekday: 'narrow' })}</span>
+            </div>
+          );
+        })}
+      </div>
+      <p className="muted tiny">Today: {series.get(today())?.toLocaleString() ?? 'no data yet'}. Days without data show empty, not zero.</p>
+    </section>
+  );
+}
+
+function Exercise({ health }: { health: HealthRecord[] }) {
+  const list = health.filter((r) => r.kind === 'exercise').sort((a, b) => (b.start ?? 0) - (a.start ?? 0)).slice(0, 8);
+  if (!list.length) return null;
+  return (
+    <section className="card">
+      <h2>Recorded activity</h2>
+      <ul className="list">
+        {list.map((r) => (
+          <li key={r.id} className="row">
+            <span className="row-main">
+              <span>{r.title || EXERCISE_TYPES[r.exerciseType ?? -1] || 'Exercise'}</span>
+              <span className="muted small">{fmtDate(r.date)} · {fmtDuration((r.end ?? 0) - (r.start ?? 0))}</span>
+            </span>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}

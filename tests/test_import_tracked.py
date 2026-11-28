@@ -49,7 +49,8 @@ def test_templates_and_bodyweight(tmp_path):
     assert t["name"] == "Full body A"
     assert [(i["exerciseId"], i["sets"], i["rir"], i["restSec"]) for i in t["items"]] == [
         ("leg-press", 3, 1, 180), ("trk-e-sb", 2, 1, 150), ("trk-e-curl", 1, None, None)]
-    assert [(w["date"], w["kg"]) for w in data["weighins"]] == [("2026-01-05", 75.4), ("2026-01-06", 75.1)]
+    assert [(w["date"], w["kg"], w["source"]) for w in data["weighins"]] == [
+        ("2026-01-05", 75.4, "tracked"), ("2026-01-06", 75.1, "tracked")]
 
 
 def test_muscle_rules():

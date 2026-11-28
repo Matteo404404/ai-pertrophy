@@ -1,16 +1,16 @@
 import { useEffect, useState } from 'react';
 import { useData, useReady } from './store';
 import { BodyTab } from './ui/Body';
-import { FoodTab } from './ui/Food';
 import { HistoryTab, SessionDetail } from './ui/History';
 import { Icon, NavContext, type Screen } from './ui/kit';
 import { ExerciseDetail, LibraryPage, ProgressTab } from './ui/Progress';
+import { RecoveryTab } from './ui/Recovery';
 import { RestBar, RestProvider } from './ui/rest';
 import { SettingsPage } from './ui/Settings';
 import { TemplateEditor, TrainTab } from './ui/Train';
 
 const TABS = [
-  ['train', 'Train'], ['history', 'History'], ['progress', 'Progress'], ['body', 'Body'], ['food', 'Food'],
+  ['train', 'Train'], ['history', 'History'], ['progress', 'Progress'], ['recovery', 'Recovery'], ['body', 'Body'],
 ] as const;
 type Tab = (typeof TABS)[number][0];
 
@@ -60,7 +60,7 @@ export default function App() {
               {tab === 'history' && <HistoryTab />}
               {tab === 'progress' && <ProgressTab />}
               {tab === 'body' && <BodyTab />}
-              {tab === 'food' && <FoodTab />}
+              {tab === 'recovery' && <RecoveryTab />}
             </>
           )}
         </main>

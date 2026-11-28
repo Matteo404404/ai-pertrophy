@@ -1,7 +1,7 @@
 {
  "format": "ai-pertrophy-backup",
  "version": 1,
- "exportedAt": "2026-11-28T14:43:30.000Z",
+ "exportedAt": "2026-11-28T15:05:21.000Z",
  "data": {
   "exercises": [
    {
@@ -140,12 +140,14 @@
    {
     "id": "trk-b1",
     "date": "2026-01-05",
-    "kg": 75.4
+    "kg": 75.4,
+    "source": "tracked"
    },
    {
     "id": "trk-b2",
     "date": "2026-01-06",
-    "kg": 75.1
+    "kg": 75.1,
+    "source": "tracked"
    }
   ],
   "food": []

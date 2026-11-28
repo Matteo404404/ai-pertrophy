@@ -1,5 +1,5 @@
 import { isDate } from './dates';
-import { DEFAULT_SETTINGS, MUSCLES, type Synced, type AppData, type Exercise, type FoodEntry, type Session, type SetEntry, type Settings, type Template, type WeighIn } from './types';
+import { DEFAULT_SETTINGS, HEALTH_KINDS, MUSCLES, type HealthRecord, type Synced, type AppData, type Exercise, type FoodEntry, type Session, type SetEntry, type Settings, type Template, type WeighIn } from './types';
 
 export const BACKUP_FORMAT = 'ai-pertrophy-backup';
 export const BACKUP_VERSION = 1;
@@ -33,7 +33,13 @@ const checks = {
   templates: (r: Obj) =>
     str(r.id) && str(r.name) && Array.isArray(r.items) &&
     r.items.every((i) => isObj(i) && str(i.exerciseId) && num(i.sets) && optNum(i.restSec) && optNum(i.rir)),
-  weighins: (r: Obj) => str(r.id) && isDate(r.date) && num(r.kg) && (r.kg as number) > 0,
+  weighins: (r: Obj) =>
+    str(r.id) && isDate(r.date) && num(r.kg) && (r.kg as number) > 0 &&
+    (r.source == null || r.source === 'manual' || r.source === 'tracked' || r.source === 'health-connect'),
+  health: (r: Obj) =>
+    str(r.id) && (HEALTH_KINDS as readonly string[]).includes(r.kind as string) && isDate(r.date) && str(r.source) &&
+    optNum(r.start) && optNum(r.end) && optNum(r.value) && optNum(r.min) && optNum(r.max) &&
+    (r.stages == null || (Array.isArray(r.stages) && r.stages.every((s) => isObj(s) && num(s.start) && num(s.end) && num(s.stage)))),
   food: (r: Obj) =>
     str(r.id) && isDate(r.date) && str(r.name) && num(r.grams) && num(r.kcal) && num(r.protein) && num(r.carbs) && num(r.fat),
 } satisfies Record<Exclude<keyof AppData, 'settings'>, (r: Obj) => boolean>;
@@ -72,7 +78,8 @@ function parseSettings(s: Obj): Settings {
     (p.goal === 'lose' || p.goal === 'maintain' || p.goal === 'gain')
       ? (p as unknown as Settings['profile'])
       : null;
-  return { theme, restSec, profile, updatedAt: num(s.updatedAt) ? (s.updatedAt as number) : 0 };
+  const healthSyncedAt = num(s.healthSyncedAt) ? (s.healthSyncedAt as number) : null;
+  return { theme, restSec, profile, healthSyncedAt, updatedAt: num(s.updatedAt) ? (s.updatedAt as number) : 0 };
 }
 
 /**
@@ -97,6 +104,7 @@ export function mergeData(base: AppData, incoming: AppData): AppData {
     templates: mergeById<Template>(base.templates, incoming.templates),
     weighins: mergeById<WeighIn>(base.weighins, incoming.weighins),
     food: mergeById<FoodEntry>(base.food, incoming.food),
+    health: mergeById<HealthRecord>(base.health, incoming.health),
     settings: (incoming.settings.updatedAt ?? 0) > (base.settings.updatedAt ?? 0) ? incoming.settings : base.settings,
   };
 }
