@@ -6,7 +6,7 @@ import { plannedOn } from '../core/program';
 import { suggestHold } from '../core/training';
 import { RecordsCard } from './Records';
 import { itemLabels } from '../core/template';
-import { DEFAULT_PROGRESSION, MUSCLE_LABEL, type Session, type SetEntry, type Template } from '../core/types';
+import { DEFAULT_PROGRESSION, MUSCLE_LABEL, SET_METHODS, type Session, type SetEntry, type Template } from '../core/types';
 import {
   activeSession, addSet, deleteSchedule, deleteSession, deleteSet, deleteTemplate, exerciseMap, finishSession, lastSetsFor,
   removeExerciseFromSession, saveTemplate, sessionMap, startSession, uid, updateSession, updateSet, useData,
@@ -232,7 +232,10 @@ function NumField({ value, onChange, label, step = 1, allowEmpty = false }: {
 
 function SetRow({ set, index, pr, restSec, hold }: { set: SetEntry; index: number; pr: boolean; restSec: number; hold?: boolean }) {
   const rest = useRest();
+  const [open, setOpen] = useState(false);
+  const extras = [set.method && (SET_METHODS.find(([k]) => k === set.method)?.[1] ?? set.method.replace(/_/g, ' ')), set.failure && 'failure', set.note && 'note'].filter(Boolean).join(', ');
   return (
+    <>
     <div className={set.done ? 'set-grid set-row done' : 'set-grid set-row'}>
       <button className={pr ? 'set-index pr' : 'set-index'} aria-label={`Delete set ${index}`} onClick={() => confirm(`Delete set ${index}?`) && deleteSet(set.id)}>
         {index}
@@ -252,6 +255,19 @@ function SetRow({ set, index, pr, restSec, hold }: { set: SetEntry; index: numbe
         <Icon name="check" size={20} />
       </button>
     </div>
+    <button className="link small set-extra" aria-expanded={open} onClick={() => setOpen(!open)}>Set {index}: {extras || 'note, method, failure'}</button>
+    {open && (
+      <div className="set-details">
+        <div className="chips wrap" role="radiogroup" aria-label={`Set ${index} method`}>
+          <button type="button" role="radio" aria-checked={!set.method} className={!set.method ? 'chip on' : 'chip'} onClick={() => updateSet(set.id, { method: null })}>Normal</button>
+          {SET_METHODS.map(([k, label]) => <button key={k} type="button" role="radio" aria-checked={set.method === k} className={set.method === k ? 'chip on' : 'chip'} onClick={() => updateSet(set.id, { method: k })}>{label}</button>)}
+          {set.method && !SET_METHODS.some(([k]) => k === set.method) && <button type="button" role="radio" aria-checked className="chip on">{set.method.replace(/_/g, ' ')}</button>}
+        </div>
+        <label className="perm"><input type="checkbox" checked={!!set.failure} onChange={(e) => updateSet(set.id, { failure: e.target.checked })} /><span><span>Taken to failure</span></span></label>
+        <NoteField label={`Note for set ${index}`} placeholder="Note for this set" value={set.note ?? ''} onSave={(v) => updateSet(set.id, { note: v || null })} />
+      </div>
+    )}
+    </>
   );
 }
 

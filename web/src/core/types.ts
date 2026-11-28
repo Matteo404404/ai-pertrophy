@@ -109,6 +109,9 @@ export interface Session extends Synced {
   programRef?: { enrollmentId?: string; meso?: number; micro?: number; day?: number } | null;
 }
 
+/** Set methods the logger offers; a set with none is a normal set. Imported sets may hold other names. */
+export const SET_METHODS = [['drop_set', 'Drop set'], ['rest_pause', 'Rest-pause'], ['cluster', 'Cluster'], ['myo_reps', 'Myo-reps'], ['partials', 'Partials']] as const;
+
 export interface SetEntry extends Synced {
   id: string;
   sessionId: string;
