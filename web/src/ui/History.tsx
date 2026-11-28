@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { MUSCLE_LABEL } from '../core/types';
 import { deleteSession, exerciseMap, templateFromSession, useData } from '../store';
-import { Empty, fmtDate, fmtDuration, fmtKg, Icon, Page, useNav } from './kit';
+import { Empty, fmtDate, fmtDuration, fmtKg, Icon, Page, plural, useNav } from './kit';
 
 export function HistoryTab() {
   const data = useData();
@@ -30,7 +30,7 @@ export function HistoryTab() {
                 <span className="row-main">
                   <span>{s.name || 'Workout'}</span>
                   <span className="muted small">
-                    {fmtDate(s.date)} · {exBy.get(s.id)?.size ?? 0} exercises · {setsBy.get(s.id) ?? 0} sets
+                    {fmtDate(s.date)} · {plural(exBy.get(s.id)?.size ?? 0, 'exercise')} · {plural(setsBy.get(s.id) ?? 0, 'set')}
                     {s.endedAt && s.endedAt - s.startedAt > 60_000 ? ` · ${fmtDuration(s.endedAt - s.startedAt)}` : ''}
                   </span>
                 </span>
@@ -54,16 +54,17 @@ export function SessionDetail({ id }: { id: string }) {
   const sets = data.sets.filter((x) => x.sessionId === id && x.done).sort((a, b) => a.order - b.order);
   const ids = [...new Set(sets.map((x) => x.exerciseId))];
   const volume = sets.reduce((a, x) => a + x.weight * x.reps, 0);
+  const withBody = sets.some((x) => exercises.get(x.exerciseId)?.bodyweight);
   return (
     <Page title={s.name || 'Workout'} back>
       <p className="muted">{fmtDate(s.date, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}
-        {s.endedAt && s.endedAt - s.startedAt > 60_000 ? ` · ${fmtDuration(s.endedAt - s.startedAt)}` : ''} · {fmtKg(volume)} kg lifted</p>
+        {s.endedAt && s.endedAt - s.startedAt > 60_000 ? ` · ${fmtDuration(s.endedAt - s.startedAt)}` : ''} · {fmtKg(volume)} kg lifted{withBody ? ', bodyweight included for bodyweight exercises' : ''}</p>
       {ids.map((eid) => {
         const ex = exercises.get(eid);
         return (
           <section key={eid} className="card">
             <button className="exercise-name" onClick={() => nav.push({ kind: 'exercise', id: eid })}>{ex?.name ?? 'Unknown exercise'}</button>
-            {ex && ex.primary.length > 0 && <p className="muted tiny">{ex.primary.map((m) => MUSCLE_LABEL[m]).join(', ')}</p>}
+            {ex && ex.primary.length > 0 && <p className="muted tiny">{ex.primary.map((m) => MUSCLE_LABEL[m]).join(', ')}{ex.bodyweight ? ' · load includes bodyweight' : ''}</p>}
             <ol className="set-list">
               {sets.filter((x) => x.exerciseId === eid).map((x) => (
                 <li key={x.id}><span className="num-inline">{fmtKg(x.weight)}</span> kg × <span className="num-inline">{x.reps}</span>

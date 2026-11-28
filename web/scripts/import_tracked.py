@@ -131,7 +131,11 @@ def convert(con, library):
             key = "primary" if r["grp"] == "primary" else "secondary"
             if m not in muscles[r["exerciseId"]][key]:
                 muscles[r["exerciseId"]][key].append(m)
-    exercise_rows = {r["id"]: r for r in cur.execute("SELECT id, name, equipment, unilateral FROM exercises")}
+    ex_cols = {c[1] for c in cur.execute("PRAGMA table_info(exercises)")}
+    bw_col = "isBodyweight" if "isBodyweight" in ex_cols else "0"
+    exercise_rows = {r["id"]: r for r in cur.execute(
+        f"SELECT id, name, equipment, unilateral, {bw_col} AS isBodyweight FROM exercises")}
+    library_bodyweight = {e["id"] for e in library if e.get("bodyweight")}
     exercise_id = {}
     custom = {}
 
@@ -143,6 +147,8 @@ def convert(con, library):
         lib = by_name.get(norm(name))
         if lib:
             exercise_id[tid] = lib
+            if row and row["isBodyweight"] and lib not in library_bodyweight:
+                warnings.append(f"{name}: bodyweight in Tracked, not in the library entry it was matched to.")
             return lib
         mus = muscles.get(tid, {"primary": [], "secondary": []})
         secondary = [m for m in mus["secondary"] if m not in mus["primary"]]
@@ -151,6 +157,8 @@ def convert(con, library):
         custom[new_id] = {
             "id": new_id, "name": name, "equipment": ", ".join(e for e in equipment if e and e != "None") or None,
             "unilateral": bool(row["unilateral"]) if row else False,
+            # Tracked logs bodyweight as the load of these exercises.
+            "bodyweight": bool(row["isBodyweight"]) if row else False,
             "primary": mus["primary"], "secondary": secondary, "custom": True,
         }
         exercise_id[tid] = new_id
@@ -200,6 +208,7 @@ def convert(con, library):
         "FROM workout_task_exercises WHERE COALESCE(deleted, 0) = 0 ORDER BY id"):
         wte.setdefault(r["workoutTaskId"], []).append(r)
     templates = []
+    seen_templates = set()
     for g in cur.execute("SELECT id, name FROM workout_groups WHERE COALESCE(deleted, 0) = 0 ORDER BY name").fetchall():
         ws = cur.execute(
             "SELECT id, taskOrder FROM workouts WHERE workoutGroupId = ? AND COALESCE(deleted, 0) = 0 "
@@ -220,8 +229,14 @@ def convert(con, library):
                     "reps": t["repetitions"], "rir": first_int(t["repsInReserve"]),
                     "restSec": first_int(t["restPeriod"]),
                 })
-        if items:
-            templates.append({"id": "trk-" + g["id"], "name": g["name"] or "Workout", "items": items})
+        if not items:
+            continue
+        # Tracked keeps many identical copies (same name, same exercises and sets); keep one.
+        key = (g["name"] or "Workout", tuple((i["exerciseId"], i["sets"], i["reps"], i["rir"]) for i in items))
+        if key in seen_templates:
+            continue
+        seen_templates.add(key)
+        templates.append({"id": "trk-" + g["id"], "name": g["name"] or "Workout", "items": items})
 
     weighins = [
         {"id": "trk-" + r["id"], "date": str(r["logDt"])[:10], "kg": float(r["weight"]), "source": "tracked"}

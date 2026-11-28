@@ -51,7 +51,7 @@ function Records() {
                 <span>{r.ex?.name ?? 'Unknown exercise'}</span>
                 <span className="muted small">Last trained {fmtDate(r.last)}</span>
               </span>
-              {r.best > 0 && <span className="row-value"><span className="num-inline">{fmtKg(r.best)}</span><span className="muted tiny"> e1RM</span></span>}
+              {r.best > 0 && <span className="row-value"><span className="num-inline">{fmtKg(r.best)}</span><span className="muted tiny"> {r.ex?.bodyweight ? 'e1RM incl. body' : 'e1RM'}</span></span>}
             </button>
           </li>
         ))}
@@ -83,11 +83,12 @@ export function ExerciseDetail({ id }: { id: string }) {
       {sets.length === 0 ? <Empty title="Not trained yet" /> : (
         <>
           <section className="card">
-            <span className="muted small">Best estimated 1RM</span>
+            <span className="muted small">{ex?.bodyweight ? 'Best estimated 1RM, bodyweight included' : 'Best estimated 1RM'}</span>
             {best > 0 ? <Num value={fmtKg(best)} unit="kg" /> : <p className="muted">Needs a set of {MAX_E1RM_REPS} reps to failure or fewer.</p>}
             <LineChart line={series.map((p) => ({ x: daysBetween(origin, p.date), y: p.value }))}
               xLabel={(x) => fmtDate(addDays(origin, x), { month: 'short', year: '2-digit' })} />
-            <p className="muted tiny">Best set per day, Epley formula on reps plus RIR. An estimate, not a tested max.</p>
+            <p className="muted tiny">Best set per day, Epley formula on reps plus RIR. An estimate, not a tested max.
+              {ex?.bodyweight ? ' The load is bodyweight plus added weight, as logged, so it also moves with your bodyweight.' : ''}</p>
           </section>
           {recs.length > 0 && (
             <section className="card">

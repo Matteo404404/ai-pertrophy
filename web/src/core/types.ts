@@ -29,6 +29,8 @@ export interface Exercise extends Synced {
   equipment?: string | null;
   compound?: boolean;
   unilateral?: boolean;
+  /** the logged load includes the lifter's bodyweight (pull-ups, dips); e1RM and volume then include it too */
+  bodyweight?: boolean;
   primary: Muscle[];
   secondary: Muscle[];
   custom?: boolean;

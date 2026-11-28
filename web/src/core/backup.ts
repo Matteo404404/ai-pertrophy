@@ -25,7 +25,8 @@ const meta = (r: Obj) => optNum(r.updatedAt) && (r.deleted == null || typeof r.d
 const muscles = (v: unknown) => Array.isArray(v) && v.every((m) => (MUSCLES as readonly string[]).includes(m as string));
 
 const checks = {
-  exercises: (r: Obj) => str(r.id) && str(r.name) && muscles(r.primary) && muscles(r.secondary ?? []),
+  exercises: (r: Obj) =>
+    str(r.id) && str(r.name) && muscles(r.primary) && muscles(r.secondary ?? []) && (r.bodyweight == null || typeof r.bodyweight === 'boolean'),
   sessions: (r: Obj) => str(r.id) && isDate(r.date) && num(r.startedAt) && optNum(r.endedAt) && optStr(r.name),
   sets: (r: Obj) =>
     str(r.id) && str(r.sessionId) && str(r.exerciseId) && num(r.order) && num(r.weight) && (r.weight as number) >= 0 &&

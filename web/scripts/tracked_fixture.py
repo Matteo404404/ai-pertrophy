@@ -12,7 +12,7 @@ import sys
 SCHEMA = """
 CREATE TABLE settings (id TEXT, unitPreference TEXT);
 CREATE TABLE muscle_groups (id TEXT, name TEXT, category TEXT, deleted INTEGER);
-CREATE TABLE exercises (id TEXT, name TEXT, equipment TEXT, unilateral INTEGER, deleted INTEGER);
+CREATE TABLE exercises (id TEXT, name TEXT, equipment TEXT, unilateral INTEGER, isBodyweight INTEGER, deleted INTEGER);
 CREATE TABLE exercise_muscle_groups (id TEXT, muscleGroupId TEXT, exerciseId TEXT, "group" TEXT, deleted INTEGER);
 CREATE TABLE workout_groups (id TEXT, name TEXT, deleted INTEGER);
 CREATE TABLE workouts (id TEXT, workoutGroupId TEXT, taskOrder TEXT, deleted INTEGER, _updated INTEGER);
@@ -38,10 +38,10 @@ def build(path):
         ("m-bf", "Biceps Femoris Long Head (Hamstrings)", "legs"), ("m-pec", "Sternal Pec (Chest (Pectoral))", "chest"),
         ("m-tri", "Triceps", "arms"), ("m-ant", "Anterior Delts (Delts)", "shoulders"), ("m-hip", "Psoas", "legs"),
     ])
-    x("INSERT INTO exercises VALUES (?,?,?,?,0)", [
-        ("e-lp", "Leg Press", '["Machine"]', 0),  # matches the bundled library by name
-        ("e-sb", "Smith Bench Press", '["Smith Machine"]', 0),
-        ("e-curl", "Nordic Thing", '["None"]', 0),
+    x("INSERT INTO exercises VALUES (?,?,?,?,?,0)", [
+        ("e-lp", "Leg Press", '["Machine"]', 0, 0),  # matches the bundled library by name
+        ("e-sb", "Smith Bench Press", '["Smith Machine"]', 0, 0),
+        ("e-curl", "Nordic Thing", '["None"]', 0, 1),  # bodyweight-loaded
     ])
     x("INSERT INTO exercise_muscle_groups VALUES (?,?,?,?,?)", [
         ("g1", "m-quad", "e-lp", "primary", 0), ("g2", "m-glute", "e-lp", "secondary", 0),
@@ -49,10 +49,11 @@ def build(path):
         ("g5", "m-ant", "e-sb", "secondary", 0), ("g6", "m-hip", "e-sb", "secondary", 0),
         ("g7", "m-bf", "e-curl", "primary", 0), ("g8", "m-tri", "e-curl", "primary", 1),
     ])
-    x("INSERT INTO workout_groups VALUES (?,?,?)", [("wg1", "Full body A", 0), ("wg2", "Old plan", 1), ("wg3", "Legs B", 0)])
+    x("INSERT INTO workout_groups VALUES (?,?,?)", [("wg1", "Full body A", 0), ("wg2", "Old plan", 1), ("wg3", "Legs B", 0), ("wg4", "Legs B", 0)])
     x("INSERT INTO workouts VALUES (?,?,?,0,?)", [
         ("w-master", "wg1", '["t1","t2"]', 200), ("w-s1", "wg1", '["t1"]', 100), ("w-old", "wg2", '["t1"]', 50),
         ("w-legs", "wg3", '["t1"]', 10),
+        ("w-legs2", "wg4", '["t1"]', 9),  # an exact copy of Legs B
     ])
     # exerciseOrder lists exercise ids; t2 is a superset listed curl-last.
     x("INSERT INTO workout_tasks VALUES (?,?,?,0)", [("t1", '["e-lp"]', "w-master"), ("t2", '["e-sb","e-curl"]', "w-master")])

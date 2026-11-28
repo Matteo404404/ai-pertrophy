@@ -67,7 +67,7 @@ h2 { font-size: 17px; font-weight: 600; }
   font-size: 28px; font-weight: 700; letter-spacing: -0.02em;
 }
 .title-input::placeholder { color: var(--text); }
-.session-meta { margin-top: -4px; }
+.session-meta { margin-top: 0; }
 
 /* Text */
 .muted { color: var(--muted); }

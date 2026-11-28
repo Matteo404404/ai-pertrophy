@@ -110,6 +110,7 @@ def build(rows):
         assert set(primary) | set(secondary) <= VALID, name
         out.append({"id": slug(name), "name": name, "equipment": equipment,
                     "compound": bool(compound), "unilateral": bool(unilateral),
+                    "bodyweight": equipment == "Bodyweight",
                     "primary": primary, "secondary": secondary})
     assert len({e["id"] for e in out}) == len(out), "duplicate slugs"
     return out

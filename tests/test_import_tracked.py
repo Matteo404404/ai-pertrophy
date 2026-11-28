@@ -40,11 +40,13 @@ def test_custom_exercises_get_mapped_muscles(tmp_path):
     assert ex["trk-e-sb"]["secondary"] == ["triceps", "front_delts"]  # Psoas has no mapping
     assert ex["trk-e-sb"]["equipment"] == "Smith Machine"
     assert ex["trk-e-curl"]["primary"] == ["hamstrings"]  # Biceps Femoris, deleted triceps row ignored
+    assert ex["trk-e-curl"]["bodyweight"] is True
+    assert ex["trk-e-sb"]["bodyweight"] is False
 
 
 def test_templates_and_bodyweight(tmp_path):
     data = run(tmp_path)["data"]
-    assert [t["name"] for t in data["templates"]] == ["Full body A", "Legs B"]
+    assert [t["name"] for t in data["templates"]] == ["Full body A", "Legs B"]  # the copy of Legs B is dropped
     t = data["templates"][0]
     assert t["name"] == "Full body A"
     assert [(i["exerciseId"], i["sets"], i["rir"], i["restSec"]) for i in t["items"]] == [

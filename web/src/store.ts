@@ -131,9 +131,12 @@ export function addSet(sessionId: string, exerciseId: string): SetEntry {
   const prev = mine.filter((x) => x.exerciseId === exerciseId).sort((a, b) => b.order - a.order)[0]
     ?? lastSetsFor(exerciseId, sessionId)[0];
   const order = Math.max(-1, ...mine.map((x) => x.order)) + 1;
+  // A first set of a bodyweight exercise starts at the latest weigh-in.
+  const body = exerciseMap(data).get(exerciseId)?.bodyweight
+    ? [...data.weighins].sort((a, b) => b.date.localeCompare(a.date))[0]?.kg ?? 0 : 0;
   const s: SetEntry = {
     id: uid(), sessionId, exerciseId, order,
-    weight: prev?.weight ?? 0, reps: prev?.reps ?? 0, rir: prev?.rir ?? null, done: false,
+    weight: prev?.weight ?? body, reps: prev?.reps ?? 0, rir: prev?.rir ?? null, done: false,
   };
   write({ sets: [s] });
   return s;

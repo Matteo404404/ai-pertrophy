@@ -2,6 +2,8 @@ import { createContext, useContext, useEffect, useRef, type ReactNode } from 're
 
 // --- Formatting ---
 
+export const plural = (n: number, one: string, many = one + 's') => `${n} ${n === 1 ? one : many}`;
+
 export const fmtKg = (n: number) => (Math.round(n * 10) / 10).toLocaleString(undefined, { maximumFractionDigits: 1 });
 export const fmt1 = (n: number) => (Math.round(n * 10) / 10).toLocaleString(undefined, { maximumFractionDigits: 1 });
 

@@ -7,7 +7,7 @@ import {
   removeExerciseFromSession, saveTemplate, sessionMap, startSession, uid, updateSession, updateSet, useData,
 } from '../store';
 import { ExercisePicker } from './ExercisePicker';
-import { Empty, fmtDuration, fmtKg, Icon, Num, Page, Sheet, useNav } from './kit';
+import { Empty, fmtDuration, fmtKg, Icon, Num, Page, plural, Sheet, useNav } from './kit';
 import { useRest } from './rest';
 
 export function TrainTab() {
@@ -44,7 +44,7 @@ function TrainHome() {
           <li key={t.id} className="row">
             <button className="row-main" onClick={() => nav.push({ kind: 'template', id: t.id })}>
               <span>{t.name}</span>
-              <span className="muted small">{t.items.length} exercises · {t.items.reduce((a, i) => a + i.sets, 0)} sets</span>
+              <span className="muted small">{plural(t.items.length, 'exercise')} · {plural(t.items.reduce((a, i) => a + i.sets, 0), 'set')}</span>
             </button>
             <button className="btn small" onClick={() => startSession(t)}>Start</button>
           </li>
@@ -121,7 +121,7 @@ function ExerciseBlock({ session, exerciseId, sets }: { session: Session; exerci
         <p className="muted small">Last time: {last.map((s) => `${fmtKg(s.weight)} × ${s.reps}`).join(', ')}</p>
       )}
       <div className="set-grid set-head" aria-hidden="true">
-        <span>Set</span><span>kg</span><span>Reps</span><span>RIR</span><span />
+        <span>Set</span><span>{ex?.bodyweight ? 'kg + body' : 'kg'}</span><span>Reps</span><span>RIR</span><span />
       </div>
       {sets.map((s, i) => (
         <SetRow key={s.id} set={s} index={i + 1}
@@ -129,6 +129,7 @@ function ExerciseBlock({ session, exerciseId, sets }: { session: Session; exerci
       ))}
       <button className="btn ghost" onClick={() => addSet(session.id, exerciseId)}><Icon name="plus" size={18} /> Add set</button>
       {ex && ex.primary.length > 0 && <p className="muted tiny">{ex.primary.map((m) => MUSCLE_LABEL[m]).join(', ')}</p>}
+      {ex?.bodyweight && <p className="muted tiny">Bodyweight exercise: enter your bodyweight plus any added load, so records stay comparable.</p>}
     </section>
   );
 }

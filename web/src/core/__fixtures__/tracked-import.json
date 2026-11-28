@@ -1,7 +1,7 @@
 {
  "format": "ai-pertrophy-backup",
  "version": 1,
- "exportedAt": "2026-11-28T15:05:21.000Z",
+ "exportedAt": "2026-11-28T15:11:15.000Z",
  "data": {
   "exercises": [
    {
@@ -9,6 +9,7 @@
     "name": "Nordic Thing",
     "equipment": null,
     "unilateral": false,
+    "bodyweight": true,
     "primary": [
      "hamstrings"
     ],
@@ -20,6 +21,7 @@
     "name": "Smith Bench Press",
     "equipment": "Smith Machine",
     "unilateral": false,
+    "bodyweight": false,
     "primary": [
      "chest"
     ],

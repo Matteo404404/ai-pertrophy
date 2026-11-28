@@ -20,11 +20,12 @@ export function ExerciseForm({ initial, onSaved }: { initial: Partial<Exercise>;
   const [name, setName] = useState(initial.name ?? '');
   const [primary, setPrimary] = useState<Muscle[]>(initial.primary ?? []);
   const [secondary, setSecondary] = useState<Muscle[]>(initial.secondary ?? []);
+  const [bodyweight, setBodyweight] = useState(!!initial.bodyweight);
   return (
     <form className="stack" onSubmit={(e) => {
       e.preventDefault();
       if (!name.trim()) return;
-      const ex: Exercise = { ...initial, id: initial.id ?? uid(), name: name.trim(), primary, secondary: secondary.filter((m) => !primary.includes(m)) };
+      const ex: Exercise = { ...initial, id: initial.id ?? uid(), name: name.trim(), primary, secondary: secondary.filter((m) => !primary.includes(m)), bodyweight };
       saveExercise(ex);
       onSaved(ex);
     }}>
@@ -34,6 +35,10 @@ export function ExerciseForm({ initial, onSaved }: { initial: Partial<Exercise>;
       </label>
       <div className="field"><span>Primary muscles (1 set each)</span><MuscleChips value={primary} onChange={setPrimary} label="Primary muscles" /></div>
       <div className="field"><span>Secondary muscles (half a set each)</span><MuscleChips value={secondary} onChange={setSecondary} label="Secondary muscles" /></div>
+      <label className="perm">
+        <input type="checkbox" checked={bodyweight} onChange={(e) => setBodyweight(e.target.checked)} />
+        <span><span>Bodyweight exercise</span><span className="muted tiny">The load you log includes your bodyweight (pull-ups, dips, push-ups).</span></span>
+      </label>
       <button className="btn primary" type="submit">Save exercise</button>
     </form>
   );
