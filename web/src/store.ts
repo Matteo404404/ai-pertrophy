@@ -360,6 +360,11 @@ export function saveHealthChunk(health: HealthRecord[], weighins: WeighIn[]) {
   if (health.length || weighins.length) write({ health, weighins });
 }
 
+/** Delete health records by id (nights logged by hand). */
+export function deleteHealthRecords(ids: string[]) {
+  write({ health: tomb(data.health.filter((x) => ids.includes(x.id))) });
+}
+
 export function saveHealthSync(coverage: Settings['healthCoverage'], syncedAt: number) {
   write({}, { ...data.settings, healthCoverage: coverage, healthCoverageVersion: COVERAGE_VERSION, healthSyncedAt: syncedAt });
 }

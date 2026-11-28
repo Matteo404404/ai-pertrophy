@@ -8,7 +8,7 @@ import { HealthConnect, hasHealthConnect, type Availability } from '../health/br
 import { band, baseline, daily, dailyWithSource, oneSourcePerDay, originLabel, originsOf, recentMean, sleepByNight, type Baseline, type Night } from '../health/core';
 import { COVERAGE_VERSION, PERMISSIONS, readHealth, type SyncResult } from '../health/sync';
 import { saveHealthChunk, saveHealthSync, saveSettings, useData } from '../store';
-import { fmt1, fmtDate, fmtDuration, LineChart, Num, Page } from './kit';
+import { fmt1, fmtDate, fmtDuration, LineChart, Num, Page, useNav } from './kit';
 
 const hm = (ms: number) => {
   const m = Math.round(ms / 60000);
@@ -277,8 +277,9 @@ function Metric({ health, kind, title, unit, log, note }: {
 
 function Sleep({ health }: { health: HealthRecord[] }) {
   const pref = useData().settings.healthSources?.sleep;
+  const nav = useNav();
   const nights = useMemo(() => sleepByNight(health, pref), [health, pref]);
-  if (!nights.length) return <section className="card"><h2>Sleep</h2><p className="muted small">No sleep data yet.</p></section>;
+  if (!nights.length) return <section className="card"><h2>Sleep</h2><p className="muted small">No sleep data yet.</p><button className="btn small" onClick={() => nav.push({ kind: 'sleep' })}>Log a night</button></section>;
   const last = nights[0];
   const asleep = new Map(nights.map((n) => [n.date, n.asleepMs / 3_600_000]));
   const b = baseline(asleep, last.date);
@@ -308,6 +309,7 @@ function Sleep({ health }: { health: HealthRecord[] }) {
             <span className="num-inline">{hm(n.asleepMs)}</span></li>
         ))}
       </ul>
+      <button className="btn small" onClick={() => nav.push({ kind: 'sleep' })}>All sleep: averages, months, log a night</button>
     </section>
   );
 }

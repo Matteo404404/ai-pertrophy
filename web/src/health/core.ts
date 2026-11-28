@@ -232,6 +232,11 @@ export interface Night {
   stages: SleepNight['stages'];
   hasStages: boolean;
   origin: string | null;
+  /** efficiency (percent) and quality (1-5) where a source gives them, else absent */
+  efficiency?: number;
+  quality?: number;
+  /** ids of the records behind the night, to delete a night logged by hand */
+  manualIds?: string[];
 }
 
 /**
@@ -245,6 +250,9 @@ export function sleepByNight(records: HealthRecord[], preferred?: string | null)
       stages: { awake: 0, light: 0, deep: 0, rem: 0, unknown: 0 } };
     n.asleepMs += s.asleepMs; n.inBedMs += s.inBedMs; n.parts++;
     n.hasStages ||= (s.record.stages?.length ?? 0) > 0 || !!s.record.stageMin;
+    if (s.record.efficiency != null) n.efficiency = s.record.efficiency;
+    if (s.record.quality != null) n.quality = s.record.quality;
+    if (s.record.source === 'manual') n.manualIds = [...(n.manualIds ?? []), s.record.id];
     for (const k of Object.keys(n.stages) as (keyof Night['stages'])[]) n.stages[k] += s.stages[k];
     by.set(n.date, n);
   }
