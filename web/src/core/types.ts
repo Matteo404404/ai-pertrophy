@@ -36,8 +36,21 @@ export interface Exercise extends Synced {
   custom?: boolean;
 }
 
+/**
+ * Short, optional check-ins. Scales: sleep quality 1-5; soreness, joint pain and pump
+ * 0 (none) to 3 (strong); effort is session RPE 1-10.
+ */
+export interface CheckIn {
+  before?: { sleep?: number | null; soreness?: Partial<Record<Muscle, number>>; jointPain?: number | null; painNote?: string | null } | null;
+  after?: { pump?: number | null; effort?: number | null } | null;
+}
+
 /** A training day. date is the local calendar day, YYYY-MM-DD. */
 export interface Session extends Synced {
+  checkIn?: CheckIn | null;
+  notes?: string | null;
+  /** notes per exercise in this session */
+  exerciseNotes?: Record<string, string> | null;
   id: string;
   date: string;
   startedAt: number;

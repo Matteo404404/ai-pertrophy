@@ -9,6 +9,7 @@ import {
 } from '../store';
 import { ExercisePicker } from './ExercisePicker';
 import { ProgramsRow, TodayPlan } from './Programs';
+import { CheckInAfter, CheckInBefore } from './CheckIn';
 import { Empty, fmtDuration, fmtKg, Icon, Num, Page, plural, Sheet, useNav } from './kit';
 import { useRest } from './rest';
 
@@ -81,6 +82,7 @@ function SessionScreen({ session }: { session: Session }) {
   const data = useData();
   const rest = useRest();
   const [picking, setPicking] = useState(false);
+  const [finishing, setFinishing] = useState(false);
   const elapsed = useElapsed(session.startedAt);
   const sets = data.sets.filter((s) => s.sessionId === session.id).sort((a, b) => a.order - b.order);
   const exerciseIds = [...new Set(sets.map((s) => s.exerciseId))];
@@ -90,12 +92,16 @@ function SessionScreen({ session }: { session: Session }) {
       title={<input className="title-input" value={session.name ?? ''} placeholder="Workout" aria-label="Workout name"
         onChange={(e) => updateSession(session.id, { name: e.target.value || null })} />}
       action={<button className="btn primary small" onClick={() => {
-        if (doneCount === 0 && !confirm('No sets are checked. Discard this workout?')) return;
-        finishSession(session.id);
-        rest.stop();
+        if (doneCount === 0) {
+          if (!confirm('No sets are checked. Discard this workout?')) return;
+          finishSession(session.id);
+          return rest.stop();
+        }
+        setFinishing(true);
       }}>Finish</button>}
     >
       <p className="muted small session-meta">{elapsed} · {doneCount} of {sets.length} sets done</p>
+      <CheckInBefore session={session} muscles={[...new Set(exerciseIds.flatMap((id) => exerciseMap(data).get(id)?.primary ?? []))]} />
       {exerciseIds.length === 0 && <Empty title="Add your first exercise" />}
       {exerciseIds.map((id) => (
         <ExerciseBlock key={id} session={session} exerciseId={id} sets={sets.filter((s) => s.exerciseId === id)} />
@@ -104,6 +110,9 @@ function SessionScreen({ session }: { session: Session }) {
       <button className="link danger" onClick={() => confirm('Delete this workout and all its sets?') && deleteSession(session.id)}>Discard workout</button>
       <Sheet open={picking} onClose={() => setPicking(false)} title="Add exercise">
         <ExercisePicker onPick={(e) => { addSet(session.id, e.id); setPicking(false); }} />
+      </Sheet>
+      <Sheet open={finishing} onClose={() => setFinishing(false)} title="How did it go?">
+        <CheckInAfter session={session} onDone={() => { setFinishing(false); finishSession(session.id); rest.stop(); }} />
       </Sheet>
     </Page>
   );

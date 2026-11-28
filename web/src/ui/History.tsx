@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { MUSCLE_LABEL } from '../core/types';
+import { MUSCLE_LABEL, type Muscle, type Session } from '../core/types';
 import { deleteSession, exerciseMap, templateFromSession, useData } from '../store';
 import { Empty, fmtDate, fmtDuration, fmtKg, Icon, Page, plural, useNav } from './kit';
 
@@ -59,6 +59,7 @@ export function SessionDetail({ id }: { id: string }) {
     <Page title={s.name || 'Workout'} back>
       <p className="muted">{fmtDate(s.date, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}
         {s.endedAt && s.endedAt - s.startedAt > 60_000 ? ` · ${fmtDuration(s.endedAt - s.startedAt)}` : ''} · {fmtKg(volume)} kg lifted{withBody ? ', bodyweight included for bodyweight exercises' : ''}</p>
+      {s.checkIn && <CheckInSummary c={s.checkIn} />}
       {ids.map((eid) => {
         const ex = exercises.get(eid);
         return (
@@ -83,4 +84,16 @@ export function SessionDetail({ id }: { id: string }) {
       </div>
     </Page>
   );
+}
+
+const LV = ['none', 'light', 'moderate', 'strong'];
+function CheckInSummary({ c }: { c: NonNullable<Session['checkIn']> }) {
+  const parts: string[] = [];
+  if (c.before?.sleep != null) parts.push(`sleep ${c.before.sleep}/5`);
+  if (c.before?.jointPain) parts.push(`joint pain ${LV[c.before.jointPain]}`);
+  const sore = Object.entries(c.before?.soreness ?? {}).filter(([, v]) => v).map(([m, v]) => `${MUSCLE_LABEL[m as Muscle]} ${LV[v!]}`);
+  if (sore.length) parts.push(`sore: ${sore.join(', ')}`);
+  if (c.after?.pump != null) parts.push(`pump ${LV[c.after.pump]}`);
+  if (c.after?.effort != null) parts.push(`effort ${c.after.effort}/10`);
+  return parts.length ? <p className="muted small">Check-in: {parts.join(' · ')}</p> : null;
 }

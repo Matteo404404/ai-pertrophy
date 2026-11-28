@@ -23,12 +23,23 @@ const optNum = (v: unknown) => v == null || num(v);
 const optStr = (v: unknown) => v == null || typeof v === 'string';
 const meta = (r: Obj) => optNum(r.updatedAt) && (r.deleted == null || typeof r.deleted === 'boolean');
 const numMap = (v: unknown) => isObj(v) && Object.values(v).every((x) => x == null || num(x));
+const scale = (v: unknown, lo: number, hi: number) => v == null || (num(v) && (v as number) >= lo && (v as number) <= hi);
+function checkIn(c: unknown): boolean {
+  if (!isObj(c)) return false;
+  const b = c.before, a = c.after;
+  const okB = b == null || (isObj(b) && scale(b.sleep, 1, 5) && scale(b.jointPain, 0, 3) && optStr(b.painNote) &&
+    (b.soreness == null || (isObj(b.soreness) && Object.entries(b.soreness).every(([m, v]) => (MUSCLES as readonly string[]).includes(m) && scale(v, 0, 3)))));
+  const okA = a == null || (isObj(a) && scale(a.pump, 0, 3) && scale(a.effort, 1, 10));
+  return okB && okA;
+}
 const muscles = (v: unknown) => Array.isArray(v) && v.every((m) => (MUSCLES as readonly string[]).includes(m as string));
 
 const checks = {
   exercises: (r: Obj) =>
     str(r.id) && str(r.name) && muscles(r.primary) && muscles(r.secondary ?? []) && (r.bodyweight == null || typeof r.bodyweight === 'boolean'),
-  sessions: (r: Obj) => str(r.id) && isDate(r.date) && num(r.startedAt) && optNum(r.endedAt) && optStr(r.name),
+  sessions: (r: Obj) => str(r.id) && isDate(r.date) && num(r.startedAt) && optNum(r.endedAt) && optStr(r.name) &&
+    optStr(r.notes) && (r.exerciseNotes == null || (isObj(r.exerciseNotes) && Object.values(r.exerciseNotes).every((v) => typeof v === 'string'))) &&
+    (r.checkIn == null || checkIn(r.checkIn)),
   sets: (r: Obj) =>
     str(r.id) && str(r.sessionId) && str(r.exerciseId) && num(r.order) && num(r.weight) && (r.weight as number) >= 0 &&
     num(r.reps) && (r.reps as number) >= 0 && optNum(r.rir) && typeof r.done === 'boolean',

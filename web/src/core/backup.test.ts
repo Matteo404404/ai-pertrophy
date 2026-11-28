@@ -51,6 +51,18 @@ describe('backup', () => {
     bad.data.weighins = [{ id: 'w9', date: '2026-11-20', kg: 70, deleted: 'yes' }];
     expect(parseBackup(bad).ok).toBe(false);
   });
+  it('validates check-ins and notes on sessions', () => {
+    const ok = sample();
+    ok.sessions[0] = { ...ok.sessions[0], notes: 'felt strong', exerciseNotes: { 'leg-press': 'seat 5' },
+      checkIn: { before: { sleep: 4, soreness: { quads: 2 }, jointPain: 0 }, after: { pump: 3, effort: 8 } } };
+    expect(parseBackup(makeBackup(ok)).ok).toBe(true);
+    const bad = sample();
+    bad.sessions[0] = { ...bad.sessions[0], checkIn: { after: { effort: 11 } } };
+    expect(parseBackup(makeBackup(bad)).ok).toBe(false);
+    const bad2 = sample();
+    bad2.sessions[0] = { ...bad2.sessions[0], checkIn: { before: { soreness: { tail: 1 } as never } } };
+    expect(parseBackup(makeBackup(bad2)).ok).toBe(false);
+  });
   it('accepts a NEVO import file with foods only', () => {
     const r = parseBackup({
       format: 'ai-pertrophy-backup', version: 1, exportedAt: '2026-11-28T00:00:00.000Z',
