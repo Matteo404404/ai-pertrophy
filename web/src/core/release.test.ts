@@ -1,0 +1,16 @@
+import { readFileSync } from 'node:fs';
+import { describe, expect, it } from 'vitest';
+
+const read = (p: string) => readFileSync(new URL(p, import.meta.url), 'utf8');
+
+describe('release version', () => {
+  it('is the same in package.json, the lockfile and build.gradle', () => {
+    const pkg = JSON.parse(read('../../package.json')).version;
+    const lock = JSON.parse(read('../../package-lock.json')).version;
+    const gradle = read('../../android/app/build.gradle');
+    expect(pkg).toBe('1.0.0');
+    expect(lock).toBe(pkg);
+    expect(/versionName "([^"]+)"/.exec(gradle)![1]).toBe(pkg);
+    expect(/versionCode (\d+)/.exec(gradle)![1]).toBe('1');
+  });
+});
