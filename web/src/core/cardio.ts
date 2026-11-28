@@ -59,6 +59,9 @@ export const isCardioType = (t: string): t is CardioType => Object.hasOwn(CARDIO
 /** Types whose distance is entered in metres (stored in km like the rest). */
 export const distanceUnit = (type: string): 'km' | 'm' => (type === 'swim' || type === 'rower' ? 'm' : 'km');
 
+/** Values a round can carry, with the unit shown next to them. */
+export const ROUND_VALUES = [['watts', 'W'], ['speedKmh', 'km/h'], ['level', 'level'], ['distanceM', 'm']] as const;
+
 /** Speed in km/h from distance and time; null without both. */
 export const speedKmh = (km?: number | null, minutes?: number | null) => (km && minutes ? km / (minutes / 60) : null);
 /** Pace in seconds per km from distance and time; null without both. */

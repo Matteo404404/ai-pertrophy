@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { cardioLabel, CATEGORY_LABEL, fieldsOf, fmtPace, hcLabel, isCardioType, paceSecPerKm, type Activity } from '../core/cardio';
+import { cardioLabel, CATEGORY_LABEL, fieldsOf, fmtPace, hcLabel, isCardioType, paceSecPerKm, ROUND_VALUES, type Activity } from '../core/cardio';
+import { roundMean } from '../core/rounds';
 import type { HealthRecord } from '../core/types';
 import { originLabel } from '../health/core';
 import { deleteCardio, saveCardio, useData } from '../store';
@@ -124,7 +125,8 @@ function CardioSessionView({ act, onDone }: { act: Extract<Activity, { kind: 'ca
         {pace != null && <li className="row"><span className="row-main">Average pace</span><span className="num-inline">{fmtPace(pace)} /km</span><span className="muted tiny">from distance and time</span></li>}
         {fields.map(([k, v]) => <li key={k} className="row"><span className="row-main">{k.startsWith('c:') ? k.slice(2) : defs.find((d) => d.key === k)?.label ?? k}</span><span className="num-inline">{fieldText(k, v)}</span><span className="muted tiny">logged</span></li>)}
       </ul>
-      {c.rounds?.length ? <p className="small">{plural(c.rounds.length, 'round')}: {c.rounds.map((r) => `${r.workSec}s${r.restSec ? '/' + r.restSec + 's' : ''}`).join(', ')}</p> : null}
+      {c.rounds?.length ? <div className="stack"><p className="small">{plural(c.rounds.length, 'round')}: {c.rounds.map((r) => `${r.workSec}s${r.restSec ? '/' + r.restSec + 's' : ''}`).join(', ')}</p>
+        {ROUND_VALUES.map(([k, u]) => c.rounds!.some((r) => r.values?.[k] != null) && <p key={k} className="muted small">{k === 'watts' ? 'Power' : k === 'speedKmh' ? 'Speed' : k === 'level' ? 'Level' : 'Distance'} per round: {c.rounds!.map((r) => r.values?.[k] ?? '–').join(', ')} {u === 'level' ? '' : u} (mean {fmt1(roundMean(c.rounds!, k)!)})</p>)}</div> : null}
       {w?.detail?.hr && <HrChart hr={w.detail.hr} />}
       {c.note && <p className="small">{c.note}</p>}
       <div className="button-row">

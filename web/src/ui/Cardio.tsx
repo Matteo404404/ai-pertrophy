@@ -4,6 +4,7 @@ import { today } from '../core/dates';
 import type { CardioEntry, CardioRound } from '../core/types';
 import { saveCardio, uid } from '../store';
 import { fmt1 } from './kit';
+import { Rounds } from './Rounds';
 
 export const num = (s: string): number | null => {
   const n = Number(s.replace(',', '.'));
@@ -36,7 +37,7 @@ export function CardioForm({ initial, onDone }: { initial?: CardioEntry; onDone:
   const [kcal, setKcal] = useState(str(initial?.kcal));
   const [rpe, setRpe] = useState(str(initial?.rpe));
   const [note, setNote] = useState(initial?.note ?? '');
-  const [rounds] = useState<CardioRound[]>(initial?.rounds ?? []);
+  const [rounds, setRounds] = useState<CardioRound[]>(initial?.rounds ?? []);
   const fields = fieldsOf(type).filter((f) => !['roundCount', 'workSec', 'restSec'].includes(f.key));
   const min = num(minutes) ?? 0;
   const km = num(dist) != null ? num(dist)! / (unit === 'm' ? 1000 : 1) : null;
@@ -87,6 +88,7 @@ export function CardioForm({ initial, onDone }: { initial?: CardioEntry; onDone:
         <span className="small">Perceived effort (RPE, 1 easy to 10 maximal; not reps in reserve)</span>
         <div className="chips wrap">{Array.from({ length: 10 }, (_, i) => <button key={i} type="button" aria-pressed={rpeN === i + 1} className={rpeN === i + 1 ? 'chip on' : 'chip'} onClick={() => setRpe(rpeN === i + 1 ? '' : String(i + 1))}>{i + 1}</button>)}</div>
       </div>
+      <Rounds type={type} rounds={rounds} setRounds={setRounds} vals={vals} onMinutes={(m) => { if (!min) setMinutes(String(m)); }} />
       <label className="field"><span>Notes</span><textarea rows={2} value={note} onChange={(e) => setNote(e.target.value)} /></label>
       <button className="btn primary" disabled={!valid}>Save</button>
     </form>

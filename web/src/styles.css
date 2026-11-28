@@ -188,6 +188,10 @@ h2 { font-size: 17px; font-weight: 600; }
 }
 .num-input:focus { outline: none; border-color: var(--accent); }
 .num-input::placeholder { color: var(--faint); }
+.round-row { padding-top: 8px; border-top: 1px solid var(--line); }
+.round-timer { align-items: center; text-align: center; }
+.round-timer .num-unit { display: block; font-size: 16px; color: var(--muted); }
+.rest-phase { color: var(--cool); }
 .set-extra { align-self: flex-start; text-align: left; min-height: 28px; margin: -4px 0 0; color: var(--faint); }
 .set-details { display: flex; flex-direction: column; gap: 8px; padding: 4px 0 8px; }
 .set-details .perm { padding: 4px 0; border: 0; }
