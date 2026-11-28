@@ -10,6 +10,7 @@ import {
 import { ExercisePicker } from './ExercisePicker';
 import { ProgramsRow, TodayPlan } from './Programs';
 import { CheckInAfter, CheckInBefore } from './CheckIn';
+import { LimitWarning } from './Limits';
 import { Empty, fmtDuration, fmtKg, Icon, Num, Page, plural, Sheet, useNav } from './kit';
 import { useRest } from './rest';
 
@@ -57,6 +58,10 @@ function TrainHome() {
       </ul>
 
       <ProgramsRow />
+      <button className="row nav-row" onClick={() => nav.push({ kind: 'limits' })}>
+        <span className="row-main"><span>Injuries and limits</span><span className="muted small">{plural(data.limitations.filter((l) => !l.to || l.to >= today()).length, 'active limitation')}</span></span>
+        <Icon name="chevron" size={18} />
+      </button>
       <button className="row nav-row" onClick={() => nav.push({ kind: 'history' })}>
         <span className="row-main"><span>History</span><span className="muted small">{plural(data.sessions.filter((s) => s.endedAt != null).length, 'finished workout')}</span></span>
         <Icon name="chevron" size={18} />
@@ -107,6 +112,7 @@ function SessionScreen({ session }: { session: Session }) {
         <ExerciseBlock key={id} session={session} exerciseId={id} sets={sets.filter((s) => s.exerciseId === id)} />
       ))}
       <button className="btn big" onClick={() => setPicking(true)}><Icon name="plus" size={18} /> Add exercise</button>
+      <NoteField label="Session notes" placeholder="Session notes" value={session.notes ?? ''} onSave={(v) => updateSession(session.id, { notes: v || null })} />
       <button className="link danger" onClick={() => confirm('Delete this workout and all its sets?') && deleteSession(session.id)}>Discard workout</button>
       <Sheet open={picking} onClose={() => setPicking(false)} title="Add exercise">
         <ExercisePicker onPick={(e) => { addSet(session.id, e.id); setPicking(false); }} />
@@ -129,7 +135,9 @@ function ExerciseBlock({ session, exerciseId, sets }: { session: Session; exerci
   const range = parseRange(item?.reps) ?? [pg.low, pg.high];
   const rirTarget = item?.rir ?? pg.rir;
   const suggestion = suggestNext(last, range, rirTarget, pg.step);
-  const lastDate = last[0] && data.sessions.find((s) => s.id === last[0].sessionId)?.date;
+  const lastSession = last[0] && data.sessions.find((s) => s.id === last[0].sessionId);
+  const lastDate = lastSession?.date;
+  const lastNote = lastSession?.exerciseNotes?.[exerciseId];
   return (
     <section className="card exercise">
       <header className="exercise-head">
@@ -144,6 +152,7 @@ function ExerciseBlock({ session, exerciseId, sets }: { session: Session; exerci
       {last.length > 0 && (
         <p className="muted small">Last time{lastDate ? ` (${lastDate})` : ''}: {last.map((s) => `${fmtKg(s.weight)} × ${s.reps}${s.rir != null ? ` @${s.rir}` : ''}`).join(', ')}</p>
       )}
+      <LimitWarning ex={ex} />
       {suggestion && (
         <div className="suggestion">
           <p className="small"><strong>Next: {fmtKg(suggestion.weight)} kg × {suggestion.reps}</strong> · {suggestion.rule}</p>
@@ -161,6 +170,9 @@ function ExerciseBlock({ session, exerciseId, sets }: { session: Session; exerci
           pr={s.done && earlier.length > 0 && isRepPR(s, [...earlier, ...sets.filter((x) => x.order < s.order)])} />
       ))}
       <button className="btn ghost" onClick={() => addSet(session.id, exerciseId)}><Icon name="plus" size={18} /> Add set</button>
+      <NoteField label={`Note for ${ex?.name ?? 'exercise'}`} placeholder={lastNote ? `Last time: ${lastNote}` : 'Note (seat, grip, cues)'}
+        value={session.exerciseNotes?.[exerciseId] ?? ''}
+        onSave={(v) => updateSession(session.id, { exerciseNotes: { ...session.exerciseNotes, [exerciseId]: v } })} />
       {ex && ex.primary.length > 0 && <p className="muted tiny">{ex.primary.map((m) => MUSCLE_LABEL[m]).join(', ')}</p>}
       {ex?.bodyweight && <p className="muted tiny">Bodyweight exercise: enter your bodyweight plus any added load, so records stay comparable.</p>}
     </section>
@@ -257,4 +269,14 @@ export function TemplateEditor({ id }: { id?: string }) {
       </Sheet>
     </Page>
   );
+}
+
+/** A note saved when the field loses focus, so typing does not write on every key. */
+function NoteField({ label, placeholder, value, onSave }: { label: string; placeholder: string; value: string; onSave: (v: string) => void }) {
+  const [text, setText] = useState(value);
+  useEffect(() => {
+    setText(value);
+  }, [value]);
+  return <textarea className="note" aria-label={label} placeholder={placeholder} rows={1} value={text}
+    onChange={(e) => setText(e.target.value)} onBlur={() => text !== value && onSave(text.trim())} />;
 }

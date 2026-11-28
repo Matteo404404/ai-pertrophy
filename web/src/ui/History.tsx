@@ -60,12 +60,14 @@ export function SessionDetail({ id }: { id: string }) {
       <p className="muted">{fmtDate(s.date, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}
         {s.endedAt && s.endedAt - s.startedAt > 60_000 ? ` · ${fmtDuration(s.endedAt - s.startedAt)}` : ''} · {fmtKg(volume)} kg lifted{withBody ? ', bodyweight included for bodyweight exercises' : ''}</p>
       {s.checkIn && <CheckInSummary c={s.checkIn} />}
+      {s.notes && <p className="small">{s.notes}</p>}
       {ids.map((eid) => {
         const ex = exercises.get(eid);
         return (
           <section key={eid} className="card">
             <button className="exercise-name" onClick={() => nav.push({ kind: 'exercise', id: eid })}>{ex?.name ?? 'Unknown exercise'}</button>
             {ex && ex.primary.length > 0 && <p className="muted tiny">{ex.primary.map((m) => MUSCLE_LABEL[m]).join(', ')}{ex.bodyweight ? ' · load includes bodyweight' : ''}</p>}
+            {s.exerciseNotes?.[eid] && <p className="muted small">Note: {s.exerciseNotes[eid]}</p>}
             <ol className="set-list">
               {sets.filter((x) => x.exerciseId === eid).map((x) => (
                 <li key={x.id}><span className="num-inline">{fmtKg(x.weight)}</span> kg × <span className="num-inline">{x.reps}</span>

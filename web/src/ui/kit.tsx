@@ -26,7 +26,8 @@ export type Screen =
   | { kind: 'library' }
   | { kind: 'settings' }
   | { kind: 'history' }
-  | { kind: 'program'; id?: string };
+  | { kind: 'program'; id?: string }
+  | { kind: 'limits' };
 
 export const NavContext = createContext<{ push: (s: Screen) => void; pop: () => void }>({ push: () => {}, pop: () => {} });
 export const useNav = () => useContext(NavContext);

@@ -63,6 +63,9 @@ const checks = {
   programs: (r: Obj) =>
     str(r.id) && str(r.name) && isDate(r.start) && num(r.weeks) && (r.weeks as number) >= 1 && optNum(r.deloadWeek) &&
     Array.isArray(r.days) && r.days.every((d) => isObj(d) && num(d.dow) && (d.dow as number) >= 0 && (d.dow as number) <= 6 && str(d.templateId)),
+  limitations: (r: Obj) =>
+    str(r.id) && (r.kind === 'muscle' ? (MUSCLES as readonly string[]).includes(r.muscle as string) : r.kind === 'exercise' && str(r.exerciseId)) &&
+    isDate(r.from) && (r.to == null || isDate(r.to)) && optStr(r.note),
 } satisfies Record<ListKey, (r: Obj) => boolean>;
 
 export type ParseResult = { ok: true; data: AppData; counts: Record<string, number> } | { ok: false; error: string };

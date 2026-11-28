@@ -202,8 +202,18 @@ export interface Program extends Synced {
   active?: boolean;
 }
 
+/** An injury or limitation: a muscle or an exercise to be careful with from a date. */
+export interface Limitation extends Synced {
+  kind: 'muscle' | 'exercise';
+  muscle?: Muscle | null;
+  exerciseId?: string | null;
+  from: string;
+  to?: string | null;
+  note?: string | null;
+}
+
 /** Every list stored on the device; each is an IndexedDB store and a section of a backup. */
-export const LIST_KEYS = ['exercises', 'sessions', 'sets', 'templates', 'weighins', 'food', 'foods', 'health', 'programs'] as const;
+export const LIST_KEYS = ['exercises', 'sessions', 'sets', 'templates', 'weighins', 'food', 'foods', 'health', 'programs', 'limitations'] as const;
 export type ListKey = (typeof LIST_KEYS)[number];
 
 export interface AppData {
@@ -216,6 +226,7 @@ export interface AppData {
   foods: UserFood[];
   health: HealthRecord[];
   programs: Program[];
+  limitations: Limitation[];
   settings: Settings;
 }
 

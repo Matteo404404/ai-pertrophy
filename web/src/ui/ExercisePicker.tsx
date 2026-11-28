@@ -1,4 +1,6 @@
 import { useMemo, useState } from 'react';
+import { today } from '../core/dates';
+import { limitsFor } from '../core/limits';
 import { MUSCLE_LABEL, MUSCLES, type Exercise, type Muscle } from '../core/types';
 import { exerciseMap, saveExercise, uid, useData } from '../store';
 import { Icon } from './kit';
@@ -79,6 +81,7 @@ export function ExercisePicker({ onPick }: { onPick: (e: Exercise) => void }) {
               <span className="row-main">
                 <span>{e.name}</span>
                 <span className="muted small">{e.primary.map((m) => MUSCLE_LABEL[m]).join(', ') || 'No muscles set'}</span>
+                {limitsFor(e, data.limitations, today()).length > 0 && <span className="warn tiny">Limited</span>}
               </span>
             </button>
           </li>

@@ -2,7 +2,8 @@ import { useState } from 'react';
 import { addDays, today, weekStart } from '../core/dates';
 import { planStatus, plannedOn, programSummary } from '../core/program';
 import type { Program } from '../core/types';
-import { deleteProgram, saveProgram, startSession, uid, useData } from '../store';
+import { limitsFor } from '../core/limits';
+import { deleteProgram, exerciseMap, saveProgram, startSession, uid, useData } from '../store';
 import { Icon, Page, useNav } from './kit';
 
 const DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
@@ -18,6 +19,7 @@ export function TodayPlan() {
   const sum = programSummary(p, data.sessions, t);
   const template = pl && data.templates.find((x) => x.id === pl.templateId);
   const status = pl ? planStatus(pl, data.sessions, t) : null;
+  const exs = exerciseMap(data);
   return (
     <section className="card">
       <div className="section-head tight">
@@ -28,6 +30,8 @@ export function TodayPlan() {
         <>
           <p className="small">Today, week {pl.week} of {p.weeks}{pl.deload ? ', deload: half the sets, 2 more reps in reserve' : ''}:
             {' '}<strong>{template?.name ?? 'missing template'}</strong></p>
+          {template && template.items.some((i) => limitsFor(exs.get(i.exerciseId), data.limitations, t).length) &&
+            <p className="warn small">This session has an exercise you marked as limited.</p>}
           {status === 'done' ? <p className="muted small">Done.</p> : template &&
             <button className="btn primary" onClick={() => startSession(template, { deload: pl.deload })}>Start {template.name}</button>}
         </>
