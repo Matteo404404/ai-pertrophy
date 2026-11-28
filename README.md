@@ -2,7 +2,7 @@
 
 A PyQt6 desktop app for logging hypertrophy training, sleep and nutrition. It forecasts strength progress per exercise with a Banister fitness-fatigue heuristic and, once an exercise has 14 or more logged sessions and a trained checkpoint is present, an LSTM model.
 
-Licensed under CC BY-NC 4.0 (see [LICENSE](LICENSE)).
+Licensed under the GNU General Public License v3.0 (see [LICENSE](LICENSE)).
 
 ## What it does
 

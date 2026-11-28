@@ -7,7 +7,7 @@ name = "ai-pertrophy"
 version = "1.0.0"
 description = "PyQt6 hypertrophy training tracker with a Banister fitness-fatigue model and an LSTM strength predictor"
 readme = "README.md"
-license = { text = "CC-BY-NC-4.0" }
+license = { text = "GPL-3.0-only" }
 authors = [{ name = "Matteo Melis" }]
 requires-python = ">=3.10"
 dependencies = [
