@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { FoodEntry, WeighIn } from '../core/types';
 import { addDays } from '../core/dates';
 import {
-  adaptiveExpenditure, dayTotals, estimatedExpenditure, indexFoods, isValidBarcode, mifflinStJeor, normalize,
+  adaptiveExpenditure, dayTotals, displayName, estimatedExpenditure, indexFoods, isValidBarcode, mifflinStJeor, normalize,
   parseFoodTable, recipePer100, scale, searchFoods, targets, type Food,
 } from './core';
 import { parseOffProduct } from './off';
@@ -92,6 +92,15 @@ describe('energy', () => {
       expect(r.tdee).toBeGreaterThan(2700);
       expect(r.tdee).toBeLessThan(2850);
     }
+  });
+});
+
+describe('food language', () => {
+  it('shows the name in the chosen language when the source has it', () => {
+    const f = { name: 'Cheese Gouda 48+', names: { nl: 'Kaas Goudse 48+', en: 'Cheese Gouda 48+' } };
+    expect(displayName(f, 'nl')).toBe('Kaas Goudse 48+');
+    expect(displayName(f, 'it')).toBe('Cheese Gouda 48+');
+    expect(searchFoods(indexFoods([{ ...food('n', 'Cheese Gouda 48+'), names: f.names }]), 'goudse').map((x) => x.key)).toEqual(['n']);
   });
 });
 

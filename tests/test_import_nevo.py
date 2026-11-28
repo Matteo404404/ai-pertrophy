@@ -10,11 +10,11 @@ import import_nevo  # noqa: E402
 
 HEADER = ["Voedingsmiddelgroep", "NEVO-code", "Voedingsmiddelnaam/Dutch food name", "Engelse naam/Food name",
           "Synoniem", "Hoeveelheid/Quantity", "ENERCJ (kJ)", "ENERCC (kcal)", "PROT (g)", "CHO (g)", "FAT (g)",
-          "FIBT (g)", "NA (mg)", "VITB12 (µg)", "ALC (g)"]
+          "FIBT (g)", "NA (mg)", "VITB12 (µg)", "ALC (g)", "VITK (mg)"]
 ROWS = [
-    ["Kaas", "1", "Kaas Goudse 48+", "Cheese Gouda 48+", "jonge kaas", "per 100g", "1500", "356", "24,5", "0", "27,9", "", "820", "1,5", "0"],
-    ["Brood", "2", "Brood volkoren", "", "", "per 100g", "900", "218", "9", "39,2", "2,5", "7,1", "", "", "0"],
-    ["Leeg", "3", "Zonder energie", "No energy", "", "per 100g", "", "", "1", "1", "1", "", "", "", ""],
+    ["Kaas", "1", "Kaas Goudse 48+", "Cheese Gouda 48+", "jonge kaas", "per 100g", "1500", "356", "24,5", "0", "27,9", "", "820", "1,5", "0", "9"],
+    ["Brood", "2", "Brood volkoren", "", "", "per 100g", "900", "218", "9", "39,2", "2,5", "7,1", "", "", "0", ""],
+    ["Leeg", "3", "Zonder energie", "No energy", "", "per 100g", "", "", "1", "1", "1", "", "", "", "", ""],
 ]
 
 
@@ -28,11 +28,13 @@ def test_csv_pipe_with_decimal_commas(tmp_path):
     cheese = data[0]
     assert cheese["name"] == "Cheese Gouda 48+"
     assert cheese["alt"] == ["Kaas Goudse 48+", "jonge kaas"]  # Dutch name and synonyms kept for search
-    assert cheese["per100"] == {"kcal": 356, "protein": 24.5, "carbs": 0, "fat": 27.9, "fibre": None, "sodium": 820, "b12": 1.5}
+    assert cheese["per100"] == {"kcal": 356, "protein": 24.5, "carbs": 0, "fat": 27.9, "fibre": None, "sodium": 820, "b12": 1.5, "alcohol": 0}
+    assert cheese["names"] == {"nl": "Kaas Goudse 48+", "en": "Cheese Gouda 48+"}
     assert cheese["licence"] == "NEVO online version 2025/9.0, RIVM, Bilthoven"
     assert data[1]["name"] == "Brood volkoren"  # no English name: the Dutch one is used
     # columns the app does not use are reported, not silently dropped
-    assert set(unused) == {"Voedingsmiddelgroep", "ENERCJ (kJ)", "ALC (g)"}
+    # VITK given in mg, not the µg the app uses: reported, not converted
+    assert set(unused) == {"Voedingsmiddelgroep", "ENERCJ (kJ)", "VITK (mg)"}
 
 
 def test_xlsx(tmp_path):

@@ -20,7 +20,7 @@ export const SOURCE_LABEL: Record<string, string> = {
 
 export function userFoodToFood(u: UserFood): Food {
   return {
-    key: `user:${u.id}`, source: u.kind, sourceId: u.sourceId ?? u.id, name: u.name, alt: u.alt, per100: u.per100 as Per100,
+    key: `user:${u.id}`, source: u.kind, sourceId: u.sourceId ?? u.id, name: u.name, names: u.names, alt: u.alt, per100: u.per100 as Per100,
     portions: u.portions, licence: u.licence ?? undefined, brand: u.brand, barcode: u.barcode,
   };
 }

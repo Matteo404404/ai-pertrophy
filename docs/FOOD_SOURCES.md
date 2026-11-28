@@ -57,8 +57,13 @@ is filled in from search summaries.
   himself after accepting the conditions, and `import_nevo.py` turns his copy into an
   import file that stays on his device. Values are copied unchanged, the Dutch and English
   names are kept, and the app shows the required reference wherever NEVO foods appear.
-- Not verified: the exact column headers of the 2025 download. The importer finds columns
-  by NEVO component codes and lists every column it does not use.
+- Checked on the real 2025 file (by the coordinator, 2026-11-28): pipe-delimited, decimal
+  commas, headers such as "NEVO-code", "Voedingsmiddelnaam/Dutch food name", "Engelse
+  naam/Food name", "ENERCC (kcal)". 2,328 foods, none skipped. The importer finds columns
+  by component code, checks the unit in the header, and lists every column it does not use.
+- `NEVO2025_v9.0_Recepten_Recipes.csv` (in the same zip) describes the recipes behind
+  some NEVO foods. Their nutrient values are already in the main table, so it adds nothing
+  for logging and is not imported. It could later serve to show or adapt a NEVO recipe.
 
 ## CREA, Italy (alimentinutrizione.it)
 

@@ -18,7 +18,7 @@ def sr_zip(tmp_path):
                    '5,branded_food,Not SR\n')
         z.writestr(pre + "food_nutrient.csv", "id,fdc_id,nutrient_id,amount\n"
                    "1,171287,1008,143\n2,171287,1062,599\n3,171287,1003,12.56\n4,171287,1004,9.51\n"
-                   "5,171287,1258,3.13\n6,171287,1005,0.72\n7,9,1003,1\n")
+                   "5,171287,1258,3.13\n6,171287,1005,0.72\n7,9,1003,1\n8,171287,1404,0.036\n9,171287,1272,0.058\n10,171287,1106,160\n")
         z.writestr(pre + "measure_unit.csv", "id,name\n1000,cup\n9999,undetermined\n")
         z.writestr(pre + "food_portion.csv", "id,fdc_id,amount,measure_unit_id,modifier,gram_weight\n"
                    "1,171287,1,9999,large,50\n2,171287,1,1000,,243\n")
@@ -42,6 +42,8 @@ def test_sr_values_portions_and_missing(tmp_path):
     v = dict(zip([n for n, _ in build_foods.NUTRIENTS], values))
     assert (v["kcal"], v["protein"], v["fat"], v["satFat"], v["carbs"]) == (143, 12.56, 9.51, 3.13, 0.72)
     assert v["fibre"] is None  # not reported: null, not 0
+    assert v["omega3"] == 0.094  # ALA + DHA; EPA and DPA not reported
+    assert v["vitA"] == 160 and v["selenium"] is None
     assert portions == [["1 large", 50.0], ["1 cup", 243.0]]
 
 

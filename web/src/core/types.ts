@@ -154,6 +154,8 @@ export interface FoodEntry extends Synced {
 /** Foods the user owns: custom foods, recipes, cached Open Food Facts products, imported NEVO foods. */
 export interface UserFood extends Synced {
   name: string;
+  /** names by language where the source gives them */
+  names?: Partial<Record<'en' | 'nl' | 'it', string>>;
   alt?: string[];
   kind: 'custom' | 'recipe' | 'off' | 'nevo';
   /** per 100 g; null where the source has no value */
@@ -181,6 +183,8 @@ export interface Settings {
   theme: 'dark' | 'light' | 'system';
   restSec: number;
   profile?: Profile | null;
+  /** language of food names where a source has several (NEVO: Dutch and English) */
+  foodLanguage?: 'en' | 'nl' | 'it';
   /** cycle tracking is an optional module, off unless turned on */
   cycleEnabled?: boolean;
   /** double progression defaults when a template gives no range */

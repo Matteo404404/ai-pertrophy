@@ -51,7 +51,24 @@ NUTRIENTS = [
     ("vitD", [1114]),               # ug
     ("b12", [1178]),                # ug
     ("folate", [1190, 1177]),       # ug DFE, else total
+    ("vitA", [1106]),               # ug RAE
+    ("vitE", [1109]),               # mg alpha-tocopherol
+    ("vitK", [1185]),               # ug phylloquinone
+    ("thiamin", [1165]),            # mg
+    ("riboflavin", [1166]),         # mg
+    ("b6", [1175]),                 # mg
+    ("niacin", [1167]),             # mg
+    ("phosphorus", [1091]),         # mg
+    ("selenium", [1103]),           # ug
+    ("iodine", [1100]),             # ug
+    ("copper", [1098]),             # mg
+    ("omega3", "omega3"),           # g, sum below
+    ("alcohol", [1018]),            # g
+    ("water", [1051]),              # g
 ]
+
+# Omega-3: ALA (c,c,c, else undifferentiated 18:3) + EPA + DHA + DPA; null when none is reported.
+OMEGA3 = [[1404, 1270], [1278], [1272], [1280]]
 
 
 def fetch(name):
@@ -68,7 +85,11 @@ def pick(by_id):
     """Map {nutrient id: amount per 100 g} to the output list, None where missing."""
     out = []
     for _, ids in NUTRIENTS:
-        v = next((by_id[i] for i in ids if by_id.get(i) is not None), None)
+        if ids == "omega3":
+            parts = [next((by_id[i] for i in alt if by_id.get(i) is not None), None) for alt in OMEGA3]
+            v = None if all(p is None for p in parts) else sum(p for p in parts if p is not None)
+        else:
+            v = next((by_id[i] for i in ids if by_id.get(i) is not None), None)
         out.append(None if v is None else round(float(v), 3))
     return out
 

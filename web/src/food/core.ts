@@ -8,17 +8,24 @@ export const NUTRIENTS = [
   ['fibre', 'Fibre', 'g'], ['sugars', 'Sugars', 'g'], ['satFat', 'Saturated fat', 'g'], ['sodium', 'Sodium', 'mg'],
   ['potassium', 'Potassium', 'mg'], ['calcium', 'Calcium', 'mg'], ['iron', 'Iron', 'mg'], ['magnesium', 'Magnesium', 'mg'],
   ['zinc', 'Zinc', 'mg'], ['vitC', 'Vitamin C', 'mg'], ['vitD', 'Vitamin D', 'µg'], ['b12', 'Vitamin B12', 'µg'],
-  ['folate', 'Folate', 'µg'],
+  ['folate', 'Folate', 'µg'], ['vitA', 'Vitamin A (RAE)', 'µg'], ['vitE', 'Vitamin E', 'mg'], ['vitK', 'Vitamin K', 'µg'],
+  ['thiamin', 'Thiamin (B1)', 'mg'], ['riboflavin', 'Riboflavin (B2)', 'mg'], ['b6', 'Vitamin B6', 'mg'], ['niacin', 'Niacin', 'mg'],
+  ['phosphorus', 'Phosphorus', 'mg'], ['selenium', 'Selenium', 'µg'], ['iodine', 'Iodine', 'µg'], ['copper', 'Copper', 'mg'],
+  ['omega3', 'Omega-3 fats', 'g'], ['alcohol', 'Alcohol', 'g'], ['water', 'Water in food', 'g'],
 ] as const;
 export type NutrientKey = (typeof NUTRIENTS)[number][0];
 /** null means the source does not report it, which is not the same as 0. */
 export type Per100 = Partial<Record<NutrientKey, number | null>>;
+
+export type FoodLanguage = 'en' | 'nl' | 'it';
 
 export interface Food {
   key: string; // source:sourceId
   source: string;
   sourceId: string;
   name: string;
+  /** names by language where the source gives them, e.g. NEVO: { nl, en } */
+  names?: Partial<Record<FoodLanguage, string>>;
   /** other names to search on, e.g. Dutch or Italian */
   alt?: string[];
   per100: Per100;
@@ -44,6 +51,11 @@ export function parseFoodTable(t: FoodTableFile): Food[] {
   });
 }
 
+/** The name in the chosen language when the source has one, else the main name. */
+export function displayName(f: Pick<Food, 'name' | 'names'>, lang: FoodLanguage = 'en'): string {
+  return f.names?.[lang] ?? f.name;
+}
+
 // --- Search ---
 
 /** Lower case, accents removed, punctuation as spaces: "Café-crème" -> "cafe creme". */
@@ -59,7 +71,7 @@ export interface Indexed {
 
 export function indexFoods(foods: Food[]): Indexed[] {
   return foods.map((food) => {
-    const names = [food.name, ...(food.alt ?? []), food.brand ?? ''].map(normalize);
+    const names = [food.name, ...Object.values(food.names ?? {}), ...(food.alt ?? []), food.brand ?? ''].map(normalize);
     return { food, words: names.join(' ').split(' ').filter(Boolean), primaryLen: names[0].split(' ').length };
   });
 }

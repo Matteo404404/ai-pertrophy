@@ -26,12 +26,19 @@ import sys
 from datetime import datetime, timezone
 from pathlib import Path
 
-# NEVO component code -> app nutrient (same units: kcal, g, mg or ug per 100 g).
+# NEVO component code -> (app nutrient, unit the app expects). A column whose header
+# names a different unit is not used and is reported.
 COMPONENTS = {
-    "ENERCC": "kcal", "PROT": "protein", "CHO": "carbs", "FAT": "fat", "FIBT": "fibre",
-    "SUGAR": "sugars", "FASAT": "satFat", "NA": "sodium", "K": "potassium", "CA": "calcium",
-    "FE": "iron", "MG": "magnesium", "ZN": "zinc", "VITC": "vitC", "VITD": "vitD", "VITB12": "b12",
+    "ENERCC": ("kcal", "kcal"), "PROT": ("protein", "g"), "CHO": ("carbs", "g"), "FAT": ("fat", "g"),
+    "FIBT": ("fibre", "g"), "SUGAR": ("sugars", "g"), "FASAT": ("satFat", "g"), "NA": ("sodium", "mg"),
+    "K": ("potassium", "mg"), "CA": ("calcium", "mg"), "FE": ("iron", "mg"), "MG": ("magnesium", "mg"),
+    "ZN": ("zinc", "mg"), "VITC": ("vitC", "mg"), "VITD": ("vitD", "µg"), "VITB12": ("b12", "µg"),
+    "VITA_RAE": ("vitA", "µg"), "VITE": ("vitE", "mg"), "VITK": ("vitK", "µg"), "THIA": ("thiamin", "mg"),
+    "RIBF": ("riboflavin", "mg"), "VITB6": ("b6", "mg"), "NIA": ("niacin", "mg"), "FOL": ("folate", "µg"),
+    "P": ("phosphorus", "mg"), "SE": ("selenium", "µg"), "ID": ("iodine", "µg"), "CU": ("copper", "mg"),
+    "ALC": ("alcohol", "g"), "FAPUN3": ("omega3", "g"), "WATER": ("water", "g"),
 }
+NUTRIENT_KEYS = [k for k, _ in COMPONENTS.values()]
 REQUIRED = ["kcal", "protein", "carbs", "fat"]
 
 
@@ -55,7 +62,10 @@ def classify(header):
         return ("qty", None)
     token = re.split(r"[\s(/]", h, maxsplit=1)[0].upper()
     if token in COMPONENTS:
-        return ("nutrient", COMPONENTS[token])
+        key, unit = COMPONENTS[token]
+        m = re.search(r"\(([^)]+)\)", h)
+        given = (m.group(1).strip().replace("ug", "µg").replace("mcg", "µg") if m else unit)
+        return ("nutrient", key) if given == unit else None
     return None
 
 
@@ -101,7 +111,7 @@ def convert(rows, version):
                 unused.append(norm(h))
             continue
         cols[c[1] if c[0] == "nutrient" else c[0]] = i
-    missing = [k for k in ["code"] + REQUIRED if k not in cols] + ([] if "nl" in cols or "en" in cols else ["name"])
+    missing = [k for k in ["code"] + REQUIRED if k not in cols]  # REQUIRED are nutrient keys + ([] if "nl" in cols or "en" in cols else ["name"])
     if missing:
         raise SystemExit(f"Required columns not found: {missing}. Headers seen: {[norm(h) for h in header]}")
     licence = f"NEVO online version {version}, RIVM, Bilthoven"
@@ -113,7 +123,7 @@ def convert(rows, version):
         if not code or not (nl or en):
             skipped += 1
             continue
-        per100 = {k: number(cell(k)) for k in COMPONENTS.values() if k in cols}
+        per100 = {k: number(cell(k)) for k in NUTRIENT_KEYS if k in cols}
         if per100.get("kcal") is None:
             skipped += 1
             continue
@@ -121,6 +131,7 @@ def convert(rows, version):
         alt = [n for n in [nl] + syn if n and n != (en or nl)]
         foods.append({
             "id": f"nevo-{code}", "kind": "nevo", "name": en or nl, "alt": alt, "per100": per100,
+            "names": {k: v for k, v in (("nl", nl), ("en", en)) if v},
             "portions": [], "sourceId": code, "licence": licence,
         })
     return foods, unused, skipped

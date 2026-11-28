@@ -47,6 +47,12 @@ export function SettingsPage() {
           options={[['system', 'System'], ['dark', 'Dark'], ['light', 'Light']]} />
       </section>
       <section className="card stack">
+        <h2>Food names</h2>
+        <Segmented label="Food name language" value={s.foodLanguage ?? 'en'} onChange={(foodLanguage) => saveSettings({ foodLanguage })}
+          options={[['en', 'English'], ['nl', 'Nederlands'], ['it', 'Italiano']]} />
+        <p className="muted tiny">Used where a source has the name in that language (NEVO in Dutch, Open Food Facts products in Dutch or Italian). Search always matches every language.</p>
+      </section>
+      <section className="card stack">
         <h2>Rest timer</h2>
         <Segmented label="Default rest" value={String(s.restSec)} onChange={(v) => saveSettings({ restSec: Number(v) })}
           options={[['60', '1:00'], ['90', '1:30'], ['120', '2:00'], ['180', '3:00'], ['240', '4:00']]} />

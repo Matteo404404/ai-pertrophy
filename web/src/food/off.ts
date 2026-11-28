@@ -31,6 +31,10 @@ export function parseOffProduct(code: string, body: unknown, now = Date.now()): 
     potassium: mg(m['potassium_100g']), calcium: mg(m['calcium_100g']), iron: mg(m['iron_100g']),
     magnesium: mg(m['magnesium_100g']), zinc: mg(m['zinc_100g']), vitC: mg(m['vitamin-c_100g']),
     vitD: ug(m['vitamin-d_100g']), b12: ug(m['vitamin-b12_100g']), folate: ug(m['folates_100g']),
+    vitA: ug(m['vitamin-a_100g']), vitE: mg(m['vitamin-e_100g']), vitK: ug(m['vitamin-k_100g']),
+    thiamin: mg(m['vitamin-b1_100g']), riboflavin: mg(m['vitamin-b2_100g']), b6: mg(m['vitamin-b6_100g']), niacin: mg(m['vitamin-pp_100g']),
+    phosphorus: mg(m['phosphorus_100g']), selenium: ug(m['selenium_100g']), iodine: ug(m['iodine_100g']), copper: mg(m['copper_100g']),
+    omega3: n(m['omega-3-fat_100g']),
   };
   const names = [p.product_name, p.product_name_nl, p.product_name_it, p.product_name_en, p.generic_name]
     .filter((s): s is string => typeof s === 'string' && s.trim() !== '').map((s) => s.trim());
@@ -38,6 +42,8 @@ export function parseOffProduct(code: string, body: unknown, now = Date.now()): 
   const serving = n(p.serving_quantity);
   return {
     id: `off-${code}`, kind: 'off', name, alt: [...new Set(names.slice(1))], per100,
+    names: Object.fromEntries((['nl', 'it', 'en'] as const).map((l) => [l, p[`product_name_${l}`]]).filter(([, v]) => typeof v === 'string' && (v as string).trim())
+      .map(([l, v]) => [l, (v as string).trim()])),
     portions: serving && serving > 0 ? [[typeof p.serving_size === 'string' ? p.serving_size : 'serving', serving]] : [],
     brand: typeof p.brands === 'string' ? p.brands.split(',')[0].trim() || null : null,
     barcode: code, sourceId: code, licence: OFF_LICENCE, fetchedAt: now,

@@ -6,7 +6,7 @@ import { lookupBarcode, scanNative, scannerKind } from '../food/barcode';
 import { SOURCE_LABEL, useCatalog } from '../food/catalog';
 import {
   adaptiveExpenditure, dayTotals, estimatedExpenditure, NUTRIENTS, recipePer100, scale, searchFoods, targets,
-  type Food, type NutrientKey, type Per100,
+  displayName, type Food, type NutrientKey, type Per100,
 } from '../food/core';
 import { mergeWeighins } from '../health/core';
 import { waterOn } from '../food/water';
@@ -158,6 +158,7 @@ function AddFood({ date, meal, onDone }: { date: string; meal: Meal; onDone: () 
 
 function FoodSearch({ onPick, autoFocus = true }: { onPick: (f: Food) => void; autoFocus?: boolean }) {
   const cat = useCatalog();
+  const lang = useData().settings.foodLanguage ?? 'en';
   const [q, setQ] = useState('');
   const hits = useMemo(() => searchFoods(cat.index, q, { boost: cat.boost, limit: 40 }), [cat.index, cat.boost, q]);
   return (
@@ -174,7 +175,7 @@ function FoodSearch({ onPick, autoFocus = true }: { onPick: (f: Food) => void; a
         {hits.map((f) => (
           <li key={f.key}>
             <button className="row" onClick={() => onPick(f)}>
-              <span className="row-main"><span>{f.name}</span>
+              <span className="row-main"><span>{displayName(f, lang)}</span>
                 <span className="muted tiny">{[f.brand, SOURCE_LABEL[f.source] ?? f.source].filter(Boolean).join(' · ')}</span></span>
               <span className="row-value"><span className="num-inline">{f.per100.kcal != null ? r0(f.per100.kcal) : '–'}</span><span className="muted tiny"> kcal/100 g</span></span>
             </button>
@@ -186,6 +187,7 @@ function FoodSearch({ onPick, autoFocus = true }: { onPick: (f: Food) => void; a
 }
 
 function AmountForm({ food, date, meal: initialMeal, onBack, onDone }: { food: Food; date: string; meal: Meal; onBack: () => void; onDone: () => void }) {
+  const lang = useData().settings.foodLanguage ?? 'en';
   const [portion, setPortion] = useState(food.portions.length ? 0 : -1); // -1 = grams
   const [count, setCount] = useState('1');
   const [grams, setGrams] = useState('100');
@@ -199,7 +201,7 @@ function AmountForm({ food, date, meal: initialMeal, onBack, onDone }: { food: F
       const nutrients: Record<string, number | null> = {};
       for (const [k] of NUTRIENTS.slice(5)) nutrients[k] = n[k] ?? null;
       const entry: Omit<FoodEntry, 'id'> = {
-        date, name: food.brand ? `${food.name} (${food.brand})` : food.name, grams: g, meal,
+        date, name: food.brand ? `${displayName(food, lang)} (${food.brand})` : displayName(food, lang), grams: g, meal,
         kcal: n.kcal ?? 0, protein: n.protein ?? 0, carbs: n.carbs ?? 0, fat: n.fat ?? 0, fibre: n.fibre ?? null, nutrients,
         portion: portion >= 0 ? `${count} × ${food.portions[portion][0]} (${fmt1(g)} g)` : null, foodId: food.key, source: food.source,
       };
@@ -207,7 +209,7 @@ function AmountForm({ food, date, meal: initialMeal, onBack, onDone }: { food: F
       onDone();
     }}>
       <button type="button" className="link" onClick={onBack}>‹ Back</button>
-      <h2>{food.name}</h2>
+      <h2>{displayName(food, lang)}</h2>
       <p className="muted tiny">{SOURCE_LABEL[food.source] ?? food.source}{food.licence ? ` · ${food.licence}` : ''} · per 100 g: {food.per100.kcal ?? '–'} kcal, {food.per100.protein ?? '–'} g protein</p>
       {food.portions.length > 0 && (
         <label className="field"><span>Amount</span>
