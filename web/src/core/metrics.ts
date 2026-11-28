@@ -87,7 +87,7 @@ export function e1rmSeries(sets: SetEntry[], sessions: Map<string, Session>): E1
 export const HARD_SET_MAX_RIR = 4;
 
 export function isHardSet(s: SetEntry): boolean {
-  return s.done && s.reps > 0 && (s.rir == null || s.rir <= HARD_SET_MAX_RIR);
+  return s.done && (s.reps > 0 || (s.holdSec ?? 0) > 0) && (s.rir == null || s.rir <= HARD_SET_MAX_RIR);
 }
 
 /**
