@@ -5,17 +5,22 @@ import { mapRecords, type ReadType } from './core';
 const DAY = 86_400_000;
 
 /** Each permission, asked for one by one, with the reason shown on screen. */
-export const PERMISSIONS: { type: ReadType | 'history'; label: string; why: string }[] = [
+export const PERMISSIONS: { type: ReadType | 'history' | 'distance' | 'speed' | 'power' | 'elevation'; label: string; why: string }[] = [
   { type: 'sleep', label: 'Sleep', why: 'Sleep sessions and stages, to show how long and how you slept.' },
   { type: 'restingHeartRate', label: 'Resting heart rate', why: 'Daily resting heart rate against your own recent average.' },
   { type: 'hrv', label: 'Heart rate variability', why: 'Daily RMSSD against your own recent average.' },
   { type: 'weight', label: 'Weight', why: 'Merged with the weigh-ins you log here, without counting one twice.' },
   { type: 'bodyFat', label: 'Body fat', why: 'Body-fat readings from a scale, shown on the body view.' },
-  { type: 'exercise', label: 'Exercise sessions', why: 'Sessions recorded by your watch, listed next to your workouts.' },
+  { type: 'exercise', label: 'Exercise sessions', why: 'Sessions recorded by your watch with their segments, laps and cadence, listed next to your workouts.' },
+  { type: 'distance', label: 'Distance', why: 'Distance inside each exercise session, for pace and records.' },
+  { type: 'speed', label: 'Speed', why: 'Speed inside each exercise session, for pace and speed trends.' },
+  { type: 'power', label: 'Power', why: 'Watts inside bike and rower sessions, for the power trend.' },
+  { type: 'elevation', label: 'Elevation gained', why: 'Climb inside runs, walks and hikes.' },
+  { type: 'vo2Max', label: 'VO2 max', why: 'Estimates from your watch, shown next to cardio.' },
   { type: 'steps', label: 'Steps', why: 'Steps per day.' },
-  { type: 'heartRate', label: 'Heart rate', why: 'Daily average, lowest and highest heart rate.' },
-  { type: 'activeCalories', label: 'Active calories', why: 'Daily active energy, for the food view later.' },
-  { type: 'totalCalories', label: 'Total calories', why: 'Daily total energy, for the food view later.' },
+  { type: 'heartRate', label: 'Heart rate', why: 'Daily average, lowest and highest heart rate, and the curve inside each exercise session for heart-rate zones.' },
+  { type: 'activeCalories', label: 'Active calories', why: 'Daily active energy.' },
+  { type: 'totalCalories', label: 'Total calories', why: 'Daily total energy, and the device estimate inside each exercise session.' },
   { type: 'history', label: 'Older history', why: 'Without it Health Connect only shares the last 30 days.' },
 ];
 
@@ -26,7 +31,13 @@ export const PERMISSIONS: { type: ReadType | 'history'; label: string; why: stri
 export type Coverage = Partial<Record<ReadType, { from: number; to: number }>>;
 
 /** Version of the coverage marks; older marks (from builds that could store a wrong one) are dropped. */
-export const COVERAGE_VERSION = 2;
+// 3: exercise sessions now carry their detail, so the year is read again once.
+export const COVERAGE_VERSION = 3;
+
+/** Types read on their own; distance, speed, power and elevation are only read inside exercise sessions. */
+const DETAIL_ONLY = new Set(['history', 'distance', 'speed', 'power', 'elevation']);
+/** Exercise chunks also read the detail of each session, so they cover fewer days. */
+const CHUNK_DAYS: Partial<Record<ReadType, number>> = { exercise: 7 };
 
 export interface ChunkResult {
   type: ReadType;
@@ -74,12 +85,13 @@ export async function readHealth(plugin: HealthConnectPlugin, granted: string[],
   const errors: Partial<Record<ReadType, string>> = {};
   const next: Coverage = { ...coverage };
   for (const p of PERMISSIONS) {
-    if (p.type === 'history' || !granted.includes(p.type)) continue;
-    const type = p.type;
+    if (DETAIL_ONLY.has(p.type) || !granted.includes(p.type)) continue;
+    const type = p.type as ReadType;
+    const days = CHUNK_DAYS[type] ?? chunkDays;
     const cov = coverage[type];
     const ranges: [number, number][] = cov
-      ? [...chunks(Math.max(earliest, cov.to - 3 * DAY), now, chunkDays), ...chunks(earliest, Math.min(cov.from, now), chunkDays)]
-      : chunks(earliest, now, chunkDays);
+      ? [...chunks(Math.max(earliest, cov.to - 3 * DAY), now, days), ...chunks(earliest, Math.min(cov.from, now), days)]
+      : chunks(earliest, now, days);
     opts.onStatus?.(type, 'reading');
     counts[type] = 0;
     try {

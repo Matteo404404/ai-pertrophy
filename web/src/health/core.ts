@@ -1,5 +1,6 @@
 import { addDays, today } from '../core/dates';
-import type { HealthKind, HealthRecord, SleepStage, WeighIn, WeighInSource } from '../core/types';
+import type { ExerciseDetail, HealthKind, HealthRecord, SleepStage, WeighIn, WeighInSource } from '../core/types';
+import { OWN_PACKAGE } from '../core/cardio';
 
 /** Local calendar day of an epoch-ms instant. */
 export function localDay(ms: number): string {
@@ -23,11 +24,34 @@ const num = (v: unknown): number | null => (typeof v === 'number' && Number.isFi
 /** Bridge read types and the stored kind each maps to. Weight goes to weigh-ins instead. */
 export const READ_TYPES = {
   sleep: 'sleep', restingHeartRate: 'restingHr', hrv: 'hrv', steps: 'steps', heartRate: 'heartRate',
-  activeCalories: 'activeKcal', totalCalories: 'totalKcal', exercise: 'exercise', bodyFat: 'bodyFat',
+  activeCalories: 'activeKcal', totalCalories: 'totalKcal', exercise: 'exercise', bodyFat: 'bodyFat', vo2Max: 'vo2max',
 } as const satisfies Record<string, HealthKind>;
 export type ReadType = keyof typeof READ_TYPES | 'weight';
 
-export function mapRecords(type: ReadType, raw: RawRecord[], day = localDay): { health: HealthRecord[]; weighins: WeighIn[] } {
+/** Heart-rate samples averaged per minute, so a long session stays small. */
+export function perMinute(samples: [number, number][]): [number, number][] {
+  const by = new Map<number, number[]>();
+  for (const [t, v] of samples) if (Number.isFinite(t) && Number.isFinite(v)) { const m = Math.floor(t / 60_000) * 60_000; by.set(m, [...(by.get(m) ?? []), v]); }
+  return [...by].sort((a, b) => a[0] - b[0]).map(([m, vs]) => [m, Math.round(vs.reduce((a, b) => a + b, 0) / vs.length)]);
+}
+
+function exerciseDetail(d: unknown): ExerciseDetail | null {
+  if (!d || typeof d !== 'object') return null;
+  const o = d as Record<string, unknown>;
+  const out: ExerciseDetail = {};
+  for (const k of ['distanceM', 'kcal', 'steps', 'elevationM', 'avgSpeed', 'avgWatts', 'maxWatts', 'avgCadence'] as const) { const v = num(o[k]); if (v != null) out[k] = v; }
+  if (Array.isArray(o.hr)) { const hr = perMinute(o.hr as [number, number][]); if (hr.length) out.hr = hr; }
+  const spans = (v: unknown) => (Array.isArray(v) ? (v as Record<string, unknown>[]).filter((s) => num(s.start) != null && num(s.end) != null) : []);
+  const seg = spans(o.segments).map((s) => ({ start: num(s.start)!, end: num(s.end)!, type: num(s.type) ?? 0, reps: num(s.reps) }));
+  const laps = spans(o.laps).map((s) => ({ start: num(s.start)!, end: num(s.end)!, lengthM: num(s.lengthM) }));
+  if (seg.length) out.segments = seg;
+  if (laps.length) out.laps = laps;
+  return Object.keys(out).length ? out : null;
+}
+
+export function mapRecords(type: ReadType, rawAll: RawRecord[], day = localDay): { health: HealthRecord[]; weighins: WeighIn[] } {
+  // Records the app wrote itself are not read back, so nothing returns as a duplicate.
+  const raw = rawAll.filter((r) => r.origin !== OWN_PACKAGE);
   if (type === 'weight') {
     const weighins = raw
       .filter((r) => r.id && num(r.start) != null && (num(r.kg) ?? 0) > 0)
@@ -64,8 +88,10 @@ export function mapRecords(type: ReadType, raw: RawRecord[], day = localDay): { 
     } else if (kind === 'exercise') {
       rec.exerciseType = num(r.exerciseType);
       rec.title = typeof r.title === 'string' ? r.title : null;
+      const detail = exerciseDetail(r.detail);
+      if (detail) rec.detail = detail;
     } else {
-      rec.value = num(r.bpm) ?? num(r.rmssdMs) ?? num(r.percent);
+      rec.value = num(r.bpm) ?? num(r.rmssdMs) ?? num(r.percent) ?? num(r.vo2);
       if (rec.value == null) continue;
     }
     health.push(rec);

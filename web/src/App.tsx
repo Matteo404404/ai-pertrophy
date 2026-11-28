@@ -15,6 +15,8 @@ import { TemplateBreakdown } from './ui/Breakdown';
 import { MusclePage } from './ui/Muscles';
 import { RecoveryTab } from './ui/Recovery';
 import { DayPage } from './ui/Day';
+import { HealthConnect, hasHealthConnect } from './health/bridge';
+import { writeHealth } from './health/writer';
 import { RestBar, RestProvider } from './ui/rest';
 import { SettingsPage } from './ui/Settings';
 import { TemplateEditor, TrainTab } from './ui/Train';
@@ -37,6 +39,21 @@ function useTheme() {
     mq.addEventListener('change', apply);
     return () => mq.removeEventListener('change', apply);
   }, [settings.theme]);
+}
+
+/** On Android, write what changed to Health Connect a few seconds after the last change. */
+function useHealthWrites() {
+  const data = useData();
+  useEffect(() => {
+    if (!hasHealthConnect()) return;
+    const t = setTimeout(async () => {
+      try {
+        const { granted } = await HealthConnect.grantedPermissions();
+        if (granted.some((g) => g.startsWith('write:'))) await writeHealth(HealthConnect, granted);
+      } catch { /* not installed or no permission: nothing to write */ }
+    }, 8000);
+    return () => clearTimeout(t);
+  }, [data]);
 }
 
 function ScreenView({ screen }: { screen: Screen }) {
@@ -63,6 +80,7 @@ export default function App() {
   const [tab, setTab] = useState<Tab>('home');
   const [stack, setStack] = useState<Screen[]>([]);
   useTheme();
+  useHealthWrites();
   useEffect(() => {
     window.scrollTo(0, 0);
   }, [tab, stack.length]);

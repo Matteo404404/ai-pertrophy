@@ -172,7 +172,7 @@ export interface WeighIn extends Synced {
   origin?: string | null;
 }
 
-export const HEALTH_KINDS = ['sleep', 'restingHr', 'hrv', 'steps', 'heartRate', 'activeKcal', 'totalKcal', 'exercise', 'bodyFat'] as const;
+export const HEALTH_KINDS = ['sleep', 'restingHr', 'hrv', 'steps', 'heartRate', 'activeKcal', 'totalKcal', 'exercise', 'bodyFat', 'vo2max'] as const;
 export type HealthKind = (typeof HEALTH_KINDS)[number];
 
 export interface SleepStage {
@@ -316,6 +316,8 @@ export interface Settings {
   progression?: { low: number; high: number; rir: number; step: number };
   /** preferred Health Connect source app per measure, e.g. { restingHr: 'com.fitbit.FitbitMobile' } */
   healthSources?: Partial<Record<'restingHr' | 'hrv' | 'sleep' | 'exercise', string>> | null;
+  /** writing to Health Connect per kind; a kind is written when its permission is granted and it is not switched off */
+  healthWrite?: Partial<Record<string, boolean>> | null;
   /** time ranges already read from Health Connect per type, epoch ms */
   healthCoverage?: Record<string, { from: number; to: number }> | null;
   healthCoverageVersion?: number;

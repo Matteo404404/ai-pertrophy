@@ -1,4 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
+import { writeHealth } from '../health/writer';
+import { WRITE_KINDS, writePermission } from '../health/write';
 import { hcLabel } from '../core/cardio';
 import { addDays, daysBetween, today } from '../core/dates';
 import type { HealthRecord } from '../core/types';
@@ -91,6 +93,7 @@ function Connect() {
       });
       saveHealthSync(res.coverage, now);
       setResult(res);
+      writeHealth(HealthConnect, granted).catch(() => {});
     } catch {
       setError('Reading from Health Connect failed.');
     } finally {
@@ -118,7 +121,7 @@ function Connect() {
       {granted.length === 0 ? (
         <>
           <h2>Read from Health Connect</h2>
-          <p className="muted small">Read only. Nothing is written, shared or uploaded. Choose what to allow:</p>
+          <p className="muted small">Choose what to read. Writing what you log here is a separate choice below, after the first permission. Nothing is uploaded.</p>
           {asked && <p className="small" role="status">No permission was given. You can choose again, or allow access in Health Connect.</p>}
         </>
       ) : (
@@ -148,10 +151,62 @@ function Connect() {
           <button className="btn" disabled={busy || !chosen.some((c) => missing.some((m) => m.type === c))} onClick={request}>Allow in Health Connect</button>
         </details>
       )}
+      {granted.length > 0 && <WriteSection granted={granted} onGranted={(g) => setState({ kind: 'ready', granted: g })} />}
       {busy && <ReadProgress progress={progress} />}
       {result && <SyncReport result={result} />}
       {error && <p className="small" role="alert">{error}</p>}
     </section>
+  );
+}
+
+/** Writing to Health Connect: a switch per kind, on once its permission is granted. */
+function WriteSection({ granted, onGranted }: { granted: string[]; onGranted: (g: string[]) => void }) {
+  const data = useData();
+  const [msg, setMsg] = useState('');
+  const missing = WRITE_KINDS.filter((k) => !granted.includes(writePermission(k.kind)));
+  const allow = async () => {
+    try {
+      const { granted: g } = await HealthConnect.requestHealthPermissions({ types: missing.map((k) => writePermission(k.kind)) });
+      onGranted(g);
+      const r = await writeHealth(HealthConnect, g);
+      setMsg(`Written: ${r.written}${r.failed ? `, refused by Health Connect: ${r.failed}` : ''}.`);
+    } catch {
+      setMsg('Health Connect did not open. Try again.');
+    }
+  };
+  const writeNow = async () => {
+    setMsg('Writing…');
+    try {
+      const r = await writeHealth(HealthConnect, granted);
+      setMsg(`Written: ${r.written}, deleted: ${r.removed}${r.failed ? `, refused by Health Connect: ${r.failed}` : ''}.`);
+    } catch {
+      setMsg('Writing failed. Nothing in the app changed; it tries again after the next change.');
+    }
+  };
+  return (
+    <details>
+      <summary className="small">Write to Health Connect</summary>
+      <p className="muted tiny">What you log here goes to Health Connect, so other apps see it. Editing replaces the record there and deleting removes it. The app never reads back its own records, and a watch session that matches a logged one is counted once.</p>
+      <ul className="list perm-list">
+        {WRITE_KINDS.map((k) => {
+          const ok = granted.includes(writePermission(k.kind));
+          return (
+            <li key={k.kind}>
+              <label className="perm">
+                <input type="checkbox" disabled={!ok} checked={ok && data.settings.healthWrite?.[k.kind] !== false}
+                  onChange={(e) => saveSettings({ healthWrite: { ...data.settings.healthWrite, [k.kind]: e.target.checked } })} />
+                <span><span>{k.label}{ok ? '' : ' (not allowed yet)'}</span><span className="muted tiny">{k.why}</span></span>
+              </label>
+            </li>
+          );
+        })}
+      </ul>
+      <div className="button-row">
+        {missing.length > 0 && <button className="btn small" onClick={allow}>Allow writing</button>}
+        {missing.length < WRITE_KINDS.length && <button className="btn small" onClick={writeNow}>Write now</button>}
+      </div>
+      {msg && <p className="small" role="status">{msg}</p>}
+    </details>
   );
 }
 

@@ -1,5 +1,6 @@
 import { Capacitor, registerPlugin } from '@capacitor/core';
 import type { RawRecord, ReadType } from './core';
+import type { OutRecord, WriteKind } from './write';
 
 export type Availability = 'available' | 'not_installed' | 'update_required' | 'unsupported';
 
@@ -10,6 +11,9 @@ export interface HealthConnectPlugin {
   grantedPermissions(): Promise<{ granted: string[] }>;
   requestHealthPermissions(options: { types: string[] }): Promise<{ granted: string[] }>;
   read(options: { type: ReadType; startMs: number; endMs: number }): Promise<{ records: RawRecord[] }>;
+  /** Insert or replace by clientRecordId; returns the clientIds written and those Health Connect refused. */
+  write(options: { records: OutRecord[] }): Promise<{ ok: string[]; failed: string[] }>;
+  remove(options: { kind: WriteKind; clientIds: string[] }): Promise<void>;
 }
 
 export const HealthConnect = registerPlugin<HealthConnectPlugin>('HealthConnect');
