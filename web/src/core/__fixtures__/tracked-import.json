@@ -1,0 +1,153 @@
+{
+ "format": "ai-pertrophy-backup",
+ "version": 1,
+ "exportedAt": "2026-11-28T14:43:30.000Z",
+ "data": {
+  "exercises": [
+   {
+    "id": "trk-e-curl",
+    "name": "Nordic Thing",
+    "equipment": null,
+    "unilateral": false,
+    "primary": [
+     "hamstrings"
+    ],
+    "secondary": [],
+    "custom": true
+   },
+   {
+    "id": "trk-e-sb",
+    "name": "Smith Bench Press",
+    "equipment": "Smith Machine",
+    "unilateral": false,
+    "primary": [
+     "chest"
+    ],
+    "secondary": [
+     "triceps",
+     "front_delts"
+    ],
+    "custom": true
+   }
+  ],
+  "sessions": [
+   {
+    "id": "trk-s1",
+    "date": "2026-01-05",
+    "startedAt": 1767607200000,
+    "endedAt": 1767610800000,
+    "name": "Full body A",
+    "templateId": null
+   },
+   {
+    "id": "trk-s2",
+    "date": "2026-01-08",
+    "startedAt": 1767873600000,
+    "endedAt": 1767873600000,
+    "name": "Extra day",
+    "templateId": null
+   }
+  ],
+  "sets": [
+   {
+    "id": "trk-a1",
+    "sessionId": "trk-s1",
+    "exerciseId": "leg-press",
+    "order": 0,
+    "weight": 130.0,
+    "reps": 10,
+    "rir": 2,
+    "done": true,
+    "at": 1767607800000
+   },
+   {
+    "id": "trk-a2",
+    "sessionId": "trk-s1",
+    "exerciseId": "leg-press",
+    "order": 1,
+    "weight": 140.0,
+    "reps": 8,
+    "rir": 1,
+    "done": true,
+    "at": 1767608400000
+   },
+   {
+    "id": "trk-a3",
+    "sessionId": "trk-s1",
+    "exerciseId": "trk-e-sb",
+    "order": 2,
+    "weight": 60.0,
+    "reps": 6,
+    "rir": null,
+    "done": true,
+    "at": 1767609600000
+   },
+   {
+    "id": "trk-a4",
+    "sessionId": "trk-s2",
+    "exerciseId": "trk-e-curl",
+    "order": 0,
+    "weight": 0.0,
+    "reps": 5,
+    "rir": 0,
+    "done": true,
+    "at": 1767862800000
+   }
+  ],
+  "templates": [
+   {
+    "id": "trk-wg1",
+    "name": "Full body A",
+    "items": [
+     {
+      "exerciseId": "leg-press",
+      "sets": 3,
+      "reps": "6-10",
+      "rir": 1,
+      "restSec": 180
+     },
+     {
+      "exerciseId": "trk-e-sb",
+      "sets": 2,
+      "reps": "4-6",
+      "rir": 1,
+      "restSec": 150
+     },
+     {
+      "exerciseId": "trk-e-curl",
+      "sets": 1,
+      "reps": null,
+      "rir": null,
+      "restSec": null
+     }
+    ]
+   },
+   {
+    "id": "trk-wg3",
+    "name": "Legs B",
+    "items": [
+     {
+      "exerciseId": "leg-press",
+      "sets": 3,
+      "reps": "6-10",
+      "rir": 1,
+      "restSec": 180
+     }
+    ]
+   }
+  ],
+  "weighins": [
+   {
+    "id": "trk-b1",
+    "date": "2026-01-05",
+    "kg": 75.4
+   },
+   {
+    "id": "trk-b2",
+    "date": "2026-01-06",
+    "kg": 75.1
+   }
+  ],
+  "food": []
+ }
+}
