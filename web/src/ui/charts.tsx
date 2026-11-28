@@ -1,5 +1,6 @@
 import { useId, useRef, useState, type PointerEvent as RPointerEvent, type WheelEvent as RWheelEvent } from 'react';
-import { fmt1 } from './kit';
+import { addDays, weekStart } from '../core/dates';
+import { fmt1, fmtDate } from './kit';
 
 export interface Pt { x: number; y: number }
 export interface Series {
@@ -150,5 +151,34 @@ export function TimeChart({ series, bands = [], refs = [], xLabel, yFmt = fmt1, 
         {dom && <button type="button" className="link small" onClick={() => { setDom(null); setCursor(null); }}>Show all</button>}
       </div>
     </div>
+  );
+}
+
+/** Calendar of the last `weeks` weeks, Monday on top, each day shaded by its count. */
+export function CalendarHeat({ counts, end, weeks = 26, unit = 'sets' }: { counts: Map<string, number>; end: string; weeks?: number; unit?: string }) {
+  const first = addDays(weekStart(end), -7 * (weeks - 1));
+  const max = Math.max(1, ...counts.values());
+  const cell = 11, gap = 2, top = 14;
+  const W = weeks * (cell + gap), H = top + 7 * (cell + gap);
+  const days = Array.from({ length: weeks * 7 }, (_, i) => addDays(first, i));
+  const active = days.filter((d) => (counts.get(d) ?? 0) > 0 && d <= end).length;
+  return (
+    <figure className="calheat">
+      <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={`${active} training days in the last ${weeks} weeks`}>
+        {Array.from({ length: weeks }, (_, w) => addDays(first, w * 7)).map((d, w) => (
+          d.slice(8) <= '07' ? <text key={d} x={w * (cell + gap)} y={9} className="chart-label">{fmtDate(d, { month: 'short' })}</text> : null
+        ))}
+        {days.map((d, i) => {
+          const v = counts.get(d) ?? 0;
+          return (
+            <rect key={d} x={Math.floor(i / 7) * (cell + gap)} y={top + (i % 7) * (cell + gap)} width={cell} height={cell} rx={2.5}
+              className={d > end ? 'cal-future' : v ? 'cal-on' : 'cal-off'} style={v ? { opacity: 0.35 + 0.65 * (v / max) } : undefined}>
+              <title>{`${fmtDate(d)}: ${v} ${unit}`}</title>
+            </rect>
+          );
+        })}
+      </svg>
+      <figcaption className="muted tiny">{active} days in the last {weeks} weeks. Darker means more {unit}.</figcaption>
+    </figure>
   );
 }

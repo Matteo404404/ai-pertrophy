@@ -1,12 +1,11 @@
 import { useMemo, useState } from 'react';
-import { addDays, daysBetween, today } from '../core/dates';
-import { e1rm, e1rmSeries, MAX_E1RM_REPS, repRecords } from '../core/metrics';
-import { MUSCLE_LABEL, type Exercise } from '../core/types';
+import { e1rm } from '../core/metrics';
+import type { Exercise } from '../core/types';
 import { exerciseMap, sessionMap, useData } from '../store';
-import { ExerciseForm, ExercisePicker } from './ExercisePicker';
+import { ExercisePicker } from './ExercisePicker';
 import { Insights } from './Insights';
 import { MuscleAnalytics } from './Muscles';
-import { Empty, fmtDate, fmtKg, Icon, LineChart, Num, Page, Segmented, Sheet, useNav } from './kit';
+import { Empty, fmtDate, fmtKg, Icon, Page, Segmented, useNav } from './kit';
 
 export function ProgressTab() {
   const [view, setView] = useState<'records' | 'muscles' | 'insights'>('records');
@@ -59,75 +58,6 @@ function Records() {
         ))}
       </ul>
     </>
-  );
-}
-
-export function ExerciseDetail({ id }: { id: string }) {
-  const data = useData();
-  const nav = useNav();
-  const [editing, setEditing] = useState(false);
-  const ex = exerciseMap(data).get(id);
-  const sessions = sessionMap(data);
-  const sets = data.sets.filter((s) => s.exerciseId === id && s.done);
-  const series = e1rmSeries(sets, sessions);
-  const recs = repRecords(sets, sessions, MAX_E1RM_REPS);
-  const best = series.reduce((m, p) => Math.max(m, p.value), 0);
-  const recent = [...new Set(sets.map((s) => s.sessionId))]
-    .map((sid) => sessions.get(sid)!).filter(Boolean)
-    .sort((a, b) => b.date.localeCompare(a.date)).slice(0, 8);
-  const origin = series[0]?.date ?? today();
-  return (
-    <Page title={ex?.name ?? 'Exercise'} back action={<button className="link" onClick={() => setEditing(true)}>Edit</button>}>
-      <p className="muted small">
-        {ex?.primary.length ? ex.primary.map((m) => MUSCLE_LABEL[m]).join(', ') : 'No muscles set'}
-        {ex?.secondary.length ? ` · also ${ex.secondary.map((m) => MUSCLE_LABEL[m]).join(', ')}` : ''}
-      </p>
-      {sets.length === 0 ? <Empty title="Not trained yet" /> : (
-        <>
-          <section className="card">
-            <span className="muted small">{ex?.bodyweight ? 'Best estimated 1RM, bodyweight included' : 'Best estimated 1RM'}</span>
-            {best > 0 ? <Num value={fmtKg(best)} unit="kg" /> : <p className="muted">Needs a set of {MAX_E1RM_REPS} reps to failure or fewer.</p>}
-            <LineChart line={series.map((p) => ({ x: daysBetween(origin, p.date), y: p.value }))}
-              xLabel={(x) => fmtDate(addDays(origin, x), { month: 'short', year: '2-digit' })} />
-            <p className="muted tiny">Best set per day, Epley formula on reps plus RIR. An estimate, not a tested max.
-              {ex?.bodyweight ? ' The load is bodyweight plus added weight, as logged, so it also moves with your bodyweight.' : ''}</p>
-          </section>
-          {recs.length > 0 && (
-            <section className="card">
-              <h2>Rep records</h2>
-              <p className="muted tiny">Heaviest weight lifted for at least this many reps.</p>
-              <div className="rep-grid">
-                {recs.map((r) => (
-                  <div key={r.reps} className="rep-cell">
-                    <span className="muted tiny">{r.reps} {r.reps === 1 ? 'rep' : 'reps'}</span>
-                    <span className="num-inline">{fmtKg(r.weight)}</span>
-                    <span className="muted tiny">{fmtDate(r.date, { day: 'numeric', month: 'short', year: '2-digit' })}</span>
-                  </div>
-                ))}
-              </div>
-            </section>
-          )}
-          <section className="card">
-            <h2>Recent sessions</h2>
-            <ul className="list">
-              {recent.map((s) => (
-                <li key={s.id}>
-                  <button className="row" onClick={() => nav.push({ kind: 'session', id: s.id })}>
-                    <span className="row-main">
-                      <span className="muted small">{fmtDate(s.date)}</span>
-                      <span>{sets.filter((x) => x.sessionId === s.id).sort((a, b) => a.order - b.order).map((x) => `${fmtKg(x.weight)}×${x.reps}`).join('  ')}</span>
-                    </span>
-                  </button>
-                </li>
-              ))}
-            </ul>
-          </section>
-        </>
-      )}
-      <Sheet open={editing} onClose={() => setEditing(false)} title="Edit exercise">
-        <ExerciseForm initial={ex ?? { id, primary: [], secondary: [] }} onSaved={() => setEditing(false)} />
-      </Sheet>
-    </Page>
   );
 }
 

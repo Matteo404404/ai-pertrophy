@@ -386,3 +386,22 @@ textarea.note:focus { outline: none; border-color: var(--accent); }
 .share-row .row-main .bar-track { height: 6px; margin-top: 4px; }
 .pairs-row.three { grid-template-columns: 1.2fr 0.8fr 1.2fr; }
 .weeks-behind summary { cursor: pointer; color: var(--accent); font-weight: 600; min-height: 40px; display: flex; align-items: center; }
+
+/* Exercise page */
+.calheat { margin: 0; display: flex; flex-direction: column; gap: 6px; }
+.calheat svg { width: 100%; height: auto; }
+.cal-on { fill: var(--accent); }
+.cal-off { fill: var(--surface-2); }
+.cal-future { fill: none; }
+.dist-row { display: grid; grid-template-columns: 52px 1fr 64px; gap: 10px; align-items: center; font-size: 14px; }
+.dist-row .num-inline { text-align: right; }
+.set-line { display: flex; flex-wrap: wrap; gap: 6px 14px; font-variant-numeric: tabular-nums; }
+.set-chip { display: inline-flex; gap: 6px; align-items: baseline; }
+.delta { font-size: 12px; font-weight: 700; }
+.delta.up { color: var(--accent); }
+.delta.down { color: var(--danger); }
+.hist-card { display: flex; flex-direction: column; gap: 6px; padding: 12px 0; border-bottom: 1px solid var(--line); text-align: left; width: 100%; }
+.muscle-line { display: flex; flex-wrap: wrap; gap: 6px; }
+.muscle-tag { font-size: 13px; font-weight: 600; padding: 4px 10px; border-radius: 999px; background: var(--accent-soft); color: var(--accent); }
+.muscle-tag.secondary { background: var(--surface-2); color: var(--muted); }
+.legend-line { display: flex; flex-wrap: wrap; gap: 4px 14px; }

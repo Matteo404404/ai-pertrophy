@@ -5,7 +5,8 @@ import { FoodTab } from './ui/Food';
 import { HomeTab } from './ui/Home';
 import { HistoryTab, SessionDetail } from './ui/History';
 import { Icon, NavContext, type Screen } from './ui/kit';
-import { ExerciseDetail, LibraryPage, ProgressTab } from './ui/Progress';
+import { LibraryPage, ProgressTab } from './ui/Progress';
+import { ExercisePage } from './ui/Exercise';
 import { ProgramEditor } from './ui/Programs';
 import { LimitsPage } from './ui/Limits';
 import { CalculatorsPage } from './ui/Calculators';
@@ -39,7 +40,7 @@ function useTheme() {
 
 function ScreenView({ screen }: { screen: Screen }) {
   switch (screen.kind) {
-    case 'exercise': return <ExerciseDetail id={screen.id} />;
+    case 'exercise': return <ExercisePage id={screen.id} />;
     case 'session': return <SessionDetail id={screen.id} />;
     case 'template': return <TemplateEditor id={screen.id} />;
     case 'library': return <LibraryPage />;
