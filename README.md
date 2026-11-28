@@ -1,4 +1,4 @@
-# AI_pertrophy
+# ai-pertrophy
 
 A PyQt6 desktop app for logging hypertrophy training, sleep and nutrition. It forecasts strength progress per exercise with a Banister fitness-fatigue heuristic and, once an exercise has 14 or more logged sessions and a trained checkpoint is present, an LSTM model.
 
