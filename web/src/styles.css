@@ -290,3 +290,4 @@ textarea.note {
   background: var(--surface-2); color: var(--text); padding: 10px 12px; font: inherit; font-size: 15px;
 }
 textarea.note:focus { outline: none; border-color: var(--accent); }
+.template-fields.three { grid-template-columns: 1fr 1fr 1fr; }

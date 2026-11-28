@@ -7,6 +7,7 @@ import { Icon, NavContext, type Screen } from './ui/kit';
 import { ExerciseDetail, LibraryPage, ProgressTab } from './ui/Progress';
 import { ProgramEditor } from './ui/Programs';
 import { LimitsPage } from './ui/Limits';
+import { CalculatorsPage } from './ui/Calculators';
 import { RecoveryTab } from './ui/Recovery';
 import { RestBar, RestProvider } from './ui/rest';
 import { SettingsPage } from './ui/Settings';
@@ -42,6 +43,7 @@ function ScreenView({ screen }: { screen: Screen }) {
     case 'history': return <HistoryTab />;
     case 'program': return <ProgramEditor id={screen.id} />;
     case 'limits': return <LimitsPage />;
+    case 'calculators': return <CalculatorsPage />;
   }
 }
 

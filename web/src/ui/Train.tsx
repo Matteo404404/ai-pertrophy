@@ -66,6 +66,10 @@ function TrainHome() {
         <span className="row-main"><span>History</span><span className="muted small">{plural(data.sessions.filter((s) => s.endedAt != null).length, 'finished workout')}</span></span>
         <Icon name="chevron" size={18} />
       </button>
+      <button className="row nav-row" onClick={() => nav.push({ kind: 'calculators' })}>
+        <span className="row-main"><span>Calculators</span><span className="muted small">1RM, plates, warm-up</span></span>
+        <Icon name="chevron" size={18} />
+      </button>
       <button className="row nav-row" onClick={() => nav.push({ kind: 'library' })}>
         <span className="row-main"><span>Exercise library</span><span className="muted small">Records, history and muscles per exercise</span></span>
         <Icon name="chevron" size={18} />
