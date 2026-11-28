@@ -57,6 +57,10 @@ function TrainHome() {
         ))}
       </ul>
 
+      <button className="row nav-row" onClick={() => nav.push({ kind: 'phases' })}>
+        <span className="row-main"><span>Phases and goals</span><span className="muted small">Roadmap with weekly goals</span></span>
+        <Icon name="chevron" size={18} />
+      </button>
       <ProgramsRow />
       <button className="row nav-row" onClick={() => nav.push({ kind: 'limits' })}>
         <span className="row-main"><span>Injuries and limits</span><span className="muted small">{plural(data.limitations.filter((l) => !l.to || l.to >= today()).length, 'active limitation')}</span></span>

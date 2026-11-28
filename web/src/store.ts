@@ -5,7 +5,7 @@ import { nextStamp } from './core/devicesync';
 import { COVERAGE_VERSION } from './health/sync';
 import { today } from './core/dates';
 import library from './data/exercises.json';
-import { emptyData, LIST_KEYS, type CardioEntry, type Experiment, type MealPlan, type Limitation, type Program, type Synced, type AppData, type Exercise, type FoodEntry, type Session, type SetEntry, type Settings, type Template, type WeighIn, type HealthRecord, type UserFood } from './core/types';
+import { emptyData, LIST_KEYS, type CardioEntry, type Experiment, type MealPlan, type Phase, type Limitation, type Program, type Synced, type AppData, type Exercise, type FoodEntry, type Session, type SetEntry, type Settings, type Template, type WeighIn, type HealthRecord, type UserFood } from './core/types';
 import { commit, loadAll, type Change, type StoreName } from './db';
 
 const LIBRARY = library as Exercise[];
@@ -174,6 +174,24 @@ export function updateSession(id: string, patch: Partial<Session>) {
 
 export function deleteSession(id: string) {
   write({ sessions: tomb(data.sessions.filter((x) => x.id === id)), sets: tomb(data.sets.filter((x) => x.sessionId === id)) });
+}
+
+// --- Phases and schedule ---
+
+export function savePhase(p: Phase) {
+  write({ phases: [p] });
+}
+
+export function deletePhase(id: string) {
+  write({ phases: tomb(data.phases.filter((x) => x.id === id)) });
+}
+
+export function scheduleTemplate(templateId: string, date: string) {
+  write({ schedule: [{ id: uid(), date, templateId }] });
+}
+
+export function deleteSchedule(id: string) {
+  write({ schedule: tomb(data.schedule.filter((x) => x.id === id)) });
 }
 
 // --- Programs ---

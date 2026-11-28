@@ -1,5 +1,5 @@
 import { isDate } from './dates';
-import { DEFAULT_SETTINGS, HEALTH_KINDS, LIST_KEYS, MUSCLES, type ListKey, type Synced, type AppData, type Settings } from './types';
+import { DEFAULT_SETTINGS, HEALTH_KINDS, LIST_KEYS, MUSCLES, PHASE_TYPES, type ListKey, type Synced, type AppData, type Settings } from './types';
 
 export const BACKUP_FORMAT = 'ai-pertrophy-backup';
 export const BACKUP_VERSION = 1;
@@ -45,7 +45,8 @@ const checks = {
     num(r.reps) && (r.reps as number) >= 0 && optNum(r.rir) && typeof r.done === 'boolean',
   templates: (r: Obj) =>
     str(r.id) && str(r.name) && Array.isArray(r.items) &&
-    r.items.every((i) => isObj(i) && str(i.exerciseId) && num(i.sets) && optNum(i.restSec) && optNum(i.rir)),
+    r.items.every((i) => isObj(i) && str(i.exerciseId) && num(i.sets) && optNum(i.restSec) && optNum(i.rir) && optStr(i.superset)) &&
+    optStr(r.folder) && optStr(r.tag),
   weighins: (r: Obj) =>
     str(r.id) && isDate(r.date) && num(r.kg) && (r.kg as number) > 0 &&
     (r.source == null || r.source === 'manual' || r.source === 'tracked' || r.source === 'health-connect'),
@@ -74,6 +75,9 @@ const checks = {
   experiments: (r: Obj) => str(r.id) && str(r.name) && isDate(r.start) && isDate(r.end) && (r.end as string) >= (r.start as string) && str(r.outcome),
   plans: (r: Obj) => str(r.id) && str(r.name) && Array.isArray(r.entries) &&
     r.entries.every((e) => isObj(e) && str(e.name) && num(e.grams) && num(e.kcal) && num(e.protein) && num(e.carbs) && num(e.fat)),
+  phases: (r: Obj) => str(r.id) && (PHASE_TYPES as readonly string[]).includes(r.type as string) && isDate(r.start) && isDate(r.end) &&
+    (r.end as string) >= (r.start as string) && isObj(r.goals) && Object.values(r.goals).every((v) => v == null || num(v)),
+  schedule: (r: Obj) => str(r.id) && isDate(r.date) && str(r.templateId),
 } satisfies Record<ListKey, (r: Obj) => boolean>;
 
 export type ParseResult = { ok: true; data: AppData; counts: Record<string, number> } | { ok: false; error: string };

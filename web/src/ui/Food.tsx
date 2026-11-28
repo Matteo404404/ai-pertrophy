@@ -5,10 +5,12 @@ import type { FoodEntry, Meal, Profile, UserFood } from '../core/types';
 import { lookupBarcode, scanNative, scannerKind } from '../food/barcode';
 import { SOURCE_LABEL, useCatalog } from '../food/catalog';
 import {
-  adaptiveExpenditure, dayTotals, estimatedExpenditure, NUTRIENTS, recipePer100, scale, searchFoods, targets,
+  adaptiveExpenditure, dayTotals, estimatedExpenditure, NUTRIENTS, recipePer100, scale, searchFoods,
   displayName, type Food, type NutrientKey, type Per100,
 } from '../food/core';
 import { mergeWeighins } from '../health/core';
+import { activePhase } from '../core/phase';
+import { targetsFor } from '../food/targets';
 import { waterOn } from '../food/water';
 import { asTemplate, copyTo, frequentFoods } from '../food/days';
 import { addFood, addFoods, addWater, deleteFood, deletePlan, deleteWater, savePlan, saveSettings, saveUserFood, uid, useData } from '../store';
@@ -29,7 +31,8 @@ export function FoodTab() {
   const profile = data.settings.profile;
   const adaptive = useMemo(() => adaptiveExpenditure(data.food, mergeWeighins(data.weighins), today()), [data.food, data.weighins]);
   const expenditure = adaptive.ok ? adaptive.tdee : profile && weight ? estimatedExpenditure(profile, weight) : null;
-  const goal = profile && weight && expenditure ? targets(expenditure, profile, weight) : null;
+  const phase = activePhase(data.phases, today());
+  const goal = profile && weight && expenditure ? targetsFor(expenditure, profile, weight, phase, data.settings.fatShare ?? 0.25) : null;
   const hasNevo = data.foods.some((f) => f.kind === 'nevo');
   return (
     <Page title="Food">
@@ -45,7 +48,7 @@ export function FoodTab() {
         <div className="macro-row">
           {(['protein', 'carbs', 'fat', 'fibre'] as const).map((k) => (
             <div key={k}>
-              <span className="num-inline">{fmt1(totals.values[k])}{k === 'protein' && goal ? ` / ${goal.protein}` : ''} g</span>
+              <span className="num-inline">{fmt1(totals.values[k])}{goal && k !== 'fibre' ? ` / ${goal[k]}` : ''} g</span>
               <span className="muted tiny">{NUTRIENTS.find((n) => n[0] === k)![1]}{totals.missing[k] ? ' (partial)' : ''}</span>
             </div>
           ))}

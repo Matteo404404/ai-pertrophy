@@ -28,7 +28,9 @@ export type Screen =
   | { kind: 'history' }
   | { kind: 'program'; id?: string }
   | { kind: 'limits' }
-  | { kind: 'calculators' };
+  | { kind: 'calculators' }
+  | { kind: 'phases' }
+  | { kind: 'breakdown'; id: string };
 
 export const NavContext = createContext<{ push: (s: Screen) => void; pop: () => void }>({ push: () => {}, pop: () => {} });
 export const useNav = () => useContext(NavContext);

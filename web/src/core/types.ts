@@ -78,12 +78,34 @@ export interface TemplateItem {
   reps?: string | null;
   rir?: number | null;
   restSec?: number | null;
+  /** consecutive items with the same group form a superset, shown as 1A, 1B */
+  superset?: string | null;
 }
 
 export interface Template extends Synced {
   id: string;
   name: string;
   items: TemplateItem[];
+  folder?: string | null;
+  tag?: string | null;
+}
+
+export const PHASE_TYPES = ['hypertrophy', 'strength', 'cut', 'bulk', 'maintain'] as const;
+export type PhaseType = (typeof PHASE_TYPES)[number];
+
+/** A phase of the roadmap with weekly goals; the active one is the one whose dates cover today. */
+export interface Phase extends Synced {
+  type: PhaseType;
+  name?: string | null;
+  start: string;
+  end: string;
+  goals: { stepsPerDay?: number | null; cardioMinPerWeek?: number | null; proteinPerDay?: number | null; sessionsPerWeek?: number | null; weightRatePerWeek?: number | null };
+}
+
+/** A template planned on a date. */
+export interface ScheduleEntry extends Synced {
+  date: string;
+  templateId: string;
 }
 
 export type WeighInSource = 'manual' | 'tracked' | 'health-connect';
@@ -185,6 +207,10 @@ export interface Settings {
   profile?: Profile | null;
   /** language of food names where a source has several (NEVO: Dutch and English) */
   foodLanguage?: 'en' | 'nl' | 'it';
+  /** Home cards: order and hidden ones */
+  dashboard?: { order: string[]; hidden: string[] } | null;
+  /** share of energy from fat used to split carbohydrate and fat targets, default 0.25 */
+  fatShare?: number | null;
   /** cycle tracking is an optional module, off unless turned on */
   cycleEnabled?: boolean;
   /** double progression defaults when a template gives no range */
@@ -264,7 +290,7 @@ export interface MealPlan extends Synced {
 }
 
 /** Every list stored on the device; each is an IndexedDB store and a section of a backup. */
-export const LIST_KEYS = ['exercises', 'sessions', 'sets', 'templates', 'weighins', 'food', 'foods', 'health', 'programs', 'limitations', 'cardio', 'water', 'cycle', 'experiments', 'plans'] as const;
+export const LIST_KEYS = ['exercises', 'sessions', 'sets', 'templates', 'weighins', 'food', 'foods', 'health', 'programs', 'limitations', 'cardio', 'water', 'cycle', 'experiments', 'plans', 'phases', 'schedule'] as const;
 export type ListKey = (typeof LIST_KEYS)[number];
 
 export interface AppData {
@@ -283,6 +309,8 @@ export interface AppData {
   cycle: CycleEntry[];
   experiments: Experiment[];
   plans: MealPlan[];
+  phases: Phase[];
+  schedule: ScheduleEntry[];
   settings: Settings;
 }
 
