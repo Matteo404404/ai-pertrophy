@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>How ai-pertrophy works</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --color-paper:  #f1f0ec;
+      --color-ink:    #111216;
+      --color-muted:  #63646c;
+      --color-rule:   rgba(17,18,22,0.14);
+      --font-sans:    'Bricolage Grotesque', system-ui, sans-serif;
+      --font-mono:    'Geist Mono', ui-monospace, monospace;
+    }
+    body {
+      font-family: var(--font-sans);
+      background: var(--color-paper);
+      color: var(--color-ink);
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 3rem 2rem;
+    }
+    .frame { max-width: 1280px; width: 100%; min-width: 0; }
+    .diagram-container { width: 100%; overflow-x: auto; }
+    h1 {
+      font-family: var(--font-sans);
+      font-size: 1.75rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      line-height: 1.15;
+      margin-bottom: 0.5rem;
+    }
+    .subtitle { font-size: 1rem; color: var(--color-muted); margin-bottom: 1.5rem; }
+    footer {
+      margin-top: 1rem;
+      padding-top: 0.75rem;
+      border-top: 1px solid var(--color-rule);
+      font-family: var(--font-mono);
+      font-size: 0.75rem;
+      color: var(--color-muted);
+    }
+    svg { width: 100%; min-width: 1280px; display: block; }
+    @media print {
+      .diagram-container { overflow-x: visible; }
+      svg { min-width: 0; }
+    }
+  </style>
+</head>
+<body>
+  <div class="frame">
+    <h1>How ai-pertrophy works</h1>
+    <p class="subtitle">The web and Android app: data stays on the device, and devices sync through your own folder.</p>
+    <div class="diagram-container">
+      <svg viewBox="0 0 1280 648" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="ai-pertrophy-diagram-title ai-pertrophy-diagram-desc">
+        <title id="ai-pertrophy-diagram-title">How ai-pertrophy works</title>
+        <desc id="ai-pertrophy-diagram-desc">The ai-pertrophy app stores your logging, imports and Health Connect data in IndexedDB on the device, syncs it between your devices through a Syncthing folder, and turns it into e1RM, weekly sets, plateau and next-set analysis on screen.</desc>
+        <defs>
+          <marker id="arrow" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#63646c"/></marker>
+          <marker id="arrow-accent" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#2b3fff"/></marker>
+          <marker id="arrow-link" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#1f2bb8"/></marker>
+        </defs>
+        <rect width="100%" height="100%" fill="#f1f0ec"/>
+<path d="M 156,120 V 184" fill="none" stroke="#63646c" stroke-width="1.2" marker-end="url(#arrow)"/>
+<path d="M 272,224 H 352" fill="none" stroke="#2b3fff" stroke-width="1.4" marker-end="url(#arrow-accent)"/>
+<path d="M 272,368 H 352" fill="none" stroke="#63646c" stroke-width="1.2" marker-end="url(#arrow)"/>
+<path d="M 432,136 V 184" fill="none" stroke="#1f2bb8" stroke-width="1.2" marker-end="url(#arrow-link)"/>
+<path d="M 512,184 V 136" fill="none" stroke="#1f2bb8" stroke-width="1" stroke-dasharray="4,3" marker-end="url(#arrow-link)"/>
+<path d="M 432,416 V 480" fill="none" stroke="#63646c" stroke-width="1.2" marker-end="url(#arrow)"/>
+<path d="M 512,480 V 416" fill="none" stroke="#63646c" stroke-width="1.2" marker-end="url(#arrow)"/>
+<path d="M 592,300 H 688" fill="none" stroke="#2b3fff" stroke-width="1.4" marker-end="url(#arrow-accent)"/>
+<path d="M 928,300 H 1024" fill="none" stroke="#63646c" stroke-width="1.2" marker-end="url(#arrow)"/>
+<rect x="164" y="146" width="44" height="12" rx="2" fill="#f1f0ec"/>
+<text x="186" y="155" fill="#5a5b63" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">LOOKUP</text>
+<rect x="282" y="204" width="60" height="12" rx="2" fill="#f1f0ec"/>
+<text x="312" y="213" fill="#2b3fff" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">EVERY SET</text>
+<rect x="294" y="348" width="36" height="12" rx="2" fill="#f1f0ec"/>
+<text x="312" y="357" fill="#5a5b63" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">MERGE</text>
+<rect x="392" y="154" width="32" height="12" rx="2" fill="#f1f0ec"/>
+<text x="408" y="163" fill="#1f2bb8" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">READ</text>
+<rect x="520" y="154" width="36" height="12" rx="2" fill="#f1f0ec"/>
+<text x="538" y="163" fill="#1f2bb8" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">WRITE</text>
+<rect x="372" y="442" width="52" height="12" rx="2" fill="#f1f0ec"/>
+<text x="398" y="451" fill="#5a5b63" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">OWN FILE</text>
+<rect x="520" y="442" width="80" height="12" rx="2" fill="#f1f0ec"/>
+<text x="560" y="451" fill="#5a5b63" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">OTHER DEVICES</text>
+<rect x="616" y="280" width="48" height="12" rx="2" fill="#f1f0ec"/>
+<text x="640" y="289" fill="#2b3fff" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">RECORDS</text>
+<rect x="954" y="280" width="44" height="12" rx="2" fill="#f1f0ec"/>
+<text x="976" y="289" fill="#5a5b63" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">CHARTS</text>
+<rect x="40" y="40" width="232" height="80" rx="6" fill="#f1f0ec"/>
+<rect x="40" y="40" width="232" height="80" rx="6" fill="rgba(17,18,22,0.03)" stroke="rgba(17,18,22,0.30)" stroke-width="1"/>
+<rect x="48" y="46" width="28" height="12" rx="2" fill="transparent" stroke="rgba(17,18,22,0.22)" stroke-width="0.8"/>
+<text x="62" y="55" fill="#5a5b63" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">FOOD</text>
+<text x="156" y="75" fill="#111216" font-size="12" font-weight="600" font-family="'Bricolage Grotesque', system-ui, sans-serif" text-anchor="middle">Food tables</text>
+<text x="156" y="88.75" fill="#63646c" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">USDA, bundled</text>
+<text x="156" y="101.75" fill="#63646c" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">Open Food Facts barcodes</text>
+<rect x="40" y="184" width="232" height="80" rx="6" fill="#f1f0ec"/>
+<rect x="40" y="184" width="232" height="80" rx="6" fill="rgba(99,100,108,0.10)" stroke="#5a5b63" stroke-width="1"/>
+<rect x="48" y="190" width="20" height="12" rx="2" fill="transparent" stroke="rgba(90,91,99,0.40)" stroke-width="0.8"/>
+<text x="58" y="199" fill="#5a5b63" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">IN</text>
+<text x="156" y="219" fill="#111216" font-size="12" font-weight="600" font-family="'Bricolage Grotesque', system-ui, sans-serif" text-anchor="middle">Your logging</text>
+<text x="156" y="232.75" fill="#63646c" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">sets: kg, reps, RIR</text>
+<text x="156" y="245.75" fill="#63646c" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">cardio, food, body, sleep</text>
+<rect x="40" y="328" width="232" height="80" rx="6" fill="#f1f0ec"/>
+<rect x="40" y="328" width="232" height="80" rx="6" fill="rgba(99,100,108,0.10)" stroke="#5a5b63" stroke-width="1"/>
+<rect x="48" y="334" width="40" height="12" rx="2" fill="transparent" stroke="rgba(90,91,99,0.40)" stroke-width="0.8"/>
+<text x="68" y="343" fill="#5a5b63" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">IMPORT</text>
+<text x="156" y="363" fill="#111216" font-size="12" font-weight="600" font-family="'Bricolage Grotesque', system-ui, sans-serif" text-anchor="middle">Imports</text>
+<text x="156" y="376.75" fill="#63646c" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">Tracked db.db, NEVO file</text>
+<text x="156" y="389.75" fill="#63646c" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">backup JSON</text>
+<rect x="352" y="40" width="240" height="96" rx="6" fill="#f1f0ec"/>
+<rect x="352" y="40" width="240" height="96" rx="6" fill="rgba(17,18,22,0.03)" stroke="rgba(17,18,22,0.30)" stroke-width="1"/>
+<rect x="360" y="46" width="44" height="12" rx="2" fill="transparent" stroke="rgba(17,18,22,0.22)" stroke-width="0.8"/>
+<text x="382" y="55" fill="#5a5b63" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">ANDROID</text>
+<text x="472" y="83" fill="#111216" font-size="12" font-weight="600" font-family="'Bricolage Grotesque', system-ui, sans-serif" text-anchor="middle">Health Connect</text>
+<text x="472" y="96.75" fill="#63646c" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">sleep, resting HR, HRV</text>
+<text x="472" y="109.75" fill="#63646c" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">steps, exercise sessions</text>
+<rect x="352" y="184" width="240" height="232" rx="6" fill="#f1f0ec"/>
+<rect x="352" y="184" width="240" height="232" rx="6" fill="rgba(43,63,255,0.08)" stroke="#2b3fff" stroke-width="1"/>
+<rect x="360" y="190" width="36" height="12" rx="2" fill="transparent" stroke="rgba(43,63,255,0.50)" stroke-width="0.8"/>
+<text x="378" y="199" fill="#2b3fff" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">STORE</text>
+<text x="472" y="295" fill="#111216" font-size="12" font-weight="600" font-family="'Bricolage Grotesque', system-ui, sans-serif" text-anchor="middle">On-device store</text>
+<text x="472" y="308.75" fill="#63646c" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">IndexedDB, no server</text>
+<text x="472" y="321.75" fill="#63646c" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">id, updatedAt, soft delete</text>
+<rect x="352" y="480" width="240" height="80" rx="6" fill="#f1f0ec"/>
+<rect x="352" y="480" width="240" height="80" rx="6" fill="rgba(17,18,22,0.03)" stroke="rgba(17,18,22,0.30)" stroke-width="1"/>
+<rect x="360" y="486" width="28" height="12" rx="2" fill="transparent" stroke="rgba(17,18,22,0.22)" stroke-width="0.8"/>
+<text x="374" y="495" fill="#5a5b63" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">SYNC</text>
+<text x="472" y="515" fill="#111216" font-size="12" font-weight="600" font-family="'Bricolage Grotesque', system-ui, sans-serif" text-anchor="middle">Syncthing folder</text>
+<text x="472" y="528.75" fill="#63646c" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">one file per device</text>
+<text x="472" y="541.75" fill="#63646c" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">last-writer-wins merge</text>
+<rect x="688" y="236" width="240" height="128" rx="6" fill="#f1f0ec"/>
+<rect x="688" y="236" width="240" height="128" rx="6" fill="#ffffff" stroke="#111216" stroke-width="1"/>
+<rect x="696" y="242" width="36" height="12" rx="2" fill="transparent" stroke="rgba(17,18,22,0.40)" stroke-width="0.8"/>
+<text x="714" y="251" fill="#111216" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">LOGIC</text>
+<text x="808" y="278" fill="#111216" font-size="12" font-weight="600" font-family="'Bricolage Grotesque', system-ui, sans-serif" text-anchor="middle">Analysis</text>
+<text x="808" y="293.25" fill="#5a5b63" font-size="11" font-family="'Bricolage Grotesque', system-ui, sans-serif" text-anchor="middle">e1RM: Epley on reps + RIR</text>
+<text x="808" y="308.25" fill="#5a5b63" font-size="11" font-family="'Bricolage Grotesque', system-ui, sans-serif" text-anchor="middle">weekly hard sets per muscle</text>
+<text x="808" y="323.25" fill="#5a5b63" font-size="11" font-family="'Bricolage Grotesque', system-ui, sans-serif" text-anchor="middle">plateau slope, 95% interval</text>
+<text x="808" y="338.25" fill="#5a5b63" font-size="11" font-family="'Bricolage Grotesque', system-ui, sans-serif" text-anchor="middle">next-set suggestion</text>
+<rect x="1024" y="252" width="216" height="96" rx="6" fill="#f1f0ec"/>
+<rect x="1024" y="252" width="216" height="96" rx="6" fill="#ffffff" stroke="#111216" stroke-width="1"/>
+<rect x="1032" y="258" width="24" height="12" rx="2" fill="transparent" stroke="rgba(17,18,22,0.40)" stroke-width="0.8"/>
+<text x="1044" y="267" fill="#111216" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">OUT</text>
+<text x="1132" y="295" fill="#111216" font-size="12" font-weight="600" font-family="'Bricolage Grotesque', system-ui, sans-serif" text-anchor="middle">On screen</text>
+<text x="1132" y="308.75" fill="#63646c" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">Train, Progress, Records</text>
+<text x="1132" y="321.75" fill="#63646c" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">Recovery, 3D body</text>
+<line x1="40" y1="592" x2="1240" y2="592" stroke="rgba(17,18,22,0.10)" stroke-width="0.8"/>
+<text x="40" y="608" fill="#63646c" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" letter-spacing="0.18em">LEGEND</text>
+<rect x="40" y="618" width="14" height="10" rx="2" fill="rgba(43,63,255,0.08)" stroke="#2b3fff" stroke-width="1"/>
+<text x="60" y="627" fill="#63646c" font-size="9" font-family="'Bricolage Grotesque', system-ui, sans-serif">Device store</text>
+<rect x="156" y="618" width="14" height="10" rx="2" fill="rgba(99,100,108,0.10)" stroke="#5a5b63" stroke-width="1"/>
+<text x="176" y="627" fill="#63646c" font-size="9" font-family="'Bricolage Grotesque', system-ui, sans-serif">You</text>
+<rect x="224" y="618" width="14" height="10" rx="2" fill="rgba(17,18,22,0.03)" stroke="rgba(17,18,22,0.30)" stroke-width="1"/>
+<text x="244" y="627" fill="#63646c" font-size="9" font-family="'Bricolage Grotesque', system-ui, sans-serif">Outside source</text>
+<rect x="348" y="618" width="14" height="10" rx="2" fill="#ffffff" stroke="#111216" stroke-width="1"/>
+<text x="368" y="627" fill="#63646c" font-size="9" font-family="'Bricolage Grotesque', system-ui, sans-serif">App</text>
+<line x1="416" y1="624" x2="444" y2="624" stroke="#2b3fff" stroke-width="1.2" marker-end="url(#arrow-accent)"/>
+<text x="452" y="627" fill="#63646c" font-size="9" font-family="'Bricolage Grotesque', system-ui, sans-serif">Main path</text>
+<line x1="532" y1="624" x2="560" y2="624" stroke="#63646c" stroke-width="1.2" marker-end="url(#arrow)"/>
+<text x="568" y="627" fill="#63646c" font-size="9" font-family="'Bricolage Grotesque', system-ui, sans-serif">Data</text>
+<line x1="620" y1="624" x2="648" y2="624" stroke="#1f2bb8" stroke-width="1.2" marker-end="url(#arrow-link)"/>
+<text x="656" y="627" fill="#63646c" font-size="9" font-family="'Bricolage Grotesque', system-ui, sans-serif">Health Connect</text>
+<line x1="760" y1="624" x2="788" y2="624" stroke="#1f2bb8" stroke-width="1.2" stroke-dasharray="4,3" marker-end="url(#arrow-link)"/>
+<text x="796" y="627" fill="#63646c" font-size="9" font-family="'Bricolage Grotesque', system-ui, sans-serif">Optional write</text>
+      </svg>
+    </div>
+    <footer>State as of 17 Dec 2026. Facts from README.md and web/src. The older PyQt6 desktop app is not shown.</footer>
+  </div>
+</body>
+</html>

@@ -2,6 +2,9 @@
 
 A local-first tracker for strength training, cardio, food, sleep and bodyweight, for Android and the browser (`web/`). Data stays on the device. It reads and writes Health Connect, imports a Tracked history, and syncs between your own devices through a folder you share with Syncthing, with no server.
 
+![Logging, imports and Health Connect data go into IndexedDB on the device, sync through a Syncthing folder, and feed the e1RM, weekly sets, plateau and next-set analysis](docs/diagram.png)
+*How it works, as of 17 Dec 2026. Source: [docs/diagram.html](docs/diagram.html).*
+
 The original PyQt6 desktop app, with a Banister fitness-fatigue heuristic and an LSTM strength forecast, is still in this repository: see "Desktop app" below.
 
 ## Tested on a device
